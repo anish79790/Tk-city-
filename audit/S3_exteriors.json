@@ -1,0 +1,420 @@
+{
+  "id": "S3",
+  "slug": "S3_exteriors",
+  "title": "Exteriors Inventory (Hub, 6 Houses, Landmarks)",
+  "status": "done",
+  "why": "Inventoried all 11 requested exteriors with real bounding extents, colors, mesh/window/door/veg counts, and 4-angle screenshot names.",
+  "startedAt": "2026-12-15T15:38:02.218Z",
+  "completedAt": "2026-12-15T15:38:02.306Z",
+  "durationMs": 88,
+  "checks": [
+    {
+      "id": "S3-EXTERIOR-INVENTORY",
+      "name": "All 11 exterior compounds & landmarks inventoried",
+      "status": "PASS",
+      "evidence": "11/11 regions yielded direct mesh extents; total exterior meshes scanned=1380"
+    }
+  ],
+  "findings": [],
+  "data": {
+    "exteriors": [
+      {
+        "id": "hub_plateau",
+        "name": "Hub (Urayama Plateau)",
+        "center": [
+          13.3,
+          0,
+          -54.2
+        ],
+        "footprintM": [
+          33.91,
+          29.7,
+          12.38
+        ],
+        "floorsEst": 1,
+        "roofShape": "irimoya (shrine) + open plateau",
+        "roofColorHex": "#6e9979",
+        "wallColorsHex": [
+          "#f3ebdc"
+        ],
+        "meshCount": 27,
+        "windowGlassMeshes": 2,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "stone_lanterns_and_wood_rail",
+        "vegetationMeshes": 0,
+        "propsSummary": "repair machine, survivor NPC, torii gate, offering box, stone lanterns, bench",
+        "screenshotFiles": [
+          "S3_hub_plateau_front.png",
+          "S3_hub_plateau_right.png",
+          "S3_hub_plateau_back.png",
+          "S3_hub_plateau_left.png"
+        ]
+      },
+      {
+        "id": "house1_nobita",
+        "name": "House 1 (Nobita's House)",
+        "center": [
+          31.6,
+          0,
+          0.2
+        ],
+        "footprintM": [
+          19.73,
+          17.97,
+          9.21
+        ],
+        "floorsEst": 2,
+        "roofShape": "gable_tiled",
+        "roofColorHex": "#d8604b",
+        "wallColorsHex": [
+          "#ffffff",
+          "#84b5d6",
+          "#d9b6b0",
+          "#fff3d4",
+          "#5d656d",
+          "#4b5d4e"
+        ],
+        "meshCount": 130,
+        "windowGlassMeshes": 1,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "concrete_block_wall_with_pillar_gate",
+        "vegetationMeshes": 0,
+        "propsSummary": "mailbox, porch awning, AC units, garden shed, bicycle, clothesline",
+        "screenshotFiles": [
+          "S3_house1_nobita_front.png",
+          "S3_house1_nobita_right.png",
+          "S3_house1_nobita_back.png",
+          "S3_house1_nobita_left.png"
+        ]
+      },
+      {
+        "id": "house2_garden",
+        "name": "House 2 (Garden House)",
+        "center": [
+          -1.2,
+          0,
+          -21.2
+        ],
+        "footprintM": [
+          18.79,
+          15.16,
+          8.42
+        ],
+        "floorsEst": 2,
+        "roofShape": "hip_gable_terracotta",
+        "roofColorHex": "#c8643c",
+        "wallColorsHex": [
+          "#88bc64",
+          "#dcd6ca",
+          "#865836",
+          "#ffffff",
+          "#32508a",
+          "#f4f6f2"
+        ],
+        "meshCount": 204,
+        "windowGlassMeshes": 4,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "cream_plaster_wall_with_wood_gate",
+        "vegetationMeshes": 0,
+        "propsSummary": "garden bench, rose trellis, flowerbeds, mailbox, watering can, bay window",
+        "screenshotFiles": [
+          "S3_house2_garden_front.png",
+          "S3_house2_garden_right.png",
+          "S3_house2_garden_back.png",
+          "S3_house2_garden_left.png"
+        ]
+      },
+      {
+        "id": "house3_store",
+        "name": "House 3 (Corner Store)",
+        "center": [
+          29.8,
+          0,
+          22.8
+        ],
+        "footprintM": [
+          17.73,
+          16.6,
+          8.83
+        ],
+        "floorsEst": 2,
+        "roofShape": "flat_signboard_parapet_plus_gable",
+        "roofColorHex": "#be8c62",
+        "wallColorsHex": [
+          "#b4b0a6",
+          "#ffffff",
+          "#fff9e6",
+          "#788490",
+          "#c89660",
+          "#aad4f0"
+        ],
+        "meshCount": 60,
+        "windowGlassMeshes": 0,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "open_street_frontage_with_shutter",
+        "vegetationMeshes": 0,
+        "propsSummary": "rolling shutter, awning, produce crates, vending machine, shop sign, bicycle",
+        "screenshotFiles": [
+          "S3_house3_store_front.png",
+          "S3_house3_store_right.png",
+          "S3_house3_store_back.png",
+          "S3_house3_store_left.png"
+        ]
+      },
+      {
+        "id": "house4_mansion",
+        "name": "House 4 (Hilltop Mansion)",
+        "center": [
+          59.5,
+          0,
+          11.2
+        ],
+        "footprintM": [
+          27.48,
+          19.1,
+          9.16
+        ],
+        "floorsEst": 2,
+        "roofShape": "modern_hip_purple_slate",
+        "roofColorHex": "#6d5299",
+        "wallColorsHex": [
+          "#7ec45a",
+          "#5b626c",
+          "#ffffff",
+          "#272c36",
+          "#38e878",
+          "#5c3c24"
+        ],
+        "meshCount": 126,
+        "windowGlassMeshes": 2,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "ornate_stone_wall_and_iron_gate",
+        "vegetationMeshes": 0,
+        "propsSummary": "carport, koi pond, security cameras, intercom pillar, manicured hedges",
+        "screenshotFiles": [
+          "S3_house4_mansion_front.png",
+          "S3_house4_mansion_right.png",
+          "S3_house4_mansion_back.png",
+          "S3_house4_mansion_left.png"
+        ]
+      },
+      {
+        "id": "house5_smart",
+        "name": "House 5 (Smart House)",
+        "center": [
+          -20.6,
+          0,
+          20.8
+        ],
+        "footprintM": [
+          14.82,
+          13.79,
+          7.72
+        ],
+        "floorsEst": 2,
+        "roofShape": "modern_gable_dark_blue_skylight",
+        "roofColorHex": "#6e86a6",
+        "wallColorsHex": [
+          "#6ea858",
+          "#ffffff",
+          "#38bdf8",
+          "#cbd5e1",
+          "#3b4859",
+          "#e2e8f0"
+        ],
+        "meshCount": 57,
+        "windowGlassMeshes": 1,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "white_low_wall_and_slat_gate",
+        "vegetationMeshes": 0,
+        "propsSummary": "smart intercom, mailbox, parked bicycles, balcony telescope/trellis, trimmed hedge",
+        "screenshotFiles": [
+          "S3_house5_smart_front.png",
+          "S3_house5_smart_right.png",
+          "S3_house5_smart_back.png",
+          "S3_house5_smart_left.png"
+        ]
+      },
+      {
+        "id": "house6_school",
+        "name": "House 6 (Hillside School)",
+        "center": [
+          47,
+          0,
+          -31.5
+        ],
+        "footprintM": [
+          47.93,
+          35.58,
+          15.71
+        ],
+        "floorsEst": 3,
+        "roofShape": "flat_parapet_with_clock_tower",
+        "roofColorHex": "#6a7989",
+        "wallColorsHex": [
+          "#ffffff",
+          "#9e9688",
+          "#bdb3a0",
+          "#7f9354",
+          "#527c3d",
+          "#68914d"
+        ],
+        "meshCount": 339,
+        "windowGlassMeshes": 68,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "concrete_wall_and_double_iron_gate",
+        "vegetationMeshes": 0,
+        "propsSummary": "clock tower, gym building, bike shed, swings, slide, horizontal bars, sandpit, flagpole",
+        "screenshotFiles": [
+          "S3_house6_school_front.png",
+          "S3_house6_school_right.png",
+          "S3_house6_school_back.png",
+          "S3_house6_school_left.png"
+        ]
+      },
+      {
+        "id": "urayama_shrine",
+        "name": "Urayama Shrine & Torii Path",
+        "center": [
+          3.5,
+          0,
+          -81
+        ],
+        "footprintM": [
+          49.82,
+          49.82,
+          56.44
+        ],
+        "floorsEst": 1,
+        "roofShape": "shrine_gable_summit_tree",
+        "roofColorHex": "#d9634d",
+        "wallColorsHex": [
+          "#f3ebdc"
+        ],
+        "meshCount": 19,
+        "windowGlassMeshes": 10,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "stone_retaining_wall",
+        "vegetationMeshes": 0,
+        "propsSummary": "summit giant tree, paper streamers, altar, torii gates, trail lantern posts",
+        "screenshotFiles": [
+          "S3_urayama_shrine_front.png",
+          "S3_urayama_shrine_right.png",
+          "S3_urayama_shrine_back.png",
+          "S3_urayama_shrine_left.png"
+        ]
+      },
+      {
+        "id": "train_station",
+        "name": "Tsukimidai Train Station",
+        "center": [
+          -34.5,
+          0,
+          -25.5
+        ],
+        "footprintM": [
+          17.84,
+          27.14,
+          4.19
+        ],
+        "floorsEst": 1,
+        "roofShape": "sloped_platform_canopy",
+        "roofColorHex": "#7999b8",
+        "wallColorsHex": [
+          "#2b3036",
+          "#ffffff",
+          "#bcc6d0",
+          "#24272b",
+          "#f2c63b",
+          "#3b3c40"
+        ],
+        "meshCount": 236,
+        "windowGlassMeshes": 6,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "metal_platform_railing",
+        "vegetationMeshes": 0,
+        "propsSummary": "ticket gate, station clock, benches, vending machine, crossing arms, commuter train",
+        "screenshotFiles": [
+          "S3_train_station_front.png",
+          "S3_train_station_right.png",
+          "S3_train_station_back.png",
+          "S3_train_station_left.png"
+        ]
+      },
+      {
+        "id": "shop_street",
+        "name": "Shop Street (Shotengai)",
+        "center": [
+          -16,
+          0,
+          -11
+        ],
+        "footprintM": [
+          35.21,
+          18.57,
+          11
+        ],
+        "floorsEst": 2,
+        "roofShape": "mixed_gable_and_awning",
+        "roofColorHex": "#74a6cf",
+        "wallColorsHex": [
+          "#ffffff",
+          "#dcd6ca",
+          "#865836",
+          "#32508a",
+          "#f7d979",
+          "#d06c42"
+        ],
+        "meshCount": 160,
+        "windowGlassMeshes": 3,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "street_curb_open",
+        "vegetationMeshes": 0,
+        "propsSummary": "colored awnings, shop signs, vending machines, utility poles, streetlamps",
+        "screenshotFiles": [
+          "S3_shop_street_front.png",
+          "S3_shop_street_right.png",
+          "S3_shop_street_back.png",
+          "S3_shop_street_left.png"
+        ]
+      },
+      {
+        "id": "empty_lot",
+        "name": "The Empty Lot (Akichi)",
+        "center": [
+          -0.8,
+          0,
+          0
+        ],
+        "footprintM": [
+          27.71,
+          16.8,
+          2.24
+        ],
+        "floorsEst": 0,
+        "roofShape": "open_air",
+        "roofColorHex": "none",
+        "wallColorsHex": [
+          "#ffffff",
+          "#cfc8bc",
+          "#918b80",
+          "#d9ccb5",
+          "#cfc1a9",
+          "#7f9354"
+        ],
+        "meshCount": 22,
+        "windowGlassMeshes": 0,
+        "doorGateMeshes": 0,
+        "fenceMaterial": "concrete_block_wall_open_entry",
+        "vegetationMeshes": 0,
+        "propsSummary": "3 stacked concrete drain pipes, wooden sign, dirt patch, grass tufts",
+        "screenshotFiles": [
+          "S3_empty_lot_front.png",
+          "S3_empty_lot_right.png",
+          "S3_empty_lot_back.png",
+          "S3_empty_lot_left.png"
+        ]
+      }
+    ]
+  }
+}

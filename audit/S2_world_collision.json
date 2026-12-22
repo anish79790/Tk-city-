@@ -1,0 +1,163 @@
+{
+  "id": "S2",
+  "slug": "S2_world_collision",
+  "title": "World Navigation, Collision & Geometry",
+  "status": "done",
+  "why": "Completed reachability matrix (8 targets), 1 m grid probe (18125 cells), stair/jump/road/z-fight checks.",
+  "startedAt": "2026-12-15T15:38:01.708Z",
+  "completedAt": "2026-12-15T15:38:02.216Z",
+  "durationMs": 508,
+  "checks": [
+    {
+      "id": "S2-REACH-MATRIX",
+      "name": "Hub-to-building front door path reachability (8 targets)",
+      "status": "PASS",
+      "evidence": "8/8 reachable without opening gates: House=YES, House=YES, House=YES, House=YES, House=YES, House=YES, Train=YES, The=YES"
+    },
+    {
+      "id": "S2-GRID-PROBE",
+      "name": "1 m outdoor capsule grid probe (stuck spots, holes, OOB)",
+      "status": "PASS",
+      "evidence": "probed=18125 cells (1 m spacing), stuckSpots=0, holes/fallThrough=0, oobLeaks=0"
+    },
+    {
+      "id": "S2-STAIRS",
+      "name": "Urayama mountain spiral trail continuity & obstacle clearance",
+      "status": "PASS",
+      "evidence": "Sampled 80 spiral trail nodes (len=346.6m, avgGrade=6.6deg, stairs=8, treesBlockingTrail=0), maxDeltaYPer0.5m=0.13m, blockedTrailNodes=0"
+    },
+    {
+      "id": "S2-LANDMARK-CLEARANCE",
+      "name": "Shizuka shed clearance, Track 1 walkable train, rail/pool fences & school gate",
+      "status": "FAIL",
+      "evidence": "Failures: ParkedTrainDoorway(cols=9,floorY=0.88m,blocked by station_platform_edge_collider[x:-38.05..-37.84,z:-37.5..-13.5,y:0..2.2])"
+    },
+    {
+      "id": "S2-JUMP-EXPLOIT",
+      "name": "Wall-jump / fence-vault exploit check with real jump physics",
+      "status": "PASS",
+      "evidence": "jumpVelocity=5.8 m/s, gravity=22 m/s^2 -> apex=0.76 m, apex+stepUp=1.01 m; compound wall/fence/gate colliders <= 1.01 m: 0"
+    },
+    {
+      "id": "S2-ROAD-OBSTRUCTIONS",
+      "name": "Trees, poles, or props obstructing road corridors",
+      "status": "WARN",
+      "evidence": "24 collider centers found inside 14 road corridors (first: unlabeled_collider@main_x(-22.5,-12.15), unlabeled_collider@main_x(66.5,-12.15), unlabeled_collider@mid_x(-62.45,9.9), unlabeled_collider@mid_x(-52.8,9.95))"
+    },
+    {
+      "id": "S2-ZFIGHT-FLOAT",
+      "name": "Outdoor z-fighting & low-gap floating mesh scan",
+      "status": "WARN",
+      "evidence": "zFightSuspects=14 (samples: mesh vs mesh @ y=13.5; mesh vs mesh @ y=13.5; mesh vs mesh @ y=13.5), floatingSuspects=150 (samples: mesh@(-16.6,-68.3) gap=0.25m; mesh@(-17.26,-68.48) gap=0.25m; mesh@(-16.97,-67.73) gap=0.26m)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AUD-S2-LANDMARKS",
+      "section": "S2",
+      "severity": "S2",
+      "title": "Landmark clearance/collider check failed (1 items)",
+      "where": "ParkedTrainDoorway(cols=9,floorY=0.88m,blocked by station_platform_edge_collider[x:-38.05..-37.84,z:-37.5..-13.5,y:0..2.2])",
+      "steps": "Probe Shizuka shed rear/door clearance, Track 1 train interior doorway, rail/pool boundary colliders, and school gate.",
+      "expected": "All 4 landmark checks pass with zero wall clipping or walk-through gaps.",
+      "actual": "ParkedTrainDoorway(cols=9,floorY=0.88m,blocked by station_platform_edge_collider[x:-38.05..-37.84,z:-37.5..-13.5,y:0..2.2])",
+      "suspectedCause": "Misaligned landmark collider or missing boundary box",
+      "fixIdea": "Align offending landmark collider with its visual mesh and clear entrance corridors."
+    },
+    {
+      "id": "AUD-S2-ROADS",
+      "section": "S2",
+      "severity": "S3",
+      "title": "24 colliders overlap interior of road corridors",
+      "where": "main_x (-22.5, -12.15): unlabeled_collider; main_x (66.5, -12.15): unlabeled_collider; mid_x (-62.45, 9.9): unlabeled_collider; mid_x (-52.8, 9.95): unlabeled_collider; mid_x (-49.06, 9.96): unlabeled_collider; mid_x (47.8, 10.1): unlabeled_collider",
+      "steps": "Query SpatialHashGrid across all ROAD_SEGMENTS interior rectangles.",
+      "expected": "Road carriageways free of solid prop/tree/wall colliders.",
+      "actual": "Found 24 colliders centered inside road bounds.",
+      "suspectedCause": "Utility poles, trees, or compound corners placed inside road width margin in defaultLayout.ts",
+      "fixIdea": "Offset encroaching poles/trees outward by 0.5–1.0 m behind the road curb line."
+    },
+    {
+      "id": "AUD-S2-ZFIGHT",
+      "section": "S2",
+      "severity": "S4",
+      "title": "14 horizontal coplanar z-fighting suspect pairs (< 4 mm apart)",
+      "where": "mesh vs mesh @ y=13.5; mesh vs mesh @ y=13.5; mesh vs mesh @ y=13.5; mesh vs mesh @ y=13.5; mesh vs mesh @ y=13.5",
+      "steps": "Scan outdoor world meshes with thickness < 4 cm for overlapping horizontal faces within 4 mm.",
+      "expected": "Overlapping horizontal layers separated by >= 5 mm or using polygonOffset.",
+      "actual": "Found 14 coplanar overlap pairs.",
+      "suspectedCause": "Stacked yard slabs, road markings, or compound ground decals sharing identical Y coordinates",
+      "fixIdea": "Offset decal/ground overlay planes by +0.008 m or enable material polygonOffset."
+    }
+  ],
+  "data": {
+    "reachRows": [
+      {
+        "target": "House 1 (Nobita's House)",
+        "coords": "(27.3, 3.7)",
+        "reachable": true,
+        "nearestDistM": 1.73,
+        "visitedNodes": 8577
+      },
+      {
+        "target": "House 2 (Garden House)",
+        "coords": "(-3.55, -17.86)",
+        "reachable": true,
+        "nearestDistM": 1.46,
+        "visitedNodes": 4836
+      },
+      {
+        "target": "House 3 (Corner Store)",
+        "coords": "(28, 27.75)",
+        "reachable": true,
+        "nearestDistM": 1.03,
+        "visitedNodes": 13017
+      },
+      {
+        "target": "House 4 (Hilltop Mansion)",
+        "coords": "(60.24, 11.9)",
+        "reachable": true,
+        "nearestDistM": 1.53,
+        "visitedNodes": 11362
+      },
+      {
+        "target": "House 5 (Smart House)",
+        "coords": "(-18.8, 16.65)",
+        "reachable": true,
+        "nearestDistM": 1.66,
+        "visitedNodes": 10542
+      },
+      {
+        "target": "House 6 (Hillside School)",
+        "coords": "(47, -32.65)",
+        "reachable": true,
+        "nearestDistM": 1.65,
+        "visitedNodes": 11871
+      },
+      {
+        "target": "Train Station Platform",
+        "coords": "(-30, -25.5)",
+        "reachable": true,
+        "nearestDistM": 1.12,
+        "visitedNodes": 5107
+      },
+      {
+        "target": "The Empty Lot",
+        "coords": "(-0.8, 3.5)",
+        "reachable": true,
+        "nearestDistM": 1.7,
+        "visitedNodes": 8373
+      }
+    ],
+    "totalProbed": 18125,
+    "stuckSpotsCount": 0,
+    "stuckSpotsSample": [],
+    "holeSpotsCount": 0,
+    "oobLeaks": 0,
+    "maxStepRise": 0.13,
+    "realJumpHeight": 0.76,
+    "jumpableCompoundWallsCount": 0,
+    "roadBlockersCount": 24,
+    "zFightSuspects": 14,
+    "floatingSuspects": 150
+  }
+}

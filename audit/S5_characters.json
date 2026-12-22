@@ -1,0 +1,559 @@
+{
+  "id": "S5",
+  "slug": "S5_characters",
+  "title": "Characters, NPCs & Creature Archetypes",
+  "status": "done",
+  "why": "Audited 4 human characters across 3 LODs + 8 animations + 6 expressions and 6 creature archetypes across 9 animations.",
+  "startedAt": "2026-12-15T15:38:04.765Z",
+  "completedAt": "2026-12-15T15:38:05.014Z",
+  "durationMs": 249,
+  "checks": [
+    {
+      "id": "S5-HUMANS",
+      "name": "All 4 human characters (LODs, tris, draw calls, 8 anims, 6 expressions)",
+      "status": "PASS",
+      "evidence": "player: 1.34m, Hi=6448t/2dc, Med=4726t, Lo=2171t, 21bones | survivor: 1.64m, Hi=6840t/2dc, Med=5114t, Lo=2487t, 21bones | classmate: 1.29m, Hi=7544t/2dc, Med=5506t, Lo=2523t, 21bones | runner: 1.32m, Hi=6688t/2dc, Med=4910t, Lo=2218t, 21bones"
+    },
+    {
+      "id": "S5-CREATURES",
+      "name": "All 6 creature archetypes (geometry, 9 anims, outlines)",
+      "status": "PASS",
+      "evidence": "generic: 2m, 12614t/52dc, anims=9/9, outline=true | hostess: 2.14m, 16830t/92dc, anims=9/9, outline=true | crooner: 2.11m, 14526t/68dc, anims=9/9, outline=true | collector: 2.27m, 14386t/80dc, anims=9/9, outline=true | perfectionist: 2.09m, 14194t/70dc, anims=9/9, outline=true | finale_boss: 2.2m, 12694t/56dc, anims=9/9, outline=true"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AUD-S5-CREATURE-DC-generic",
+      "section": "S5",
+      "severity": "S3",
+      "title": "Creature \"generic\" uses 52 individual meshes (52 draw calls) with no LODs",
+      "where": "src/systems/creatureVisuals.ts & creatureSkins.ts (generic)",
+      "steps": "Instantiate MascotCreatureVisual with createSkinForArchetype('generic') and count child meshes.",
+      "expected": "Merged/skinned creature mesh <= 15 draw calls with distance LOD support.",
+      "actual": "52 separate meshes (12614 tris), 0 LOD tiers.",
+      "suspectedCause": "Hierarchical Three.js Group limb construction with per-part Meshes",
+      "fixIdea": "Merge static sub-parts per limb pivot and add a low-poly distant LOD for outdoor night patrols."
+    },
+    {
+      "id": "AUD-S5-CREATURE-DC-hostess",
+      "section": "S5",
+      "severity": "S3",
+      "title": "Creature \"hostess\" uses 92 individual meshes (92 draw calls) with no LODs",
+      "where": "src/systems/creatureVisuals.ts & creatureSkins.ts (hostess)",
+      "steps": "Instantiate MascotCreatureVisual with createSkinForArchetype('hostess') and count child meshes.",
+      "expected": "Merged/skinned creature mesh <= 15 draw calls with distance LOD support.",
+      "actual": "92 separate meshes (16830 tris), 0 LOD tiers.",
+      "suspectedCause": "Hierarchical Three.js Group limb construction with per-part Meshes",
+      "fixIdea": "Merge static sub-parts per limb pivot and add a low-poly distant LOD for outdoor night patrols."
+    },
+    {
+      "id": "AUD-S5-CREATURE-DC-crooner",
+      "section": "S5",
+      "severity": "S3",
+      "title": "Creature \"crooner\" uses 68 individual meshes (68 draw calls) with no LODs",
+      "where": "src/systems/creatureVisuals.ts & creatureSkins.ts (crooner)",
+      "steps": "Instantiate MascotCreatureVisual with createSkinForArchetype('crooner') and count child meshes.",
+      "expected": "Merged/skinned creature mesh <= 15 draw calls with distance LOD support.",
+      "actual": "68 separate meshes (14526 tris), 0 LOD tiers.",
+      "suspectedCause": "Hierarchical Three.js Group limb construction with per-part Meshes",
+      "fixIdea": "Merge static sub-parts per limb pivot and add a low-poly distant LOD for outdoor night patrols."
+    },
+    {
+      "id": "AUD-S5-CREATURE-DC-collector",
+      "section": "S5",
+      "severity": "S3",
+      "title": "Creature \"collector\" uses 80 individual meshes (80 draw calls) with no LODs",
+      "where": "src/systems/creatureVisuals.ts & creatureSkins.ts (collector)",
+      "steps": "Instantiate MascotCreatureVisual with createSkinForArchetype('collector') and count child meshes.",
+      "expected": "Merged/skinned creature mesh <= 15 draw calls with distance LOD support.",
+      "actual": "80 separate meshes (14386 tris), 0 LOD tiers.",
+      "suspectedCause": "Hierarchical Three.js Group limb construction with per-part Meshes",
+      "fixIdea": "Merge static sub-parts per limb pivot and add a low-poly distant LOD for outdoor night patrols."
+    },
+    {
+      "id": "AUD-S5-CREATURE-DC-perfectionist",
+      "section": "S5",
+      "severity": "S3",
+      "title": "Creature \"perfectionist\" uses 70 individual meshes (70 draw calls) with no LODs",
+      "where": "src/systems/creatureVisuals.ts & creatureSkins.ts (perfectionist)",
+      "steps": "Instantiate MascotCreatureVisual with createSkinForArchetype('perfectionist') and count child meshes.",
+      "expected": "Merged/skinned creature mesh <= 15 draw calls with distance LOD support.",
+      "actual": "70 separate meshes (14194 tris), 0 LOD tiers.",
+      "suspectedCause": "Hierarchical Three.js Group limb construction with per-part Meshes",
+      "fixIdea": "Merge static sub-parts per limb pivot and add a low-poly distant LOD for outdoor night patrols."
+    },
+    {
+      "id": "AUD-S5-CREATURE-DC-finale_boss",
+      "section": "S5",
+      "severity": "S3",
+      "title": "Creature \"finale_boss\" uses 56 individual meshes (56 draw calls) with no LODs",
+      "where": "src/systems/creatureVisuals.ts & creatureSkins.ts (finale_boss)",
+      "steps": "Instantiate MascotCreatureVisual with createSkinForArchetype('finale_boss') and count child meshes.",
+      "expected": "Merged/skinned creature mesh <= 15 draw calls with distance LOD support.",
+      "actual": "56 separate meshes (12694 tris), 0 LOD tiers.",
+      "suspectedCause": "Hierarchical Three.js Group limb construction with per-part Meshes",
+      "fixIdea": "Merge static sub-parts per limb pivot and add a low-poly distant LOD for outdoor night patrols."
+    }
+  ],
+  "data": {
+    "humans": [
+      {
+        "id": "player",
+        "name": "Ren",
+        "heightM": 1.34,
+        "headToBodyRatio": 5.7,
+        "hairStyle": "messy_short",
+        "bottomStyle": "shorts",
+        "accessories": [
+          "bag",
+          "torch_strap"
+        ],
+        "colorsHex": {
+          "skin": "#ffe0c4",
+          "hair": "#272530",
+          "eye": "#365c96",
+          "dayTop": "#f0c850",
+          "dayBottom": "#374c6b",
+          "shoes": "#4f82bd"
+        },
+        "bones": 21,
+        "textureSize": "512x512 dynamic CanvasTexture face/outfit atlas",
+        "lods": {
+          "high": {
+            "triangles": 6448,
+            "drawCalls": 2
+          },
+          "medium": {
+            "triangles": 4726,
+            "drawCalls": 2
+          },
+          "low": {
+            "triangles": 2171,
+            "drawCalls": 1
+          }
+        },
+        "outlinePresent": true,
+        "animations": [
+          {
+            "name": "idle",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "walk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "run",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "crouch_walk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "scared_idle",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "talk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "look_around",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "sit",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          }
+        ],
+        "expressionsTested": 6,
+        "mouthsTested": 6,
+        "outfitsTested": 3,
+        "usedIn": "Playable avatar (3rd-person), Cutscenes C1–C6c & Endings E1–E3, Character Gallery",
+        "missingVsComplete": "Uses 2D CanvasTexture face/eyelids/mouth rather than 3D sculpted eyelids/teeth; finger curl is simplified to 3 preset hand poses (open/fist/point); cloth/hair uses procedural sway rather than physics."
+      },
+      {
+        "id": "survivor",
+        "name": "Haru",
+        "heightM": 1.64,
+        "headToBodyRatio": 6.98,
+        "hairStyle": "side_part",
+        "bottomStyle": "shorts",
+        "accessories": [
+          "bag",
+          "glasses"
+        ],
+        "colorsHex": {
+          "skin": "#f4d2b6",
+          "hair": "#3d2c22",
+          "eye": "#4c6648",
+          "dayTop": "#5b765f",
+          "dayBottom": "#423f3b",
+          "shoes": "#5e3f2d"
+        },
+        "bones": 21,
+        "textureSize": "512x512 dynamic CanvasTexture face/outfit atlas",
+        "lods": {
+          "high": {
+            "triangles": 6840,
+            "drawCalls": 2
+          },
+          "medium": {
+            "triangles": 5114,
+            "drawCalls": 2
+          },
+          "low": {
+            "triangles": 2487,
+            "drawCalls": 1
+          }
+        },
+        "outlinePresent": true,
+        "animations": [
+          {
+            "name": "idle",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "walk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "run",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "crouch_walk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "scared_idle",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "talk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "look_around",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "sit",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          }
+        ],
+        "expressionsTested": 6,
+        "mouthsTested": 6,
+        "outfitsTested": 3,
+        "usedIn": "Urayama Shrine Hub NPC, Cutscenes C2, C5, C6a, E1–E3, Character Gallery",
+        "missingVsComplete": "Uses 2D CanvasTexture face/eyelids/mouth rather than 3D sculpted eyelids/teeth; finger curl is simplified to 3 preset hand poses (open/fist/point); cloth/hair uses procedural sway rather than physics."
+      },
+      {
+        "id": "classmate",
+        "name": "Aoi",
+        "heightM": 1.29,
+        "headToBodyRatio": 5.49,
+        "hairStyle": "bob_cut",
+        "bottomStyle": "skirt",
+        "accessories": [
+          "bag"
+        ],
+        "colorsHex": {
+          "skin": "#ffe6d0",
+          "hair": "#2e2736",
+          "eye": "#784c34",
+          "dayTop": "#f5f2ea",
+          "dayBottom": "#2d3f61",
+          "shoes": "#543b30"
+        },
+        "bones": 21,
+        "textureSize": "512x512 dynamic CanvasTexture face/outfit atlas",
+        "lods": {
+          "high": {
+            "triangles": 7544,
+            "drawCalls": 2
+          },
+          "medium": {
+            "triangles": 5506,
+            "drawCalls": 2
+          },
+          "low": {
+            "triangles": 2523,
+            "drawCalls": 1
+          }
+        },
+        "outlinePresent": true,
+        "animations": [
+          {
+            "name": "idle",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "walk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "run",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "crouch_walk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "scared_idle",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "talk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "look_around",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "sit",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          }
+        ],
+        "expressionsTested": 6,
+        "mouthsTested": 6,
+        "outfitsTested": 3,
+        "usedIn": "Character Gallery (available for cutscene/town casting)",
+        "missingVsComplete": "Uses 2D CanvasTexture face/eyelids/mouth rather than 3D sculpted eyelids/teeth; finger curl is simplified to 3 preset hand poses (open/fist/point); cloth/hair uses procedural sway rather than physics."
+      },
+      {
+        "id": "runner",
+        "name": "Sora",
+        "heightM": 1.32,
+        "headToBodyRatio": 5.62,
+        "hairStyle": "ponytail",
+        "bottomStyle": "shorts",
+        "accessories": [
+          "cap",
+          "torch_strap"
+        ],
+        "colorsHex": {
+          "skin": "#f5cfa8",
+          "hair": "#61382a",
+          "eye": "#2d7a72",
+          "dayTop": "#df6452",
+          "dayBottom": "#343b47",
+          "shoes": "#3f8a7d"
+        },
+        "bones": 21,
+        "textureSize": "512x512 dynamic CanvasTexture face/outfit atlas",
+        "lods": {
+          "high": {
+            "triangles": 6688,
+            "drawCalls": 2
+          },
+          "medium": {
+            "triangles": 4910,
+            "drawCalls": 2
+          },
+          "low": {
+            "triangles": 2218,
+            "drawCalls": 1
+          }
+        },
+        "outlinePresent": true,
+        "animations": [
+          {
+            "name": "idle",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "walk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "run",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "crouch_walk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "scared_idle",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "talk",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "look_around",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          },
+          {
+            "name": "sit",
+            "validPose": true,
+            "footSlideDeltaM": 0
+          }
+        ],
+        "expressionsTested": 6,
+        "mouthsTested": 6,
+        "outfitsTested": 3,
+        "usedIn": "Character Gallery (available for cutscene/town casting)",
+        "missingVsComplete": "Uses 2D CanvasTexture face/eyelids/mouth rather than 3D sculpted eyelids/teeth; finger curl is simplified to 3 preset hand poses (open/fist/point); cloth/hair uses procedural sway rather than physics."
+      }
+    ],
+    "creatures": [
+      {
+        "id": "generic",
+        "label": "generic (generic)",
+        "heightM": 2,
+        "partsCount": 52,
+        "triangles": 12614,
+        "drawCalls": 52,
+        "outlinePresent": true,
+        "colorsHex": [
+          "#1a1715",
+          "#8bc4d0",
+          "#25201e",
+          "#c9433e",
+          "#f2ead7"
+        ],
+        "animsValid": 9,
+        "animsTotal": 9,
+        "usedIn": "House 1 (Nobita), Night street patrols, C4 cutscene",
+        "missingVsComplete": "Built from separate unmerged primitive/lathe meshes (higher draw call count than human atlas); no skeletal skinning (hierarchical Group pivot animation only); no multi-tier LOD switching."
+      },
+      {
+        "id": "hostess",
+        "label": "hostess (tidy)",
+        "heightM": 2.14,
+        "partsCount": 92,
+        "triangles": 16830,
+        "drawCalls": 92,
+        "outlinePresent": true,
+        "colorsHex": [
+          "#1a1715",
+          "#a8e2cc",
+          "#2d2328",
+          "#ee9db8",
+          "#f9e3ea"
+        ],
+        "animsValid": 9,
+        "animsTotal": 9,
+        "usedIn": "House 2 (Garden House), School Wing A, Finale climb",
+        "missingVsComplete": "Built from separate unmerged primitive/lathe meshes (higher draw call count than human atlas); no skeletal skinning (hierarchical Group pivot animation only); no multi-tier LOD switching."
+      },
+      {
+        "id": "crooner",
+        "label": "crooner (sing)",
+        "heightM": 2.11,
+        "partsCount": 68,
+        "triangles": 14526,
+        "drawCalls": 68,
+        "outlinePresent": true,
+        "colorsHex": [
+          "#1a1715",
+          "#d93a38",
+          "#241414",
+          "#f6cc3d",
+          "#fff9e6"
+        ],
+        "animsValid": 9,
+        "animsTotal": 9,
+        "usedIn": "House 3 (Corner Store), School Wing B, Finale climb",
+        "missingVsComplete": "Built from separate unmerged primitive/lathe meshes (higher draw call count than human atlas); no skeletal skinning (hierarchical Group pivot animation only); no multi-tier LOD switching."
+      },
+      {
+        "id": "collector",
+        "label": "collector (display)",
+        "heightM": 2.27,
+        "partsCount": 80,
+        "triangles": 14386,
+        "drawCalls": 80,
+        "outlinePresent": true,
+        "colorsHex": [
+          "#1a1715",
+          "#3c4c7a",
+          "#1c1926",
+          "#e6c25a",
+          "#f5ebd1"
+        ],
+        "animsValid": 9,
+        "animsTotal": 9,
+        "usedIn": "House 4 (Hilltop Mansion), Finale climb",
+        "missingVsComplete": "Built from separate unmerged primitive/lathe meshes (higher draw call count than human atlas); no skeletal skinning (hierarchical Group pivot animation only); no multi-tier LOD switching."
+      },
+      {
+        "id": "perfectionist",
+        "label": "perfectionist (learn)",
+        "heightM": 2.09,
+        "partsCount": 70,
+        "triangles": 14194,
+        "drawCalls": 70,
+        "outlinePresent": true,
+        "colorsHex": [
+          "#1a1715",
+          "#ebf1f7",
+          "#1a2333",
+          "#234575",
+          "#2f5a96"
+        ],
+        "animsValid": 9,
+        "animsTotal": 9,
+        "usedIn": "House 5 (Smart House), Finale climb",
+        "missingVsComplete": "Built from separate unmerged primitive/lathe meshes (higher draw call count than human atlas); no skeletal skinning (hierarchical Group pivot animation only); no multi-tier LOD switching."
+      },
+      {
+        "id": "finale_boss",
+        "label": "finale_boss (conduct)",
+        "heightM": 2.2,
+        "partsCount": 56,
+        "triangles": 12694,
+        "drawCalls": 56,
+        "outlinePresent": true,
+        "colorsHex": [
+          "#1a1715",
+          "#2f3858",
+          "#151824",
+          "#d9b04c",
+          "#e6dec8"
+        ],
+        "animsValid": 9,
+        "animsTotal": 9,
+        "usedIn": "Finale Summit Boss (C6b/C6c/Endings)",
+        "missingVsComplete": "Built from separate unmerged primitive/lathe meshes (higher draw call count than human atlas); no skeletal skinning (hierarchical Group pivot animation only); no multi-tier LOD switching."
+      }
+    ]
+  }
+}

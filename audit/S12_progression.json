@@ -1,0 +1,122 @@
+{
+  "id": "S12",
+  "slug": "S12_progression",
+  "title": "Progression Dependency Graph & Soft-Locks",
+  "status": "done",
+  "why": "Audited all 6 houses' progression graphs, verified 34/34 parts match GAME_BIBLE.md, checked 33 lore notes, and documented soft-lock risks & config drift.",
+  "startedAt": "2026-12-15T15:38:09.352Z",
+  "completedAt": "2026-12-15T15:38:09.352Z",
+  "durationMs": 0,
+  "checks": [
+    {
+      "id": "S12-BIBLE-PARTS",
+      "name": "Parts count per house vs GAME_BIBLE.md (3, 4, 5, 7, 7, 8 = 34 total)",
+      "status": "PASS",
+      "evidence": "H1=3/3, H2=4/4, H3=5/5, H4=7/7, H5=7/7, H6=8/8 (total=34/34, loreNotes=33)"
+    },
+    {
+      "id": "S12-BIBLE-STATS",
+      "name": "Player speed/stamina/eye-height constants vs GAME_BIBLE.md",
+      "status": "WARN",
+      "evidence": "walkSpeed: config=2.45 vs Bible=2.2; runSpeed: config=3.85 vs Bible=4.2; crouchSpeed: config=1.45 vs Bible=1.1; staminaMaxSec: config=11 vs Bible=6.0; eyeHeightStand: config=1.54 vs Bible=1.35"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AUD-S12-BIBLE-DRIFT",
+      "section": "S12",
+      "severity": "S4",
+      "title": "GAME_CONFIG.player numbers differ from GAME_BIBLE.md (5 constants)",
+      "where": "src/config/gameConfig.ts vs GAME_BIBLE.md",
+      "steps": "Compare GAME_CONFIG.player speeds/stamina/eyeHeight against GAME_BIBLE.md line 15.",
+      "expected": "Documentation and config aligned.",
+      "actual": "walkSpeed: config=2.45 vs Bible=2.2; runSpeed: config=3.85 vs Bible=4.2; crouchSpeed: config=1.45 vs Bible=1.1; staminaMaxSec: config=11 vs Bible=6.0; eyeHeightStand: config=1.54 vs Bible=1.35",
+      "suspectedCause": "Feel pass tuned gameplay speeds in gameConfig.ts without updating GAME_BIBLE.md",
+      "fixIdea": "Update GAME_BIBLE.md to document the finalized tuned player movement values."
+    },
+    {
+      "id": "AUD-S12-CRATE-RESET",
+      "section": "S12",
+      "severity": "S3",
+      "title": "House 3 storeroom pushable crates persist positions with no manual reset control",
+      "where": "House 3 (Corner Store) Storeroom — house3CratePositions",
+      "steps": "Push storeroom crates into a tight doorway/corner, save and reload.",
+      "expected": "Crate reset trigger or boundary clamp prevents wedging a doorway or trapping player.",
+      "actual": "house3CratePositions persists raw coordinates without an in-room \"Reset Crates\" prompt.",
+      "suspectedCause": "src/tsukimidai/cornerStore/cornerStoreInteriorScene.ts",
+      "fixIdea": "Clamp pushed crate bounds away from doorway clearances or add a Reset Crates interactable."
+    }
+  ],
+  "data": {
+    "houses": [
+      {
+        "houseIndex": 1,
+        "houseId": "house1",
+        "name": "Nobita's House",
+        "configParts": 3,
+        "bibleParts": 3,
+        "notesInLore": 6,
+        "dependencySummary": "Front door (open) -> Part 1 (2F Desk), Part 2 (1F Kitchen/Living), Small Brass Key (Kitchen) -> Locked Sideboard Drawer -> Part 3",
+        "softLockSuspect": "None — Small Brass Key is non-consumable and persists in keysOwned; carried parts reset cleanly on capture."
+      },
+      {
+        "houseIndex": 2,
+        "houseId": "house2_garden",
+        "name": "The Garden House",
+        "configParts": 4,
+        "bibleParts": 4,
+        "notesInLore": 5,
+        "dependencySummary": "Unlocks after H1 -> Garden Gate (openable) -> Breaker Box (if tripped) + Garden Key / Study Key / Safe Dial -> 4 Parts",
+        "softLockSuspect": "Low risk: if player drops out during Breaker tripped state, breaker state persists in house2BreakerTripped (restorable at panel)."
+      },
+      {
+        "houseIndex": 3,
+        "houseId": "house3_store",
+        "name": "The Corner Store",
+        "configParts": 5,
+        "bibleParts": 5,
+        "notesInLore": 5,
+        "dependencySummary": "Unlocks after H2 -> Side/Back entry or Shutter Crank -> Cash Register + Storeroom Crates + Attic Ladder + Store Keys -> 5 Parts",
+        "softLockSuspect": "Verify crate push positions in house3CratePositions cannot wedge player into storeroom corner (no Reset Crates button in-world)."
+      },
+      {
+        "houseIndex": 4,
+        "houseId": "house4_mansion",
+        "name": "The Hilltop Mansion",
+        "configParts": 7,
+        "bibleParts": 7,
+        "notesInLore": 5,
+        "dependencySummary": "Unlocks after H3 -> Pedestrian Gate -> Security Panel (cameras/lasers) + Secret Bookshelf + Dumbwaiter + Two-Key Vault -> 7 Parts",
+        "softLockSuspect": "Security Gallery auto-lock lasts 20 s (timed, self-clears — not permanent); verify both vault keys remain obtainable after capture reset."
+      },
+      {
+        "houseIndex": 5,
+        "houseId": "house5_smart",
+        "name": "The Smart House",
+        "configParts": 7,
+        "bibleParts": 7,
+        "notesInLore": 5,
+        "dependencySummary": "Unlocks after H4 -> Smart Panel PIN + Trophy -> Study Safe + Lab Keypad + Robot Parts + Telescope + Basement Fuses -> Attic Hatch -> 7 Parts",
+        "softLockSuspect": "Smart Doors auto-lock behind Perfectionist but manual override / Smart Panel unlocks all doors; Fuse removal reversible."
+      },
+      {
+        "houseIndex": 6,
+        "houseId": "house6_school",
+        "name": "The Hillside School",
+        "configParts": 8,
+        "bibleParts": 8,
+        "notesInLore": 6,
+        "dependencySummary": "Unlocks after H5 -> Main Gate -> Basement Generator + Lockers + Staff Safe + Library Books + Music Melody + Science Lab + Clock Tower Gears -> 8 Parts -> finale_unlocked",
+        "softLockSuspect": "Principal Office is intentionally sealed; verify all 8 parts sit in unlocked/unlockable rooms and School Bell assembly does not trap player in Gym stage equipment room."
+      }
+    ],
+    "bibleDrift": [
+      "walkSpeed: config=2.45 vs Bible=2.2",
+      "runSpeed: config=3.85 vs Bible=4.2",
+      "crouchSpeed: config=1.45 vs Bible=1.1",
+      "staminaMaxSec: config=11 vs Bible=6.0",
+      "eyeHeightStand: config=1.54 vs Bible=1.35"
+    ],
+    "totalLoreNotes": 33
+  }
+}

@@ -1,0 +1,760 @@
+{
+  "id": "S1",
+  "slug": "S1_performance",
+  "title": "Performance Across 14 Locations & Quality Tiers",
+  "status": "untested",
+  "why": "GPU FPS cannot be measured in Node.js headless mode; 14-location x 3-tier benchmark is ready to run live in browser Audit Center.",
+  "startedAt": "2026-12-15T15:38:01.705Z",
+  "completedAt": "2026-12-15T15:38:01.705Z",
+  "durationMs": 0,
+  "checks": [
+    {
+      "id": "S1-TIER-LOW",
+      "name": "Live FPS & 1%-low across 14 locations (LOW tier)",
+      "status": "UNTESTED",
+      "evidence": "",
+      "reason": "Node.js headless environment has no WebGL GPU rasterizer; run S1 live inside Dev Menu -> Audit Center to capture real GPU FPS & frame spikes."
+    },
+    {
+      "id": "S1-TIER-MEDIUM",
+      "name": "Live FPS & 1%-low across 14 locations (MEDIUM tier)",
+      "status": "UNTESTED",
+      "evidence": "",
+      "reason": "Node.js headless environment has no WebGL GPU rasterizer; run S1 live inside Dev Menu -> Audit Center to capture real GPU FPS & frame spikes."
+    },
+    {
+      "id": "S1-TIER-HIGH",
+      "name": "Live FPS & 1%-low across 14 locations (HIGH tier)",
+      "status": "UNTESTED",
+      "evidence": "",
+      "reason": "Node.js headless environment has no WebGL GPU rasterizer; run S1 live inside Dev Menu -> Audit Center to capture real GPU FPS & frame spikes."
+    }
+  ],
+  "findings": [],
+  "data": {
+    "locations": [
+      {
+        "id": "hub",
+        "name": "1. Hub (Urayama Shrine Plateau)",
+        "kind": "outdoor",
+        "camPos": [
+          13.3,
+          17.5,
+          -51
+        ],
+        "lookAt": [
+          13.3,
+          16.5,
+          -58
+        ]
+      },
+      {
+        "id": "hill_summit",
+        "name": "2. Urayama Hill Summit Tree",
+        "kind": "outdoor",
+        "camPos": [
+          3.5,
+          42,
+          -75
+        ],
+        "lookAt": [
+          3.5,
+          40.5,
+          -83
+        ]
+      },
+      {
+        "id": "main_road",
+        "name": "3. Main Road Crossing",
+        "kind": "outdoor",
+        "camPos": [
+          8,
+          2.2,
+          11.5
+        ],
+        "lookAt": [
+          25,
+          2,
+          11.5
+        ]
+      },
+      {
+        "id": "house1_in",
+        "name": "4. House 1 Inside (Nobita House)",
+        "kind": "interior",
+        "houseId": "house1",
+        "camPos": [
+          4.2,
+          1.6,
+          4.5
+        ],
+        "lookAt": [
+          6,
+          1.4,
+          2
+        ]
+      },
+      {
+        "id": "house2_in",
+        "name": "5. House 2 Inside (Garden House)",
+        "kind": "interior",
+        "houseId": "house2",
+        "camPos": [
+          5.5,
+          1.6,
+          5.2
+        ],
+        "lookAt": [
+          8,
+          1.4,
+          2.5
+        ]
+      },
+      {
+        "id": "house3_in",
+        "name": "6. House 3 Inside (Corner Store)",
+        "kind": "interior",
+        "houseId": "house3",
+        "camPos": [
+          6,
+          1.6,
+          4.8
+        ],
+        "lookAt": [
+          6,
+          1.4,
+          9
+        ]
+      },
+      {
+        "id": "house4_in",
+        "name": "7. House 4 Inside (Hilltop Mansion)",
+        "kind": "interior",
+        "houseId": "house4",
+        "camPos": [
+          7.5,
+          1.6,
+          4
+        ],
+        "lookAt": [
+          7.5,
+          1.5,
+          10
+        ]
+      },
+      {
+        "id": "house5_in",
+        "name": "8. House 5 Inside (Smart House)",
+        "kind": "interior",
+        "houseId": "house5",
+        "camPos": [
+          6.4,
+          1.6,
+          3.2
+        ],
+        "lookAt": [
+          6.4,
+          1.5,
+          7.5
+        ]
+      },
+      {
+        "id": "house6_school",
+        "name": "9. House 6 Inside (School 1F Corridor)",
+        "kind": "interior",
+        "houseId": "house6",
+        "camPos": [
+          15,
+          1.6,
+          3.5
+        ],
+        "lookAt": [
+          26,
+          1.6,
+          3.5
+        ]
+      },
+      {
+        "id": "school_yard",
+        "name": "10. School Courtyard & Clock Tower",
+        "kind": "outdoor",
+        "camPos": [
+          49.5,
+          2.5,
+          -18
+        ],
+        "lookAt": [
+          47,
+          7,
+          -31.5
+        ]
+      },
+      {
+        "id": "station",
+        "name": "11. Tsukimidai Train Station",
+        "kind": "outdoor",
+        "camPos": [
+          -28,
+          2.5,
+          -22
+        ],
+        "lookAt": [
+          -36,
+          2,
+          -26
+        ]
+      },
+      {
+        "id": "empty_lot",
+        "name": "12. Empty Lot & Residential Block",
+        "kind": "outdoor",
+        "camPos": [
+          0,
+          2.4,
+          7.5
+        ],
+        "lookAt": [
+          0,
+          1.8,
+          -4
+        ]
+      },
+      {
+        "id": "cutscene",
+        "name": "13. Cutscene View (Town Horizon)",
+        "kind": "cutscene",
+        "camPos": [
+          -22,
+          14,
+          22
+        ],
+        "lookAt": [
+          12,
+          3,
+          -10
+        ]
+      },
+      {
+        "id": "chase",
+        "name": "14. Chase View (Street Sprint)",
+        "kind": "chase",
+        "camPos": [
+          20,
+          1.8,
+          11
+        ],
+        "lookAt": [
+          42,
+          1.5,
+          11
+        ]
+      }
+    ],
+    "samples": [
+      {
+        "locationId": "hub",
+        "locationName": "1. Hub (Urayama Shrine Plateau)",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "hill_summit",
+        "locationName": "2. Urayama Hill Summit Tree",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "main_road",
+        "locationName": "3. Main Road Crossing",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house1_in",
+        "locationName": "4. House 1 Inside (Nobita House)",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house2_in",
+        "locationName": "5. House 2 Inside (Garden House)",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house3_in",
+        "locationName": "6. House 3 Inside (Corner Store)",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house4_in",
+        "locationName": "7. House 4 Inside (Hilltop Mansion)",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house5_in",
+        "locationName": "8. House 5 Inside (Smart House)",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house6_school",
+        "locationName": "9. House 6 Inside (School 1F Corridor)",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "school_yard",
+        "locationName": "10. School Courtyard & Clock Tower",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "station",
+        "locationName": "11. Tsukimidai Train Station",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "empty_lot",
+        "locationName": "12. Empty Lot & Residential Block",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "cutscene",
+        "locationName": "13. Cutscene View (Town Horizon)",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "chase",
+        "locationName": "14. Chase View (Street Sprint)",
+        "tier": "low",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "hub",
+        "locationName": "1. Hub (Urayama Shrine Plateau)",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "hill_summit",
+        "locationName": "2. Urayama Hill Summit Tree",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "main_road",
+        "locationName": "3. Main Road Crossing",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house1_in",
+        "locationName": "4. House 1 Inside (Nobita House)",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house2_in",
+        "locationName": "5. House 2 Inside (Garden House)",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house3_in",
+        "locationName": "6. House 3 Inside (Corner Store)",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house4_in",
+        "locationName": "7. House 4 Inside (Hilltop Mansion)",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house5_in",
+        "locationName": "8. House 5 Inside (Smart House)",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house6_school",
+        "locationName": "9. House 6 Inside (School 1F Corridor)",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "school_yard",
+        "locationName": "10. School Courtyard & Clock Tower",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "station",
+        "locationName": "11. Tsukimidai Train Station",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "empty_lot",
+        "locationName": "12. Empty Lot & Residential Block",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "cutscene",
+        "locationName": "13. Cutscene View (Town Horizon)",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "chase",
+        "locationName": "14. Chase View (Street Sprint)",
+        "tier": "medium",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "hub",
+        "locationName": "1. Hub (Urayama Shrine Plateau)",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "hill_summit",
+        "locationName": "2. Urayama Hill Summit Tree",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "main_road",
+        "locationName": "3. Main Road Crossing",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house1_in",
+        "locationName": "4. House 1 Inside (Nobita House)",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house2_in",
+        "locationName": "5. House 2 Inside (Garden House)",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house3_in",
+        "locationName": "6. House 3 Inside (Corner Store)",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house4_in",
+        "locationName": "7. House 4 Inside (Hilltop Mansion)",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house5_in",
+        "locationName": "8. House 5 Inside (Smart House)",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "house6_school",
+        "locationName": "9. House 6 Inside (School 1F Corridor)",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "school_yard",
+        "locationName": "10. School Courtyard & Clock Tower",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "station",
+        "locationName": "11. Tsukimidai Train Station",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "empty_lot",
+        "locationName": "12. Empty Lot & Residential Block",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "cutscene",
+        "locationName": "13. Cutscene View (Town Horizon)",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      },
+      {
+        "locationId": "chase",
+        "locationName": "14. Chase View (Street Sprint)",
+        "tier": "high",
+        "avgFps": null,
+        "onePercentLowFps": null,
+        "maxSpikeMs": null,
+        "drawCalls": null,
+        "triangles": null,
+        "framesSampled": 0,
+        "note": "UNTESTED (requires live browser WebGL GPU rendering)"
+      }
+    ]
+  }
+}

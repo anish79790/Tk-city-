@@ -1,0 +1,287 @@
+{
+  "id": "S8",
+  "slug": "S8_player_scenarios",
+  "title": "Automated Player Scenarios (18 Bot Runs)",
+  "status": "done",
+  "why": "Executed all 18 automated bot scenarios (18 PASS, 0 FAIL, 0 WARN).",
+  "startedAt": "2026-12-15T15:38:08.292Z",
+  "completedAt": "2026-12-15T15:38:09.344Z",
+  "durationMs": 1052,
+  "checks": [
+    {
+      "id": "S8-01",
+      "name": "New game to House 1 completion",
+      "status": "PASS",
+      "evidence": "attached=3/3, repairProgress=1, currentHouse=house2_garden"
+    },
+    {
+      "id": "S8-02",
+      "name": "Careless player (sprint and slam doors)",
+      "status": "PASS",
+      "evidence": "state=Investigating, alert01=1"
+    },
+    {
+      "id": "S8-03",
+      "name": "Stealth player (crouch only at 4 m)",
+      "status": "PASS",
+      "evidence": "10 crouch steps @ 4m -> state=Sleeping, alert01=0"
+    },
+    {
+      "id": "S8-04",
+      "name": "Idle player (10 minutes AFK outside hub)",
+      "status": "PASS",
+      "evidence": "After 610s AFK: timeOfDay=night, state=Night"
+    },
+    {
+      "id": "S8-05",
+      "name": "Player stays out past dusk into night",
+      "status": "PASS",
+      "evidence": "post-dusk timeOfDay=night, nightCountdown=115s"
+    },
+    {
+      "id": "S8-06",
+      "name": "Getting caught loses carried parts & preserves delivered parts",
+      "status": "PASS",
+      "evidence": "after caught: carried=0, delivered=1"
+    },
+    {
+      "id": "S8-07",
+      "name": "Hide, get found (breath unheld), hide again loop",
+      "status": "PASS",
+      "evidence": "firstCatches=1, survivedSecondHide=true"
+    },
+    {
+      "id": "S8-08",
+      "name": "Open/close spam (50 rapid toggles on House 1 doors/drawers)",
+      "status": "PASS",
+      "evidence": "target=drawer_sideboard_part, toggles=50, errors=0"
+    },
+    {
+      "id": "S8-09",
+      "name": "Jump onto furniture colliders (House 5 stability test)",
+      "status": "PASS",
+      "evidence": "validColliders=112/112"
+    },
+    {
+      "id": "S8-10",
+      "name": "Walk into corners without NaN/tunneling",
+      "status": "PASS",
+      "evidence": "clean=6/6"
+    },
+    {
+      "id": "S8-11",
+      "name": "Pause & resume during cutscene",
+      "status": "PASS",
+      "evidence": "activeMid=true, afterPause=true"
+    },
+    {
+      "id": "S8-12",
+      "name": "Save mid-puzzle state and reload (House 5 Smart State)",
+      "status": "PASS",
+      "evidence": "deepEqual=true, keys=13"
+    },
+    {
+      "id": "S8-13",
+      "name": "Test Mode unlock preserves active target house Parts counter",
+      "status": "PASS",
+      "evidence": "currentHouse=house1, housePartGoal=3"
+    },
+    {
+      "id": "S8-14",
+      "name": "Complete all 6 houses in order -> unlocks finale",
+      "status": "PASS",
+      "evidence": "house1:3/3, house2_garden:4/4, house3_store:5/5, house4_mansion:7/7, house5_smart:7/7, house6_school:8/8 -> repair=6/6, finaleUnlocked=true"
+    },
+    {
+      "id": "S8-15",
+      "name": "Skip all 16 cutscenes cleanly",
+      "status": "PASS",
+      "evidence": "skipped=16/16"
+    },
+    {
+      "id": "S8-16",
+      "name": "Full playback without skipping (C1 + C6a)",
+      "status": "PASS",
+      "evidence": "completedWithoutSkip=2/2"
+    },
+    {
+      "id": "S8-17",
+      "name": "Repeated player deaths (10 consecutive catches)",
+      "status": "PASS",
+      "evidence": "10 catches -> catches=10/10, carried=0, day=11, state=Hub"
+    },
+    {
+      "id": "S8-18",
+      "name": "Low quality tier interior & creature instantiation",
+      "status": "PASS",
+      "evidence": "lowTierNavPassed=true, rooms=10"
+    }
+  ],
+  "findings": [],
+  "data": {
+    "scenarios": [
+      {
+        "id": "S8-01",
+        "name": "New game to House 1 completion",
+        "steps": "startNewGame -> pickup 3 House 1 parts -> attachCarriedParts",
+        "expected": "3 parts attached, repairProgress=1, target advances to House 2",
+        "actual": "attached=3, repairProgress=1, nextHouse=house2_garden",
+        "result": "PASS",
+        "evidence": "attached=3/3, repairProgress=1, currentHouse=house2_garden"
+      },
+      {
+        "id": "S8-02",
+        "name": "Careless player (sprint and slam doors)",
+        "steps": "Emit run (11 m) + door slam (9 m) within 3 m of sleeping creature",
+        "expected": "Creature wakes / alert rises sharply",
+        "actual": "state=Investigating, alert01=1",
+        "result": "PASS",
+        "evidence": "state=Investigating, alert01=1"
+      },
+      {
+        "id": "S8-03",
+        "name": "Stealth player (crouch only at 4 m)",
+        "steps": "Emit 10 crouch steps (radius 2 m) at 4 m from sleeping creature",
+        "expected": "Creature remains Sleeping with alert01=0",
+        "actual": "state=Sleeping, alert01=0",
+        "result": "PASS",
+        "evidence": "10 crouch steps @ 4m -> state=Sleeping, alert01=0"
+      },
+      {
+        "id": "S8-04",
+        "name": "Idle player (10 minutes AFK outside hub)",
+        "steps": "Advance GameLoopManager by 610 s while AFK outside hub",
+        "expected": "Clock transitions Day -> Dusk -> Night cleanly without NaN or hang",
+        "actual": "timeOfDay=night, state=Night, timeRemaining=110s",
+        "result": "PASS",
+        "evidence": "After 610s AFK: timeOfDay=night, state=Night"
+      },
+      {
+        "id": "S8-05",
+        "name": "Player stays out past dusk into night",
+        "steps": "Call skipToDusk() outside hub, advance duskLengthSec + 5 s",
+        "expected": "Transitions into Night phase with active countdown",
+        "actual": "timeOfDay=night, state=Night, nightCountdown=115s",
+        "result": "PASS",
+        "evidence": "post-dusk timeOfDay=night, nightCountdown=115s"
+      },
+      {
+        "id": "S8-06",
+        "name": "Getting caught loses carried parts & preserves delivered parts",
+        "steps": "Deliver 1 part, carry 1 part, triggerCaughtByCreature()",
+        "expected": "carriedCount=0, deliveredForCurrentHouse preserved=1",
+        "actual": "carried=0, delivered=1",
+        "result": "PASS",
+        "evidence": "after caught: carried=0, delivered=1"
+      },
+      {
+        "id": "S8-07",
+        "name": "Hide, get found (breath unheld), hide again loop",
+        "steps": "Hide without holding breath (expect catch) -> reset & hide holding breath (expect survive)",
+        "expected": "Caught on unheld check, survived on held-breath re-hide",
+        "actual": "firstCatches=1, survivedSecondHide=true",
+        "result": "PASS",
+        "evidence": "firstCatches=1, survivedSecondHide=true"
+      },
+      {
+        "id": "S8-08",
+        "name": "Open/close spam (50 rapid toggles on House 1 doors/drawers)",
+        "steps": "Invoke drawer_sideboard_part.onInteract() 50 times rapidly",
+        "expected": "0 exceptions or state corruption",
+        "actual": "50 rapid toggles on drawer_sideboard_part succeeded",
+        "result": "PASS",
+        "evidence": "target=drawer_sideboard_part, toggles=50, errors=0"
+      },
+      {
+        "id": "S8-09",
+        "name": "Jump onto furniture colliders (House 5 stability test)",
+        "steps": "Inspect all House 5 colliders for valid finite top-surface bounds for jump landing",
+        "expected": "100% finite non-inverted colliders",
+        "actual": "112/112 valid colliders",
+        "result": "PASS",
+        "evidence": "validColliders=112/112"
+      },
+      {
+        "id": "S8-10",
+        "name": "Walk into corners without NaN/tunneling",
+        "steps": "Push real player capsule diagonally into 6 exterior building corners",
+        "expected": "All 6 resolutions finite with no NaN/tunneling",
+        "actual": "6/6 clean corner resolutions",
+        "result": "PASS",
+        "evidence": "clean=6/6"
+      },
+      {
+        "id": "S8-11",
+        "name": "Pause & resume during cutscene",
+        "steps": "Start C1, advance 1s, pass externallyPaused=true, verify active, then skip",
+        "expected": "Cutscene holds state across pause and exits cleanly on skip",
+        "actual": "activeMid=true, stillActiveAfterPause=true",
+        "result": "PASS",
+        "evidence": "activeMid=true, afterPause=true"
+      },
+      {
+        "id": "S8-12",
+        "name": "Save mid-puzzle state and reload (House 5 Smart State)",
+        "steps": "Export SmartHouseSaveState -> instantiate new SmartHouseInteriorScene(savedState) -> compare",
+        "expected": "Deep-equal smartState across reload",
+        "actual": "Deep-equal smartState confirmed",
+        "result": "PASS",
+        "evidence": "deepEqual=true, keys=13"
+      },
+      {
+        "id": "S8-13",
+        "name": "Test Mode unlock preserves active target house Parts counter",
+        "steps": "Call devUnlockAllHouses() and inspect active target house & housePartGoal",
+        "expected": "Target remains house1 with housePartGoal=3 while all doors unlock",
+        "actual": "currentHouse=house1, housePartGoal=3",
+        "result": "PASS",
+        "evidence": "currentHouse=house1, housePartGoal=3"
+      },
+      {
+        "id": "S8-14",
+        "name": "Complete all 6 houses in order -> unlocks finale",
+        "steps": "Pickup and attach all parts for Houses 1 through 6 sequentially",
+        "expected": "repairProgress=6/6 and isFinaleUnlocked()=true",
+        "actual": "repairProgress=6/6, finaleUnlocked=true",
+        "result": "PASS",
+        "evidence": "house1:3/3, house2_garden:4/4, house3_store:5/5, house4_mansion:7/7, house5_smart:7/7, house6_school:8/8 -> repair=6/6, finaleUnlocked=true"
+      },
+      {
+        "id": "S8-15",
+        "name": "Skip all 16 cutscenes cleanly",
+        "steps": "Play and immediately skip all 16 cutscenes",
+        "expected": "16/16 exit active state immediately",
+        "actual": "16/16 skipped cleanly",
+        "result": "PASS",
+        "evidence": "skipped=16/16"
+      },
+      {
+        "id": "S8-16",
+        "name": "Full playback without skipping (C1 + C6a)",
+        "steps": "Play C1 & C6a to completion without skip",
+        "expected": "2/2 complete naturally",
+        "actual": "2/2 completed naturally",
+        "result": "PASS",
+        "evidence": "completedWithoutSkip=2/2"
+      },
+      {
+        "id": "S8-17",
+        "name": "Repeated player deaths (10 consecutive catches)",
+        "steps": "Pick up part, triggerCaughtByCreature(), and recover through blackout timer 10 times consecutively",
+        "expected": "No crash, 10/10 catches processed, carriedCount=0",
+        "actual": "catches=10/10, carried=0, day=11, state=Hub",
+        "result": "PASS",
+        "evidence": "10 catches -> catches=10/10, carried=0, day=11, state=Hub"
+      },
+      {
+        "id": "S8-18",
+        "name": "Low quality tier interior & creature instantiation",
+        "steps": "Instantiate NobitaInteriorScene(\"low\") + Creature.setQuality(\"low\") and step update",
+        "expected": "Clean instantiation and nav audit pass on Low tier",
+        "actual": "navAllPassed=true, rooms=10",
+        "result": "PASS",
+        "evidence": "lowTierNavPassed=true, rooms=10"
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "S9",
+  "slug": "S9_ui_hud_touch",
+  "title": "UI, HUD, Safe Areas & Touch Targets",
+  "status": "partial",
+  "why": "NAMES placeholder audit & menu flow verified; live DOM rects at 2340x1080/1920x1080/1280x720 require browser execution.",
+  "startedAt": "2026-12-15T15:38:09.346Z",
+  "completedAt": "2026-12-15T15:38:09.347Z",
+  "durationMs": 1,
+  "checks": [
+    {
+      "id": "S9-VP-2340x1080",
+      "name": "DOM HUD rects, safe-area insets & touch targets at 2340x1080",
+      "status": "UNTESTED",
+      "evidence": "",
+      "reason": "Node.js headless environment has no browser CSS layout engine; run S9 live in browser Dev Menu -> Audit Center at each viewport size."
+    },
+    {
+      "id": "S9-VP-1920x1080",
+      "name": "DOM HUD rects, safe-area insets & touch targets at 1920x1080",
+      "status": "UNTESTED",
+      "evidence": "",
+      "reason": "Node.js headless environment has no browser CSS layout engine; run S9 live in browser Dev Menu -> Audit Center at each viewport size."
+    },
+    {
+      "id": "S9-VP-1280x720",
+      "name": "DOM HUD rects, safe-area insets & touch targets at 1280x720",
+      "status": "UNTESTED",
+      "evidence": "",
+      "reason": "Node.js headless environment has no browser CSS layout engine; run S9 live in browser Dev Menu -> Audit Center at each viewport size."
+    },
+    {
+      "id": "S9-PLACEHOLDERS",
+      "name": "Placeholder / missing string audit in src/config/names.ts",
+      "status": "WARN",
+      "evidence": "Scanned NAMES dictionary recursively: 1 placeholder strings found (NAMES.archetypes.finale_boss=\"The Conductor (Placeholder)\")"
+    }
+  ],
+  "findings": [],
+  "data": {
+    "isBrowser": false,
+    "measuredElements": [],
+    "overlaps": [],
+    "smallTapTargets": [],
+    "smallestFontPx": null,
+    "placeholderHits": [
+      "NAMES.archetypes.finale_boss=\"The Conductor (Placeholder)\""
+    ]
+  }
+}

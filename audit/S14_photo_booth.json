@@ -1,0 +1,676 @@
+{
+  "id": "S14",
+  "slug": "S14_photo_booth",
+  "title": "Photo Booth Capture & Gallery Manifest",
+  "status": "untested",
+  "why": "Manifest generated for all 65 Photo Booth shots; live PNG rendering requires browser WebGL execution in Audit Center.",
+  "startedAt": "2026-12-15T15:38:09.355Z",
+  "completedAt": "2026-12-15T15:38:09.356Z",
+  "durationMs": 1,
+  "checks": [
+    {
+      "id": "S14-PHOTOBOOTH",
+      "name": "Photo Booth capture batch (65 planned shots, max 1280 px wide)",
+      "status": "UNTESTED",
+      "evidence": "",
+      "reason": "Canvas PNG capture requires live browser WebGLRenderer; run S14 in Dev Menu -> Audit Center."
+    }
+  ],
+  "findings": [],
+  "data": {
+    "totalShots": 65,
+    "capturedCount": 0,
+    "manifest": [
+      {
+        "filename": "S3_hub_plateau_front.png",
+        "section": "S3",
+        "targetId": "hub_plateau",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_hub_plateau_right.png",
+        "section": "S3",
+        "targetId": "hub_plateau",
+        "angle": "right",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_hub_plateau_back.png",
+        "section": "S3",
+        "targetId": "hub_plateau",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_hub_plateau_left.png",
+        "section": "S3",
+        "targetId": "hub_plateau",
+        "angle": "left",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house1_nobita_front.png",
+        "section": "S3",
+        "targetId": "house1_nobita",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house1_nobita_right.png",
+        "section": "S3",
+        "targetId": "house1_nobita",
+        "angle": "right",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house1_nobita_back.png",
+        "section": "S3",
+        "targetId": "house1_nobita",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house1_nobita_left.png",
+        "section": "S3",
+        "targetId": "house1_nobita",
+        "angle": "left",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house2_garden_front.png",
+        "section": "S3",
+        "targetId": "house2_garden",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house2_garden_right.png",
+        "section": "S3",
+        "targetId": "house2_garden",
+        "angle": "right",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house2_garden_back.png",
+        "section": "S3",
+        "targetId": "house2_garden",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house2_garden_left.png",
+        "section": "S3",
+        "targetId": "house2_garden",
+        "angle": "left",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house3_store_front.png",
+        "section": "S3",
+        "targetId": "house3_store",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house3_store_right.png",
+        "section": "S3",
+        "targetId": "house3_store",
+        "angle": "right",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house3_store_back.png",
+        "section": "S3",
+        "targetId": "house3_store",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house3_store_left.png",
+        "section": "S3",
+        "targetId": "house3_store",
+        "angle": "left",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house4_mansion_front.png",
+        "section": "S3",
+        "targetId": "house4_mansion",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house4_mansion_right.png",
+        "section": "S3",
+        "targetId": "house4_mansion",
+        "angle": "right",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house4_mansion_back.png",
+        "section": "S3",
+        "targetId": "house4_mansion",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house4_mansion_left.png",
+        "section": "S3",
+        "targetId": "house4_mansion",
+        "angle": "left",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house5_smart_front.png",
+        "section": "S3",
+        "targetId": "house5_smart",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house5_smart_right.png",
+        "section": "S3",
+        "targetId": "house5_smart",
+        "angle": "right",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house5_smart_back.png",
+        "section": "S3",
+        "targetId": "house5_smart",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house5_smart_left.png",
+        "section": "S3",
+        "targetId": "house5_smart",
+        "angle": "left",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house6_school_front.png",
+        "section": "S3",
+        "targetId": "house6_school",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house6_school_right.png",
+        "section": "S3",
+        "targetId": "house6_school",
+        "angle": "right",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house6_school_back.png",
+        "section": "S3",
+        "targetId": "house6_school",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_house6_school_left.png",
+        "section": "S3",
+        "targetId": "house6_school",
+        "angle": "left",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_train_station_front.png",
+        "section": "S3",
+        "targetId": "train_station",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_train_station_right.png",
+        "section": "S3",
+        "targetId": "train_station",
+        "angle": "right",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_train_station_back.png",
+        "section": "S3",
+        "targetId": "train_station",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_train_station_left.png",
+        "section": "S3",
+        "targetId": "train_station",
+        "angle": "left",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_empty_lot_front.png",
+        "section": "S3",
+        "targetId": "empty_lot",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_empty_lot_right.png",
+        "section": "S3",
+        "targetId": "empty_lot",
+        "angle": "right",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_empty_lot_back.png",
+        "section": "S3",
+        "targetId": "empty_lot",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S3_empty_lot_left.png",
+        "section": "S3",
+        "targetId": "empty_lot",
+        "angle": "left",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h1_living_angleA.png",
+        "section": "S4",
+        "targetId": "h1_living",
+        "angle": "angleA",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h1_living_angleB.png",
+        "section": "S4",
+        "targetId": "h1_living",
+        "angle": "angleB",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h2_parlor_angleA.png",
+        "section": "S4",
+        "targetId": "h2_parlor",
+        "angle": "angleA",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h2_parlor_angleB.png",
+        "section": "S4",
+        "targetId": "h2_parlor",
+        "angle": "angleB",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h3_shopfloor_angleA.png",
+        "section": "S4",
+        "targetId": "h3_shopfloor",
+        "angle": "angleA",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h3_shopfloor_angleB.png",
+        "section": "S4",
+        "targetId": "h3_shopfloor",
+        "angle": "angleB",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h4_foyer_angleA.png",
+        "section": "S4",
+        "targetId": "h4_foyer",
+        "angle": "angleA",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h4_foyer_angleB.png",
+        "section": "S4",
+        "targetId": "h4_foyer",
+        "angle": "angleB",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h5_living_angleA.png",
+        "section": "S4",
+        "targetId": "h5_living",
+        "angle": "angleA",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h5_living_angleB.png",
+        "section": "S4",
+        "targetId": "h5_living",
+        "angle": "angleB",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h6_corridor1f_angleA.png",
+        "section": "S4",
+        "targetId": "h6_corridor1f",
+        "angle": "angleA",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_h6_corridor1f_angleB.png",
+        "section": "S4",
+        "targetId": "h6_corridor1f",
+        "angle": "angleB",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_player_front.png",
+        "section": "S5",
+        "targetId": "player",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_player_side.png",
+        "section": "S5",
+        "targetId": "player",
+        "angle": "side",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_player_back.png",
+        "section": "S5",
+        "targetId": "player",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_survivor_front.png",
+        "section": "S5",
+        "targetId": "survivor",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_survivor_side.png",
+        "section": "S5",
+        "targetId": "survivor",
+        "angle": "side",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_survivor_back.png",
+        "section": "S5",
+        "targetId": "survivor",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_classmate_front.png",
+        "section": "S5",
+        "targetId": "classmate",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_classmate_side.png",
+        "section": "S5",
+        "targetId": "classmate",
+        "angle": "side",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_classmate_back.png",
+        "section": "S5",
+        "targetId": "classmate",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_runner_front.png",
+        "section": "S5",
+        "targetId": "runner",
+        "angle": "front",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_runner_side.png",
+        "section": "S5",
+        "targetId": "runner",
+        "angle": "side",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_runner_back.png",
+        "section": "S5",
+        "targetId": "runner",
+        "angle": "back",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S5_expressions_sheet.png",
+        "section": "S5",
+        "targetId": "expressions",
+        "angle": "sheet",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S4_prop_gallery_overview.png",
+        "section": "S4",
+        "targetId": "prop_gallery",
+        "angle": "overview",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S9_hud_2340x1080.png",
+        "section": "S9",
+        "targetId": "hud",
+        "angle": "2340x1080",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S9_hud_1920x1080.png",
+        "section": "S9",
+        "targetId": "hud",
+        "angle": "1920x1080",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      },
+      {
+        "filename": "S9_hud_1280x720.png",
+        "section": "S9",
+        "targetId": "hud",
+        "angle": "1280x720",
+        "width": 1280,
+        "height": 720,
+        "status": "untested",
+        "note": "UNTESTED in Node headless mode — run S14 in browser Audit Center to capture live WebGL PNGs."
+      }
+    ]
+  }
+}

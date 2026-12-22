@@ -1,0 +1,41 @@
+{
+  "gameTitle": "Tsukimidai Nights",
+  "subtitle": "A Quiet Town Remembered",
+  "sections": [
+    {
+      "heading": "Direction & Design",
+      "entries": [
+        { "role": "Game Director", "name": "Studio Tsukimidai (Placeholder)" },
+        { "role": "World & Level Architecture", "name": "Urayama Hill Builders" },
+        { "role": "Narrative & Lore Notes", "name": "Summer Archive Desk" }
+      ]
+    },
+    {
+      "heading": "Engineering & Systems",
+      "entries": [
+        { "role": "3D Engine & Lighting", "name": "Three.js Spatial Team" },
+        { "role": "Stealth AI & Creature Kit", "name": "Behavioral Systems Unit" },
+        { "role": "Procedural Sound & Music", "name": "WebAudio Synthesis Lab" },
+        { "role": "Cutscene & UI Framework", "name": "Interactive Interface Group" }
+      ]
+    },
+    {
+      "heading": "Neighborhood Cast",
+      "entries": [
+        { "role": "The Visitor", "name": "{player}" },
+        { "role": "The Hilltop Keeper", "name": "{survivor}" },
+        { "role": "The Smiling Helper", "name": "{mascot}" },
+        { "role": "The Six Chapters", "name": "Tsukimidai Ward & Hillside School" }
+      ]
+    },
+    {
+      "heading": "Special Thanks",
+      "entries": [
+        { "role": "To every player who stayed until dusk", "name": "Thank you for listening to the valley." },
+        { "role": "And to the summers that had to end", "name": "So autumn could arrive." }
+      ]
+    }
+  ],
+  "thanksLine": "Thank you for playing Tsukimidai Nights.",
+  "endCard": "End"
+}

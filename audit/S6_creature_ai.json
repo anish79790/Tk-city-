@@ -1,0 +1,313 @@
+{
+  "id": "S6",
+  "slug": "S6_creature_ai",
+  "title": "Creature AI Tests (Seeded 20-Run Suite)",
+  "status": "done",
+  "why": "Completed fixed-seed 20-run matrix across hearing (25 cells x 20 = 500 runs), vision/torch, 4 hiding spot masks, door/ally/navgrid, and archetype speed & memory.",
+  "startedAt": "2026-12-15T15:38:05.016Z",
+  "completedAt": "2026-12-15T15:38:06.989Z",
+  "durationMs": 1973,
+  "checks": [
+    {
+      "id": "S6-HEARING",
+      "name": "Hearing response matrix (2/5/8/11/14 m x crouch/walk/run/door/slam, 20 runs each)",
+      "status": "PASS",
+      "evidence": "crouch@2m=19/20, crouch@8m=0/20, crouch@14m=0/20, walk@2m=20/20, walk@8m=0/20, walk@14m=0/20, run@2m=20/20, run@8m=20/20, run@14m=0/20, door@2m=20/20, door@8m=0/20, door@14m=0/20, slam@2m=20/20, slam@8m=20/20, slam@14m=0/20"
+    },
+    {
+      "id": "S6-VISION-TORCH",
+      "name": "Vision cone front/rear occlusion & Collector 2x torch range (20 runs)",
+      "status": "PASS",
+      "evidence": "frontSpotted=20/20, behindSpotted=0/20, collectorRangeWithTorch>=16m=20/20, withoutTorch>=16m=20/20"
+    },
+    {
+      "id": "S6-HIDING",
+      "name": "Hiding spot survival across all 4 mask kinds (hold-breath vs unheld, 20 runs each)",
+      "status": "PASS",
+      "evidence": "slats:holdOK=20/20,noHoldCaught=20/20 | curtain:holdOK=20/20,noHoldCaught=20/20 | blanket:holdOK=20/20,noHoldCaught=20/20 | tub:holdOK=20/20,noHoldCaught=20/20"
+    },
+    {
+      "id": "S6-DOOR-ALLY-PATH",
+      "name": "Door opening, Ally Ping propagation, Indoor NavGrid pathfinding, Perfectionist Learn (20 runs)",
+      "status": "PASS",
+      "evidence": "doorOpenHookTriggered=20/20, allyPingWokeAlly=20/20, h5NavPaths=20/20, perfectionistMemoryRecorded=1"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AUD-S6-SPEED",
+      "section": "S6",
+      "severity": "S3",
+      "title": "5 creature archetypes chase faster than indoor player sprint (3.27 m/s)",
+      "where": "src/config/gameConfig.ts (GAME_CONFIG.creature.archetypes)",
+      "steps": "Compare player runSpeed * indoorSpeedMultiplier against each archetype chaseSpeed.",
+      "expected": "Player sprint indoors should either match/exceed chaseSpeed or rely cleanly on line-of-sight breaks & hiding.",
+      "actual": "hostess=3.4 m/s vs indoorRun=3.27 m/s, crooner=3.9 m/s vs indoorRun=3.27 m/s, collector=3.6 m/s vs indoorRun=3.27 m/s, perfectionist=3.5 m/s vs indoorRun=3.27 m/s, finale_boss=3.65 m/s vs indoorRun=3.27 m/s",
+      "suspectedCause": "indoorSpeedMultiplier (0.85) reduces player sprint from 3.85 to 3.27 m/s while several archetypes chase at 3.4–3.6 m/s",
+      "fixIdea": "Confirm intentional stealth-first balance or raise indoorSpeedMultiplier to 0.90 if sprint escapes feel tight."
+    }
+  ],
+  "data": {
+    "seed": 20261212,
+    "runs": 20,
+    "hearingMatrix": [
+      {
+        "noise": "crouch",
+        "radius": 2,
+        "distM": 2,
+        "reacted": 19,
+        "runs": 20
+      },
+      {
+        "noise": "crouch",
+        "radius": 2,
+        "distM": 5,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "crouch",
+        "radius": 2,
+        "distM": 8,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "crouch",
+        "radius": 2,
+        "distM": 11,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "crouch",
+        "radius": 2,
+        "distM": 14,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "walk",
+        "radius": 5,
+        "distM": 2,
+        "reacted": 20,
+        "runs": 20
+      },
+      {
+        "noise": "walk",
+        "radius": 5,
+        "distM": 5,
+        "reacted": 17,
+        "runs": 20
+      },
+      {
+        "noise": "walk",
+        "radius": 5,
+        "distM": 8,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "walk",
+        "radius": 5,
+        "distM": 11,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "walk",
+        "radius": 5,
+        "distM": 14,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "run",
+        "radius": 11,
+        "distM": 2,
+        "reacted": 20,
+        "runs": 20
+      },
+      {
+        "noise": "run",
+        "radius": 11,
+        "distM": 5,
+        "reacted": 20,
+        "runs": 20
+      },
+      {
+        "noise": "run",
+        "radius": 11,
+        "distM": 8,
+        "reacted": 20,
+        "runs": 20
+      },
+      {
+        "noise": "run",
+        "radius": 11,
+        "distM": 11,
+        "reacted": 14,
+        "runs": 20
+      },
+      {
+        "noise": "run",
+        "radius": 11,
+        "distM": 14,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "door",
+        "radius": 6,
+        "distM": 2,
+        "reacted": 20,
+        "runs": 20
+      },
+      {
+        "noise": "door",
+        "radius": 6,
+        "distM": 5,
+        "reacted": 20,
+        "runs": 20
+      },
+      {
+        "noise": "door",
+        "radius": 6,
+        "distM": 8,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "door",
+        "radius": 6,
+        "distM": 11,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "door",
+        "radius": 6,
+        "distM": 14,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "slam",
+        "radius": 9,
+        "distM": 2,
+        "reacted": 20,
+        "runs": 20
+      },
+      {
+        "noise": "slam",
+        "radius": 9,
+        "distM": 5,
+        "reacted": 20,
+        "runs": 20
+      },
+      {
+        "noise": "slam",
+        "radius": 9,
+        "distM": 8,
+        "reacted": 20,
+        "runs": 20
+      },
+      {
+        "noise": "slam",
+        "radius": 9,
+        "distM": 11,
+        "reacted": 0,
+        "runs": 20
+      },
+      {
+        "noise": "slam",
+        "radius": 9,
+        "distM": 14,
+        "reacted": 0,
+        "runs": 20
+      }
+    ],
+    "visionFrontSpotted": 20,
+    "visionBehindSpotted": 0,
+    "collectorTorchSpotted": 20,
+    "hidingRates": [
+      {
+        "kind": "slats",
+        "breathHoldSurvived": 20,
+        "noBreathCaught": 20,
+        "runs": 20
+      },
+      {
+        "kind": "curtain",
+        "breathHoldSurvived": 20,
+        "noBreathCaught": 20,
+        "runs": 20
+      },
+      {
+        "kind": "blanket",
+        "breathHoldSurvived": 20,
+        "noBreathCaught": 20,
+        "runs": 20
+      },
+      {
+        "kind": "tub",
+        "breathHoldSurvived": 20,
+        "noBreathCaught": 20,
+        "runs": 20
+      }
+    ],
+    "speedComparison": [
+      {
+        "archetype": "generic",
+        "creatureChaseSpeed": 2.95,
+        "playerRunOutdoor": 3.85,
+        "playerRunIndoor": 3.27,
+        "canOutrunIndoor": true,
+        "canOutrunOutdoor": true
+      },
+      {
+        "archetype": "hostess",
+        "creatureChaseSpeed": 3.4,
+        "playerRunOutdoor": 3.85,
+        "playerRunIndoor": 3.27,
+        "canOutrunIndoor": false,
+        "canOutrunOutdoor": true
+      },
+      {
+        "archetype": "crooner",
+        "creatureChaseSpeed": 3.9,
+        "playerRunOutdoor": 3.85,
+        "playerRunIndoor": 3.27,
+        "canOutrunIndoor": false,
+        "canOutrunOutdoor": false
+      },
+      {
+        "archetype": "collector",
+        "creatureChaseSpeed": 3.6,
+        "playerRunOutdoor": 3.85,
+        "playerRunIndoor": 3.27,
+        "canOutrunIndoor": false,
+        "canOutrunOutdoor": true
+      },
+      {
+        "archetype": "perfectionist",
+        "creatureChaseSpeed": 3.5,
+        "playerRunOutdoor": 3.85,
+        "playerRunIndoor": 3.27,
+        "canOutrunIndoor": false,
+        "canOutrunOutdoor": true
+      },
+      {
+        "archetype": "finale_boss",
+        "creatureChaseSpeed": 3.65,
+        "playerRunOutdoor": 3.85,
+        "playerRunIndoor": 3.27,
+        "canOutrunIndoor": false,
+        "canOutrunOutdoor": true
+      }
+    ],
+    "doorOpenedRuns": 20,
+    "allyPingReceived": 20,
+    "navPathSuccess": 20
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "id": "C6b",
+  "title": "The Mascot",
+  "chapterTitle": "Finale · Part II: The Summit Tree",
+  "description": "Beneath the ancient summit tree draped in paper streamers, a towering soft-smiling {mascot} awaits as the other creatures gather in a singing circle.",
+  "durationSec": 45.0,
+  "scene": "outdoor",
+  "letterbox": true,
+  "isStub": false,
+  "endPlayerPose": {
+    "x": -2.0,
+    "y": 45.0,
+    "z": -62.2,
+    "yaw": 3.14159,
+    "pitch": 0.08
+  },
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [-2.0, 46.8, -57.5],
+      "lookAt": [-2.0, 48.0, -68.2],
+      "fov": 56,
+      "ease": "easeOut",
+      "splineId": "summit_approach"
+    },
+    {
+      "t": 9.0,
+      "pos": [4.2, 47.4, -62.4],
+      "lookAt": [-2.0, 47.2, -68.2],
+      "fov": 46,
+      "ease": "easeInOut",
+      "splineId": "summit_approach"
+    },
+    {
+      "t": 18.0,
+      "pos": [-6.5, 47.0, -63.5],
+      "lookAt": [-2.0, 47.4, -68.2],
+      "fov": 44,
+      "ease": "easeInOut",
+      "splineId": "summit_approach"
+    },
+    {
+      "t": 27.0,
+      "pos": [-2.0, 47.2, -63.8],
+      "lookAt": [-2.0, 47.6, -68.2],
+      "fov": 40,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 34.0,
+      "pos": [-2.0, 47.7, -65.2],
+      "lookAt": [-2.0, 47.8, -68.2],
+      "fov": 30,
+      "ease": "easeIn"
+    },
+    {
+      "t": 41.5,
+      "pos": [-2.0, 47.9, -66.1],
+      "lookAt": [-2.0, 47.85, -68.2],
+      "fov": 24,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 44.8,
+      "pos": [-2.0, 46.5, -62.2],
+      "lookAt": [-2.0, 47.2, -68.2],
+      "fov": 68,
+      "ease": "easeOut"
+    }
+  ],
+  "actors": [
+    {
+      "id": "player",
+      "keys": [
+        { "t": 0.0, "pos": [-2.0, 45.0, -60.5], "anim": "walk", "visible": true, "faceAt": [-2.0, 47.6, -68.2] },
+        { "t": 7.5, "pos": [-2.0, 45.0, -62.4], "anim": "idle", "visible": true, "faceAt": [-2.0, 47.6, -68.2] },
+        { "t": 33.5, "pos": [-2.0, 45.0, -62.4], "anim": "startled", "visible": true, "faceAt": [-2.0, 47.6, -68.2] }
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "id": "c6b_narr",
+      "t": 2.4,
+      "duration": 6.4,
+      "speakerKey": "narrator",
+      "speakerLabel": "URAYAMA SUMMIT",
+      "speakerColor": "#94a3b8",
+      "text": "Paper streamers flutter around the old tree. One by one, the others step from the pines and sing the warped tune.",
+      "innerVoice": true
+    },
+    {
+      "id": "c6b_m1",
+      "t": 12.0,
+      "duration": 7.5,
+      "speakerKey": "mascot",
+      "speakerLabel": "{mascot} (slow, kind, distorted)",
+      "speakerColor": "#fda4af",
+      "text": "You came back. I kept everything for you. Nothing is lost. Nothing changes."
+    },
+    {
+      "id": "c6b_p1",
+      "t": 22.0,
+      "duration": 4.4,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fde68a",
+      "text": "People aren't supposed to stay still."
+    },
+    {
+      "id": "c6b_m2",
+      "t": 28.5,
+      "duration": 5.8,
+      "speakerKey": "mascot",
+      "speakerLabel": "{mascot}",
+      "speakerColor": "#fda4af",
+      "text": "Then stay with me. Smile."
+    },
+    {
+      "id": "c6b_dark",
+      "t": 38.2,
+      "duration": 5.2,
+      "speakerKey": "narrator",
+      "speakerLabel": "SUMMIT ARENA",
+      "speakerColor": "#fcd34d",
+      "text": "The six lanterns go out. Read the symbols on the tree streamers and ignite them in order.",
+      "innerVoice": true
+    }
+  ],
+  "audioCues": [
+    { "t": 0.4, "musicLayer": "tension", "sfx": "wind_chime", "volume": 0.8 },
+    { "t": 6.0, "sfx": "music_box_lullaby", "volume": 0.85 },
+    { "t": 11.8, "sfx": "radio_warped", "volume": 0.55 },
+    { "t": 34.5, "musicLayer": "silence", "sfx": "mascot_pulse", "volume": 1.1 },
+    { "t": 37.8, "sfx": "lantern_snuff", "volume": 1.0 },
+    { "t": 38.5, "sfx": "mascot_pulse", "volume": 1.2 }
+  ],
+  "fades": [
+    { "t": 0.0, "alpha": 1.0, "color": "#070b17" },
+    { "t": 1.4, "alpha": 0.0, "color": "#070b17" },
+    { "t": 37.5, "alpha": 0.0, "color": "#05070e" },
+    { "t": 38.1, "alpha": 0.85, "color": "#05070e" },
+    { "t": 39.2, "alpha": 0.0, "color": "#05070e" }
+  ],
+  "lightOverrides": [
+    {
+      "t": 0.0,
+      "phase": "night",
+      "skyTop": "#0b1636",
+      "skyBottom": "#1b2d59",
+      "fogColor": "#101c3a",
+      "sunColor": "#8da6e8",
+      "sunIntensity": 0.34,
+      "ambientIntensity": 0.24
+    },
+    {
+      "t": 38.0,
+      "phase": "night",
+      "skyTop": "#050914",
+      "skyBottom": "#0c1428",
+      "fogColor": "#080d1c",
+      "sunColor": "#536da8",
+      "sunIntensity": 0.16,
+      "ambientIntensity": 0.14
+    }
+  ],
+  "shakes": [
+    { "t": 34.5, "duration": 1.2, "intensity": 0.08 },
+    { "t": 38.5, "duration": 1.4, "intensity": 0.12 }
+  ],
+  "events": [
+    { "t": 11.5, "kind": "stage_prop", "propName": "summit_circle", "value": true },
+    { "t": 34.0, "kind": "creature_head_tilt", "value": 0.28 },
+    { "t": 37.8, "kind": "stage_prop", "propName": "summit_lanterns_out", "value": true }
+  ]
+}

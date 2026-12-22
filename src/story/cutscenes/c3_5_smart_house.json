@@ -1,0 +1,106 @@
+{
+  "id": "C3_5",
+  "title": "The Smart House",
+  "chapterTitle": "House 5",
+  "description": "Cool LED light glides across a spotless white hallway as a metronome ticks softly past a wall of framed certificates, a smiling desk robot, and a chiming smart speaker.",
+  "durationSec": 20.0,
+  "scene": "house5",
+  "letterbox": true,
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [6.45, 1.75, 1.05],
+      "lookAt": [6.45, 1.65, 5.2],
+      "fov": 56,
+      "ease": "easeOut",
+      "splineId": "smart_hall_sweep"
+    },
+    {
+      "t": 5.2,
+      "pos": [8.4, 1.85, 2.5],
+      "lookAt": [11.75, 1.75, 3.8],
+      "fov": 50,
+      "ease": "easeInOut",
+      "splineId": "smart_hall_sweep"
+    },
+    {
+      "t": 10.4,
+      "pos": [10.6, 1.55, 7.6],
+      "lookAt": [12.0, 1.25, 8.5],
+      "fov": 44,
+      "ease": "easeInOut",
+      "splineId": "smart_hall_sweep"
+    },
+    {
+      "t": 15.2,
+      "pos": [5.4, 1.7, 2.8],
+      "lookAt": [4.42, 1.6, 0.75],
+      "fov": 46,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 19.6,
+      "pos": [6.45, 1.65, 1.35],
+      "lookAt": [6.45, 1.55, 4.4],
+      "fov": 58,
+      "ease": "easeOut"
+    }
+  ],
+  "actors": [],
+  "subtitles": [
+    {
+      "id": "c3_5_player_1",
+      "t": 12.2,
+      "duration": 5.8,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fde68a",
+      "text": "Not a speck of dust. Some places are too clean.",
+      "innerVoice": true
+    }
+  ],
+  "audioCues": [
+    { "t": 0.3, "musicLayer": "calm", "sfx": "smart_chime", "volume": 0.75 },
+    { "t": 3.4, "sfx": "metronome_tick", "volume": 0.65 },
+    { "t": 6.4, "sfx": "metronome_tick", "volume": 0.65 },
+    { "t": 9.8, "sfx": "keypad_beep", "volume": 0.6 },
+    { "t": 14.5, "musicLayer": "tension", "sfx": "clock_chime", "volume": 0.75 }
+  ],
+  "fades": [
+    { "t": 0.0, "alpha": 1.0, "color": "#0b1120" },
+    { "t": 1.2, "alpha": 0.0, "color": "#0b1120" },
+    { "t": 18.6, "alpha": 0.0, "color": "#0b1120" },
+    { "t": 19.5, "alpha": 1.0, "color": "#0b1120" },
+    { "t": 20.0, "alpha": 0.0, "color": "#0b1120" }
+  ],
+  "lightOverrides": [
+    {
+      "t": 0.0,
+      "phase": "day",
+      "sunColor": "#f0f9ff",
+      "sunIntensity": 1.35,
+      "ambientIntensity": 0.72
+    },
+    {
+      "t": 14.2,
+      "phase": "dusk",
+      "sunColor": "#bae6fd",
+      "sunIntensity": 0.95,
+      "ambientIntensity": 0.52
+    }
+  ],
+  "titleCards": [
+    {
+      "t": 15.8,
+      "duration": 3.4,
+      "eyebrow": "Chapter 5 · House 5",
+      "title": "The Smart House",
+      "subtitle": "Find the parts (0/7)",
+      "playSound": true
+    }
+  ],
+  "events": [
+    { "t": 19.4, "kind": "set_flag", "flag": "entered_house5" },
+    { "t": 19.4, "kind": "set_objective", "objective": "Find the parts (0/7)" }
+  ]
+}

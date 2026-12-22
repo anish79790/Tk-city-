@@ -1,0 +1,123 @@
+{
+  "id": "S0",
+  "slug": "S0_environment",
+  "title": "Environment & Runtime Health",
+  "status": "partial",
+  "why": "Scene stats, Three.js revision, memory, and console capture measured headlessly; GPU renderer, viewport/DPR, and live WebGL draw calls require browser execution.",
+  "startedAt": "2026-12-15T15:37:57.436Z",
+  "completedAt": "2026-12-15T15:38:01.703Z",
+  "durationMs": 4267,
+  "checks": [
+    {
+      "id": "S0-THREE",
+      "name": "Three.js version & quality configuration",
+      "status": "PASS",
+      "evidence": "THREE.REVISION=187, qualityTier=medium (headless default), sessionUptimeMs=4301"
+    },
+    {
+      "id": "S0-GPU",
+      "name": "Browser viewport, DPR, and WebGL GPU renderer",
+      "status": "UNTESTED",
+      "evidence": "",
+      "reason": "Executed in Node.js headless environment without WebGL/DOM; run S0 in browser via Dev Menu -> Audit Center."
+    },
+    {
+      "id": "S0-DRAWCALLS",
+      "name": "Live WebGL draw call count",
+      "status": "UNTESTED",
+      "evidence": "",
+      "reason": "renderer.info.render.calls requires an active WebGLRenderer frame; scene mesh/triangle counts were measured directly."
+    },
+    {
+      "id": "S0-SCENE-COUNTS",
+      "name": "World scene object, mesh, visible triangle, texture, light, and shadow counts",
+      "status": "PASS",
+      "evidence": "objects=6827, visibleMeshes=6170/6178 (instanced=74, outlines=375, skinned=5), visibleTriangles=3,197,731 (totalWithLOD=3,205,364), textures=294, materials=950, lights=0, shadowLights=0, shadowMeshes=4727",
+      "metrics": {
+        "objects": 6827,
+        "meshes": 6178,
+        "visibleMeshes": 6170,
+        "instancedMeshes": 74,
+        "skinnedMeshes": 5,
+        "outlineMeshes": 375,
+        "triangles": 3205364,
+        "visibleTriangles": 3197731,
+        "textures": 294,
+        "materials": 950,
+        "celEnhancedMaterials": 787,
+        "transparentGlassMeshes": 116,
+        "lights": 0,
+        "shadowCastingLights": 0,
+        "shadowCastingMeshes": 4727
+      }
+    },
+    {
+      "id": "S0-CEL-SHADING",
+      "name": "Anime PBR-Cel shading & transparent glass coverage",
+      "status": "PASS",
+      "evidence": "celEnhancedMaterials=787/950, animeOutlineShells=375, transparentGlassMeshes=116"
+    },
+    {
+      "id": "S0-CONSOLE",
+      "name": "Session error & warning capture hook (window.onerror, unhandledrejection, console.error, console.warn)",
+      "status": "PASS",
+      "evidence": "window.onerror=0, unhandledrejection=0, console.error=0, console.warn=0"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AUD-S0-002",
+      "section": "S0",
+      "severity": "S3",
+      "title": "High active outdoor world triangle count (3,197,731 visible tris)",
+      "where": "Outdoor Tsukimidai World root scene",
+      "steps": "Load Tsukimidai outdoor town and count active visible triangle geometry across scene.",
+      "expected": "Active outdoor scene triangle budget <= 450,000 for smooth 30–60 FPS target.",
+      "actual": "Measured 3,197,731 visible triangles (3,205,364 incl. hidden LODs) across 6170 visible meshes (74 instanced, 375 outlines).",
+      "suspectedCause": "src/tsukimidai/world.ts & landmark/vegetation/outline builders",
+      "fixIdea": "Further expand distance LODs or reduce distant foliage/neighbor-house segment counts on Low/Medium tiers."
+    }
+  ],
+  "data": {
+    "environment": "node_headless",
+    "userAgent": "Node.js/22",
+    "screenW": 0,
+    "screenH": 0,
+    "pixelRatio": 0,
+    "gpuVendor": "UNTESTED",
+    "gpuRenderer": "UNTESTED",
+    "threeRevision": "187",
+    "qualityTier": "medium (headless default)",
+    "loadTimeMs": null,
+    "drawCalls": null,
+    "memoryInfo": {
+      "rssMB": 183.52,
+      "heapUsedMB": 37.74,
+      "heapTotalMB": 67.7
+    },
+    "sceneStats": {
+      "objects": 6827,
+      "meshes": 6178,
+      "visibleMeshes": 6170,
+      "instancedMeshes": 74,
+      "skinnedMeshes": 5,
+      "outlineMeshes": 375,
+      "triangles": 3205364,
+      "visibleTriangles": 3197731,
+      "textures": 294,
+      "materials": 950,
+      "celEnhancedMaterials": 787,
+      "transparentGlassMeshes": 116,
+      "lights": 0,
+      "shadowCastingLights": 0,
+      "shadowCastingMeshes": 4727
+    },
+    "consoleCounts": {
+      "window.onerror": 0,
+      "unhandledrejection": 0,
+      "console.error": 0,
+      "console.warn": 0
+    },
+    "capturedLogs": []
+  }
+}

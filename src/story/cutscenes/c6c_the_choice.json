@@ -1,0 +1,126 @@
+{
+  "id": "C6c",
+  "title": "The Choice",
+  "chapterTitle": "Finale · Part III: The Altar",
+  "description": "With all six summit lanterns burning bright, {mascot} kneels silently beneath the ancient tree and the altar slot slides open for the last gear.",
+  "durationSec": 40.0,
+  "scene": "outdoor",
+  "letterbox": true,
+  "isStub": false,
+  "endPlayerPose": {
+    "x": -2.0,
+    "y": 45.0,
+    "z": -64.4,
+    "yaw": 3.14159,
+    "pitch": 0.0
+  },
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [4.0, 47.6, -63.0],
+      "lookAt": [-2.0, 46.8, -68.2],
+      "fov": 50,
+      "ease": "easeOut",
+      "splineId": "altar_open"
+    },
+    {
+      "t": 12.0,
+      "pos": [-2.0, 46.6, -64.0],
+      "lookAt": [-2.0, 46.0, -68.2],
+      "fov": 40,
+      "ease": "easeInOut",
+      "splineId": "altar_open"
+    },
+    {
+      "t": 25.0,
+      "pos": [-0.4, 46.3, -65.2],
+      "lookAt": [-2.0, 45.95, -67.1],
+      "fov": 34,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 39.5,
+      "pos": [-1.8, 46.4, -64.7],
+      "lookAt": [-2.0, 46.0, -67.1],
+      "fov": 38,
+      "ease": "easeOut"
+    }
+  ],
+  "actors": [
+    {
+      "id": "player",
+      "keys": [
+        { "t": 0.0, "pos": [-2.0, 45.0, -63.8], "anim": "walk", "visible": true, "faceAt": [-2.0, 46.0, -67.1] },
+        { "t": 10.0, "pos": [-2.0, 45.0, -65.2], "anim": "idle", "visible": true, "faceAt": [-2.0, 46.0, -67.1] },
+        { "t": 24.0, "pos": [-2.0, 45.0, -65.2], "anim": "hand_torch", "visible": true, "faceAt": [-2.0, 46.0, -67.1] }
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "id": "c6c_1",
+      "t": 3.0,
+      "duration": 7.0,
+      "speakerKey": "narrator",
+      "speakerLabel": "SUMMIT ALTAR",
+      "speakerColor": "#fde68a",
+      "text": "The sixth flame settles. {mascot} folds slowly to its knees, its painted smile shrunk to a quiet line.",
+      "innerVoice": true
+    },
+    {
+      "id": "c6c_2",
+      "t": 13.5,
+      "duration": 7.5,
+      "speakerKey": "narrator",
+      "speakerLabel": "SUMMIT ALTAR",
+      "speakerColor": "#fde68a",
+      "text": "Stone shutters part at the roots of the old tree. Inside glows the final relay slot.",
+      "innerVoice": true
+    },
+    {
+      "id": "c6c_3",
+      "t": 24.5,
+      "duration": 7.5,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fef08a",
+      "text": "The last gear feels warm. Down in the valley, the station signal is waiting on what I do next.",
+      "innerVoice": true
+    },
+    {
+      "id": "c6c_4",
+      "t": 33.0,
+      "duration": 6.2,
+      "speakerKey": "narrator",
+      "speakerLabel": "THE CHOICE",
+      "speakerColor": "#cbd5e1",
+      "text": "Make your choice at the altar.",
+      "innerVoice": true
+    }
+  ],
+  "audioCues": [
+    { "t": 0.5, "musicLayer": "calm", "sfx": "summit_altar_open", "volume": 1.0 },
+    { "t": 14.0, "sfx": "gear_click", "volume": 0.9 },
+    { "t": 25.0, "sfx": "wind_chime", "volume": 0.75 }
+  ],
+  "fades": [
+    { "t": 0.0, "alpha": 0.8, "color": "#090d1a" },
+    { "t": 1.4, "alpha": 0.0, "color": "#090d1a" }
+  ],
+  "lightOverrides": [
+    {
+      "t": 0.0,
+      "phase": "night",
+      "skyTop": "#0f1e42",
+      "skyBottom": "#253e70",
+      "fogColor": "#152344",
+      "sunColor": "#fcd34d",
+      "sunIntensity": 0.45,
+      "ambientIntensity": 0.3
+    }
+  ],
+  "events": [
+    { "t": 1.0, "kind": "stage_prop", "propName": "boss_kneel", "value": true },
+    { "t": 14.0, "kind": "stage_prop", "propName": "altar_open", "value": true }
+  ]
+}

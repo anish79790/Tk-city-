@@ -1,0 +1,199 @@
+{
+  "id": "E1",
+  "title": "The Last Train",
+  "chapterTitle": "Ending 1 · The Last Train",
+  "description": "The machine starts in blinding white light. The creatures grow quiet like toys, warm lights flicker through the valley, and {player} boards the outbound train.",
+  "durationSec": 60.0,
+  "scene": "outdoor",
+  "letterbox": true,
+  "isStub": false,
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [-2.0, 46.5, -63.6],
+      "lookAt": [-2.0, 46.2, -68.2],
+      "fov": 44,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 12.0,
+      "pos": [4.5, 48.0, -61.0],
+      "lookAt": [-2.0, 46.4, -68.2],
+      "fov": 52,
+      "ease": "easeOut"
+    },
+    {
+      "t": 21.0,
+      "pos": [-10.0, 26.0, -52.0],
+      "lookAt": [12.0, 3.0, 10.0],
+      "fov": 56,
+      "ease": "cut"
+    },
+    {
+      "t": 32.0,
+      "pos": [-31.0, 2.25, -20.0],
+      "lookAt": [-38.8, 1.9, -25.5],
+      "fov": 48,
+      "ease": "cut"
+    },
+    {
+      "t": 44.0,
+      "pos": [-35.8, 2.35, -24.8],
+      "lookAt": [-14.6, 18.8, -66.9],
+      "fov": 40,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 51.5,
+      "pos": [-38.8, 2.25, -18.0],
+      "lookAt": [6.0, 10.0, -48.0],
+      "fov": 48,
+      "ease": "cut"
+    },
+    {
+      "t": 59.5,
+      "pos": [-38.8, 2.25, 16.0],
+      "lookAt": [8.0, 11.0, -45.0],
+      "fov": 50,
+      "ease": "linear"
+    }
+  ],
+  "actors": [
+    {
+      "id": "player",
+      "keys": [
+        { "t": 0.0, "pos": [-2.0, 45.0, -65.2], "anim": "hand_torch", "visible": true, "faceAt": [-2.0, 46.0, -67.1] },
+        { "t": 31.8, "pos": [-35.2, 0.88, -24.8], "anim": "walk", "visible": true, "faceAt": [-39.2, 1.8, -25.5] },
+        { "t": 38.0, "pos": [-37.6, 0.88, -25.5], "anim": "look", "visible": true, "faceAt": [-14.6, 18.8, -66.9] },
+        { "t": 47.2, "pos": [-39.0, 0.88, -25.5], "anim": "sit", "visible": false }
+      ]
+    },
+    {
+      "id": "train",
+      "keys": [
+        { "t": 31.5, "pos": [-39.2, 0.12, -25.5], "yaw": 0, "anim": "startled", "visible": true },
+        { "t": 46.5, "pos": [-39.2, 0.12, -25.5], "yaw": 0, "anim": "startled", "visible": true },
+        { "t": 48.0, "pos": [-39.2, 0.12, -25.5], "yaw": 0, "anim": "idle", "visible": true },
+        { "t": 59.5, "pos": [-39.2, 0.12, 42.0], "yaw": 0, "anim": "walk", "visible": true }
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "id": "e1_1",
+      "t": 3.0,
+      "duration": 7.5,
+      "speakerKey": "narrator",
+      "speakerLabel": "SUMMIT ALTAR",
+      "speakerColor": "#f8fafc",
+      "text": "The final gear locks home. White light pours across the ridge — and every painted smile goes quiet like a forgotten toy.",
+      "innerVoice": true
+    },
+    {
+      "id": "e1_2",
+      "t": 22.0,
+      "duration": 7.5,
+      "speakerKey": "narrator",
+      "speakerLabel": "{town}",
+      "speakerColor": "#fde68a",
+      "text": "Below the hill, warm amber lights blink awake in window after window, linger for a breath, and softly fade.",
+      "innerVoice": true
+    },
+    {
+      "id": "e1_3",
+      "t": 34.0,
+      "duration": 6.5,
+      "speakerKey": "announcement",
+      "speakerLabel": "{town} STATION",
+      "speakerColor": "#93c5fd",
+      "text": "Outbound local train now boarding on Track One."
+    },
+    {
+      "id": "e1_4",
+      "t": 42.5,
+      "duration": 6.5,
+      "speakerKey": "narrator",
+      "speakerLabel": "URAYAMA HILL",
+      "speakerColor": "#cbd5e1",
+      "text": "From the carriage door, {player} looks back up at the dark hill. On the plateau, {survivor}'s lantern flickers once and goes out.",
+      "innerVoice": true
+    },
+    {
+      "id": "e1_5",
+      "t": 52.2,
+      "duration": 4.2,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fef08a",
+      "text": "I'll remember it.",
+      "innerVoice": true
+    }
+  ],
+  "audioCues": [
+    { "t": 0.5, "musicLayer": "calm", "sfx": "part_attach", "volume": 1.0 },
+    { "t": 6.5, "sfx": "summit_altar_open", "volume": 1.1 },
+    { "t": 32.0, "sfx": "station_chime", "volume": 0.95 },
+    { "t": 33.0, "sfx": "train_pass", "volume": 0.85 },
+    { "t": 37.6, "sfx": "door_chime_train", "volume": 0.9 },
+    { "t": 45.2, "sfx": "lantern_snuff", "volume": 0.95 },
+    { "t": 48.2, "sfx": "train_depart", "volume": 0.95 },
+    { "t": 51.8, "sfx": "ending_dawn", "volume": 0.9 }
+  ],
+  "fades": [
+    { "t": 0.0, "alpha": 0.5, "color": "#090d1a" },
+    { "t": 1.2, "alpha": 0.0, "color": "#090d1a" },
+    { "t": 6.2, "alpha": 0.0, "color": "#ffffff" },
+    { "t": 8.0, "alpha": 1.0, "color": "#ffffff" },
+    { "t": 10.8, "alpha": 0.0, "color": "#ffffff" },
+    { "t": 50.2, "alpha": 0.0, "color": "#0b101b" },
+    { "t": 51.2, "alpha": 1.0, "color": "#0b101b" },
+    { "t": 52.0, "alpha": 0.0, "color": "#0b101b" },
+    { "t": 58.6, "alpha": 1.0, "color": "#090b10" }
+  ],
+  "lightOverrides": [
+    {
+      "t": 0.0,
+      "phase": "night",
+      "skyTop": "#102046",
+      "skyBottom": "#273f72",
+      "fogColor": "#152344",
+      "sunColor": "#f8fafc",
+      "sunIntensity": 0.5,
+      "ambientIntensity": 0.34
+    },
+    {
+      "t": 21.0,
+      "phase": "dusk",
+      "skyTop": "#1a233d",
+      "skyBottom": "#59444c",
+      "fogColor": "#282638",
+      "sunColor": "#f5b971",
+      "sunIntensity": 0.45,
+      "ambientIntensity": 0.3
+    },
+    {
+      "t": 51.5,
+      "phase": "day",
+      "skyTop": "#7aa8d8",
+      "skyBottom": "#f4e5c8",
+      "fogColor": "#dfdacb",
+      "sunColor": "#fff1d0",
+      "sunIntensity": 1.25,
+      "ambientIntensity": 0.65
+    }
+  ],
+  "titleCards": [
+    {
+      "t": 55.6,
+      "duration": 4.2,
+      "eyebrow": "Ending 1",
+      "title": "The Last Train",
+      "subtitle": "{town} fades behind the morning glass.",
+      "playSound": true
+    }
+  ],
+  "events": [
+    { "t": 8.0, "kind": "stage_prop", "propName": "creatures_toy_mode", "value": true },
+    { "t": 21.5, "kind": "stage_prop", "propName": "town_blackout", "value": false }
+  ]
+}

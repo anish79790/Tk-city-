@@ -1,0 +1,395 @@
+{
+  "id": "S13",
+  "slug": "S13_code_health",
+  "title": "Codebase Health & GAME_BIBLE Parity",
+  "status": "done",
+  "why": "Scanned 185 files (46.55 MB), 2 markers, 9 duplicate helpers, 26 unused assets, and 12 GAME_BIBLE features.",
+  "startedAt": "2026-12-15T15:38:09.353Z",
+  "completedAt": "2026-12-15T15:38:09.353Z",
+  "durationMs": 0,
+  "checks": [
+    {
+      "id": "S13-FILES",
+      "name": "Source & public repository file inventory",
+      "status": "PASS",
+      "evidence": "185 files scanned (46.55 MB total); largest=public/assets/aistudio/1796639429992_eef0e1f6.png (9331 KB)"
+    },
+    {
+      "id": "S13-MARKERS",
+      "name": "TODO / FIXME / PLACEHOLDER / STUB marker scan",
+      "status": "WARN",
+      "evidence": "2 markers found across codebase"
+    },
+    {
+      "id": "S13-UNUSED-ASSETS",
+      "name": "Unused assets in public/ & src/assets/",
+      "status": "WARN",
+      "evidence": "26/35 asset files not directly referenced by filename in src/ (24697.75 KB)"
+    },
+    {
+      "id": "S13-DUPLICATES",
+      "name": "Duplicated top-level function names across modules",
+      "status": "WARN",
+      "evidence": "9 duplicated helper function names: makeCanvas(6), finalizeTex(4), addBox(3), r2(3), addCyl(2), buildUmbrellaStand(2), hash2(2), makeRoundedRectShape(2), makeTube(2)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AUD-S13-UNUSED-ASSETS",
+      "section": "S13",
+      "severity": "S4",
+      "title": "26 potentially unused asset files (24697.75 KB)",
+      "where": "public/assets/aistudio/file_0000000046b08211aa9f9e63a8b45a52_6fab13ed.png, public/assets/aistudio/file_000000009fbc8211b0e7202af5ff3357_3015df2f.png, public/assets/aistudio/file_00000000ad148211bec3d45dcbc1e346_7bf118a6.png, public/assets/aistudio/Screenshot_20261207_233646_Google_234f6464.jpg, public/assets/aistudio/Screenshot_20261203_032724_Google_cae7520b.jpg, public/assets/aistudio/Screenshot_20261203_032904_Google_3e4e7309.jpg",
+      "steps": "Search all src/ code for each filename in public/ and src/assets/.",
+      "expected": "Only actively referenced runtime/reference assets shipped in bundle.",
+      "actual": "26 asset files have no filename string match in src/.",
+      "suspectedCause": "Reference comparison images or superseded textures left in public/assets/",
+      "fixIdea": "Audit unused image files and prune any that are no longer required by Compare-with-REF or runtime."
+    },
+    {
+      "id": "AUD-S13-MARKERS",
+      "section": "S13",
+      "severity": "S4",
+      "title": "2 TODO/FIXME/PLACEHOLDER/STUB comments in codebase",
+      "where": "src/systems/creatureBehaviors.ts:807, src/systems/creatureSkins.ts:667",
+      "steps": "Regex scan src/ for TODO|FIXME|HACK|XXX|PLACEHOLDER|STUB.",
+      "expected": "Clean production codebase or explicitly tracked backlog markers.",
+      "actual": "2 markers found (includes intentional GAME_BIBLE placeholder comments in names.ts/gameConfig.ts).",
+      "suspectedCause": "Remaining draft comments (e.g., gameConfig.ts House 6 comment still calls School a \"locked stub\")",
+      "fixIdea": "Clean stale stub comments that no longer match implemented features."
+    },
+    {
+      "id": "AUD-S13-MONOLITH",
+      "section": "S13",
+      "severity": "S4",
+      "title": "Oversized orchestrator file: src/tsukimidai/main.ts (365 KB)",
+      "where": "src/tsukimidai/main.ts",
+      "steps": "Measure byte sizes of all TypeScript source files.",
+      "expected": "Modular files per GAME_BIBLE engineering rules.",
+      "actual": "src/tsukimidai/main.ts is 365 KB and src/App.tsx is 172 KB.",
+      "suspectedCause": "Iterative feature additions accumulated inside TsukimidaiEngine & App.tsx",
+      "fixIdea": "Extract interior lifecycle controllers and dev-tool overlays into dedicated sub-modules in a future refactor."
+    }
+  ],
+  "data": {
+    "totalFiles": 185,
+    "totalBytes": 48811978,
+    "largestFiles": [
+      {
+        "path": "public/assets/aistudio/1796639429992_eef0e1f6.png",
+        "bytes": 9554763
+      },
+      {
+        "path": "public/assets/aistudio/file_0000000046b08211aa9f9e63a8b45a52_6fab13ed.png",
+        "bytes": 2703194
+      },
+      {
+        "path": "public/assets/aistudio/file_00000000dcf482089d0445f358c92325_6599f40d.png",
+        "bytes": 2638230
+      },
+      {
+        "path": "public/assets/aistudio/file_000000009fbc8211b0e7202af5ff3357_3015df2f.png",
+        "bytes": 2155428
+      },
+      {
+        "path": "public/assets/aistudio/file_00000000ad148211bec3d45dcbc1e346_7bf118a6.png",
+        "bytes": 1982960
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_233646_Google_234f6464.jpg",
+        "bytes": 1285345
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261203_032724_Google_cae7520b.jpg",
+        "bytes": 1252627
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261203_032904_Google_3e4e7309.jpg",
+        "bytes": 1227932
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261209_192433_Chrome_fd4219c7.jpg",
+        "bytes": 1147692
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_233536_Google_787749d5.jpg",
+        "bytes": 1141763
+      },
+      {
+        "path": "src/assets/images/urayama_meadow_tex_1796774183251.jpg",
+        "bytes": 1137087
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_233634_Google_4fc32c3e.jpg",
+        "bytes": 1080733
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261209_051843_Google_6c3ec38a.jpg",
+        "bytes": 1053855
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_233750_Google_380d2fac.jpg",
+        "bytes": 1030126
+      },
+      {
+        "path": "src/assets/images/nobita_painting_art_1796774182909.jpg",
+        "bytes": 987613
+      }
+    ],
+    "markers": [
+      {
+        "file": "src/systems/creatureBehaviors.ts",
+        "line": 807,
+        "tag": "PLACEHOLDER",
+        "text": "// 5. FINALE BOSS PLACEHOLDER BEHAVIOR (House 6 School)"
+      },
+      {
+        "file": "src/systems/creatureSkins.ts",
+        "line": 667,
+        "tag": "PLACEHOLDER",
+        "text": "// 5. FINALE BOSS PLACEHOLDER SKIN (House 6 School — ready for future GLB swap)"
+      }
+    ],
+    "duplicateFunctions": [
+      {
+        "name": "makeCanvas",
+        "files": [
+          "src/tsukimidai/cornerStore/cornerStoreTextures.ts",
+          "src/tsukimidai/gardenHouse/gardenHouseTextures.ts",
+          "src/tsukimidai/mansion/mansionTextures.ts",
+          "src/tsukimidai/nobitaHouse/textures.ts",
+          "src/tsukimidai/school/schoolTextures.ts",
+          "src/tsukimidai/smartHouse/smartHouseTextures.ts"
+        ]
+      },
+      {
+        "name": "finalizeTex",
+        "files": [
+          "src/tsukimidai/cornerStore/cornerStoreTextures.ts",
+          "src/tsukimidai/mansion/mansionTextures.ts",
+          "src/tsukimidai/school/schoolTextures.ts",
+          "src/tsukimidai/smartHouse/smartHouseTextures.ts"
+        ]
+      },
+      {
+        "name": "addBox",
+        "files": [
+          "src/tsukimidai/gardenHouse/gardenHouseInteriorScene.ts",
+          "src/tsukimidai/nobitaHouse/nobitaInteriorScene.ts",
+          "src/tsukimidai/nobitaHouse/props.ts"
+        ]
+      },
+      {
+        "name": "r2",
+        "files": [
+          "src/audit/auditSectionsB.ts",
+          "src/audit/auditSectionsC.ts",
+          "src/audit/auditSectionsD.ts"
+        ]
+      },
+      {
+        "name": "addCyl",
+        "files": [
+          "src/tsukimidai/nobitaHouse/nobitaInteriorScene.ts",
+          "src/tsukimidai/nobitaHouse/props.ts"
+        ]
+      },
+      {
+        "name": "buildUmbrellaStand",
+        "files": [
+          "src/tsukimidai/nobitaHouse/props.ts",
+          "src/tsukimidai/school/schoolDetailBuilder.ts"
+        ]
+      },
+      {
+        "name": "hash2",
+        "files": [
+          "src/tsukimidai/landmarks/urayamaHill.ts",
+          "src/tsukimidai/nobitaHouse/textures.ts"
+        ]
+      },
+      {
+        "name": "makeRoundedRectShape",
+        "files": [
+          "src/tsukimidai/nobitaHouse/detailedProps.ts",
+          "src/tsukimidai/shared/detailedHouseProps.ts"
+        ]
+      },
+      {
+        "name": "makeTube",
+        "files": [
+          "src/tsukimidai/nobitaHouse/detailedProps.ts",
+          "src/tsukimidai/shared/detailedHouseProps.ts"
+        ]
+      }
+    ],
+    "unusedAssets": [
+      {
+        "path": "public/assets/aistudio/file_0000000046b08211aa9f9e63a8b45a52_6fab13ed.png",
+        "bytes": 2703194
+      },
+      {
+        "path": "public/assets/aistudio/file_000000009fbc8211b0e7202af5ff3357_3015df2f.png",
+        "bytes": 2155428
+      },
+      {
+        "path": "public/assets/aistudio/file_00000000ad148211bec3d45dcbc1e346_7bf118a6.png",
+        "bytes": 1982960
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_233646_Google_234f6464.jpg",
+        "bytes": 1285345
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261203_032724_Google_cae7520b.jpg",
+        "bytes": 1252627
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261203_032904_Google_3e4e7309.jpg",
+        "bytes": 1227932
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261209_192433_Chrome_fd4219c7.jpg",
+        "bytes": 1147692
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_233536_Google_787749d5.jpg",
+        "bytes": 1141763
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_233634_Google_4fc32c3e.jpg",
+        "bytes": 1080733
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261209_051843_Google_6c3ec38a.jpg",
+        "bytes": 1053855
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_233750_Google_380d2fac.jpg",
+        "bytes": 1030126
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_233520_Google_88f5419c.jpg",
+        "bytes": 969231
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261210_164743_Google_777919a6.jpg",
+        "bytes": 910034
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261209_051820_Google_d2c4703c.jpg",
+        "bytes": 891576
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_232852_Chrome_67ee3764.jpg",
+        "bytes": 882093
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261209_051758_Google_bc4f4f65.jpg",
+        "bytes": 829122
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261215_064349_Google_32b55b41.jpg",
+        "bytes": 793547
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261210_144023_ChatGPT_916006a4.jpg",
+        "bytes": 530333
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_215224_ChatGPT_9b84bf49.jpg",
+        "bytes": 503702
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_215309_ChatGPT_e534e952.jpg",
+        "bytes": 498488
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_215217_ChatGPT_b93af600.jpg",
+        "bytes": 478765
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261209_060456_ChatGPT_470d0a77.jpg",
+        "bytes": 411138
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_215450_ChatGPT_e04c4e53.jpg",
+        "bytes": 406710
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_215515_ChatGPT_5d4056bd.jpg",
+        "bytes": 393326
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_215345_ChatGPT_410b038d.jpg",
+        "bytes": 375053
+      },
+      {
+        "path": "public/assets/aistudio/Screenshot_20261207_215532_ChatGPT_07fb2dea.jpg",
+        "bytes": 355721
+      }
+    ],
+    "bibleFeatures": [
+      {
+        "feature": "First-person horror-stealth + mobile landscape touch joystick + desktop",
+        "status": "Implemented",
+        "evidence": "src/tsukimidai/main.ts, src/components/PubgTouchOverlay.tsx"
+      },
+      {
+        "feature": "Anime cel look (toon shading + thin outlines) & Day/Dusk/Night lighting",
+        "status": "Implemented",
+        "evidence": "src/tsukimidai/shared/animeCelShading.ts, characterFactory.ts, main.ts"
+      },
+      {
+        "feature": "Urayama Hub safe zone, survivor NPC, repair machine, save",
+        "status": "Implemented",
+        "evidence": "src/tsukimidai/landmarks/hubShrineProps.ts, gameLoopManager.ts"
+      },
+      {
+        "feature": "Day (10m) -> Dusk (1m bell) -> Night (roaming creatures) loop",
+        "status": "Implemented",
+        "evidence": "src/systems/gameLoopManager.ts, GAME_CONFIG.time"
+      },
+      {
+        "feature": "6 playable houses with parts 3, 4, 5, 7, 7, 8 (34 total)",
+        "status": "Implemented",
+        "evidence": "HOUSES in src/config/gameConfig.ts + 6 interior scenes"
+      },
+      {
+        "feature": "Noise radii & creature states (6 states) + 5 hiding spot types",
+        "status": "Implemented",
+        "evidence": "src/systems/creature.ts, propInteractionSystem.ts"
+      },
+      {
+        "feature": "Houses 5–6 with 2 creatures",
+        "status": "Partial",
+        "evidence": "House 6 School runs 2 creatures (Hall Monitor + Perfectionist with Ally Ping); House 5 runs 1 Perfectionist + smart-home security"
+      },
+      {
+        "feature": "In-engine cutscenes C1–C6 + Endings E1–E3 with subtitles (no video)",
+        "status": "Implemented",
+        "evidence": "16 JSON timelines in src/story/cutscenes/, cutsceneEngine.ts"
+      },
+      {
+        "feature": "Placeholder names centralized in src/config/names.ts",
+        "status": "Implemented",
+        "evidence": "src/config/names.ts + formatStoryText()"
+      },
+      {
+        "feature": "Central Event Bus (noise, pickup, interact, caught, timeChange, cutscene)",
+        "status": "Implemented",
+        "evidence": "src/systems/eventBus.ts"
+      },
+      {
+        "feature": "Low / Medium / High quality tiers",
+        "status": "Implemented",
+        "evidence": "QualityTier in gameConfig.ts, main.ts, audioEngine.ts"
+      },
+      {
+        "feature": "Multiplayer co-op (Bible: \"Co-op last\")",
+        "status": "Missing",
+        "evidence": "No networking/multiplayer module exists in src/ (explicitly deferred to last in GAME_BIBLE.md)"
+      }
+    ]
+  }
+}

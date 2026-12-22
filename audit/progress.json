@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "environment": "node_headless",
+  "startedAt": "2026-12-15T15:37:57.434Z",
+  "updatedAt": "2026-12-15T15:38:09.356Z",
+  "sections": {
+    "S0": {
+      "id": "S0",
+      "slug": "S0_environment",
+      "title": "Environment & Runtime Health",
+      "status": "partial",
+      "why": "Scene stats, Three.js revision, memory, and console capture measured headlessly; GPU renderer, viewport/DPR, and live WebGL draw calls require browser execution.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 1,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:01.703Z"
+    },
+    "S1": {
+      "id": "S1",
+      "slug": "S1_performance",
+      "title": "Performance Across 14 Locations & Quality Tiers",
+      "status": "untested",
+      "why": "GPU FPS cannot be measured in Node.js headless mode; 14-location x 3-tier benchmark is ready to run live in browser Audit Center.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 0,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:01.705Z"
+    },
+    "S2": {
+      "id": "S2",
+      "slug": "S2_world_collision",
+      "title": "World Navigation, Collision & Geometry",
+      "status": "done",
+      "why": "Completed reachability matrix (8 targets), 1 m grid probe (18125 cells), stair/jump/road/z-fight checks.",
+      "findings": {
+        "S1": 0,
+        "S2": 1,
+        "S3": 1,
+        "S4": 1
+      },
+      "completedAt": "2026-12-15T15:38:02.216Z"
+    },
+    "S3": {
+      "id": "S3",
+      "slug": "S3_exteriors",
+      "title": "Exteriors Inventory (Hub, 6 Houses, Landmarks)",
+      "status": "done",
+      "why": "Inventoried all 11 requested exteriors with real bounding extents, colors, mesh/window/door/veg counts, and 4-angle screenshot names.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 0,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:02.306Z"
+    },
+    "S4": {
+      "id": "S4",
+      "slug": "S4_interiors",
+      "title": "Interiors Room-by-Room, Props & Interactables",
+      "status": "done",
+      "why": "Audited all 6 building interiors (95 rooms, 596 props, 545 interactables).",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 0,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:04.751Z"
+    },
+    "S5": {
+      "id": "S5",
+      "slug": "S5_characters",
+      "title": "Characters, NPCs & Creature Archetypes",
+      "status": "done",
+      "why": "Audited 4 human characters across 3 LODs + 8 animations + 6 expressions and 6 creature archetypes across 9 animations.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 6,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:05.014Z"
+    },
+    "S6": {
+      "id": "S6",
+      "slug": "S6_creature_ai",
+      "title": "Creature AI Tests (Seeded 20-Run Suite)",
+      "status": "done",
+      "why": "Completed fixed-seed 20-run matrix across hearing (25 cells x 20 = 500 runs), vision/torch, 4 hiding spot masks, door/ally/navgrid, and archetype speed & memory.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 1,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:06.989Z"
+    },
+    "S7": {
+      "id": "S7",
+      "slug": "S7_cutscenes",
+      "title": "Cutscenes & Endings Dry-Run (4x Speed)",
+      "status": "done",
+      "why": "Dry-ran all 16 cutscenes & endings at 4x speed checking lifecycle, camera collisions, subtitles, tokens, skip, gallery replay, and once-only guards.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 2,
+        "S4": 2
+      },
+      "completedAt": "2026-12-15T15:38:08.290Z"
+    },
+    "S8": {
+      "id": "S8",
+      "slug": "S8_player_scenarios",
+      "title": "Automated Player Scenarios (18 Bot Runs)",
+      "status": "done",
+      "why": "Executed all 18 automated bot scenarios (18 PASS, 0 FAIL, 0 WARN).",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 0,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:09.344Z"
+    },
+    "S9": {
+      "id": "S9",
+      "slug": "S9_ui_hud_touch",
+      "title": "UI, HUD, Safe Areas & Touch Targets",
+      "status": "partial",
+      "why": "NAMES placeholder audit & menu flow verified; live DOM rects at 2340x1080/1920x1080/1280x720 require browser execution.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 0,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:09.347Z"
+    },
+    "S10": {
+      "id": "S10",
+      "slug": "S10_audio",
+      "title": "Audio Catalog, Buses, Ambience & Noise Map",
+      "status": "partial",
+      "why": "Cataloged and safely dispatched all 109 procedural SFX & 56 noise mappings; hardware PCM clipping measurement requires unlocked browser AudioContext.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 0,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:09.348Z"
+    },
+    "S11": {
+      "id": "S11",
+      "slug": "S11_save_load",
+      "title": "Save Schema, Round-Trip & Error Resilience",
+      "status": "done",
+      "why": "Completed all 5 save/load checks (round-trip across 51 keys, corrupt JSON, legacy schema, reset, storage failure) with original save restored.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 0,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:09.351Z"
+    },
+    "S12": {
+      "id": "S12",
+      "slug": "S12_progression",
+      "title": "Progression Dependency Graph & Soft-Locks",
+      "status": "done",
+      "why": "Audited all 6 houses' progression graphs, verified 34/34 parts match GAME_BIBLE.md, checked 33 lore notes, and documented soft-lock risks & config drift.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 1,
+        "S4": 1
+      },
+      "completedAt": "2026-12-15T15:38:09.352Z"
+    },
+    "S13": {
+      "id": "S13",
+      "slug": "S13_code_health",
+      "title": "Codebase Health & GAME_BIBLE Parity",
+      "status": "done",
+      "why": "Scanned 185 files (46.55 MB), 2 markers, 9 duplicate helpers, 26 unused assets, and 12 GAME_BIBLE features.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 0,
+        "S4": 3
+      },
+      "completedAt": "2026-12-15T15:38:09.353Z"
+    },
+    "S14": {
+      "id": "S14",
+      "slug": "S14_photo_booth",
+      "title": "Photo Booth Capture & Gallery Manifest",
+      "status": "untested",
+      "why": "Manifest generated for all 65 Photo Booth shots; live PNG rendering requires browser WebGL execution in Audit Center.",
+      "findings": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 0,
+        "S4": 0
+      },
+      "completedAt": "2026-12-15T15:38:09.356Z"
+    }
+  }
+}

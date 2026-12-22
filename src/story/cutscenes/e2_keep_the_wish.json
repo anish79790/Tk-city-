@@ -1,0 +1,195 @@
+{
+  "id": "E2",
+  "title": "Keep the Wish",
+  "chapterTitle": "Ending 2 · Keep the Wish",
+  "description": "{player} drops the last gear into the moss. The creatures gather gently beneath gold streamers as seasons drift past a still town.",
+  "durationSec": 60.0,
+  "scene": "outdoor",
+  "letterbox": true,
+  "isStub": false,
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [-2.0, 46.4, -63.6],
+      "lookAt": [-2.0, 45.6, -66.8],
+      "fov": 42,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 14.0,
+      "pos": [4.2, 47.8, -60.5],
+      "lookAt": [-2.0, 46.5, -67.8],
+      "fov": 52,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 24.0,
+      "pos": [-6.0, 34.0, -45.0],
+      "lookAt": [12.0, 4.0, 8.0],
+      "fov": 58,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 44.0,
+      "pos": [4.0, 30.0, -34.0],
+      "lookAt": [18.0, 3.0, 10.0],
+      "fov": 54,
+      "ease": "linear"
+    },
+    {
+      "t": 46.0,
+      "pos": [21.5, 2.2, 11.4],
+      "lookAt": [25.0, 2.3, 5.2],
+      "fov": 38,
+      "ease": "cut"
+    },
+    {
+      "t": 59.5,
+      "pos": [22.8, 2.25, 9.2],
+      "lookAt": [25.0, 2.35, 5.2],
+      "fov": 30,
+      "ease": "easeInOut"
+    }
+  ],
+  "actors": [
+    {
+      "id": "player",
+      "keys": [
+        { "t": 0.0, "pos": [-2.0, 45.0, -65.2], "anim": "idle", "visible": true, "faceAt": [-2.0, 46.5, -68.2] },
+        { "t": 8.0, "pos": [-2.0, 45.0, -65.2], "anim": "sit", "visible": true, "faceAt": [-2.0, 46.5, -68.2] }
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "id": "e2_1",
+      "t": 2.8,
+      "duration": 7.0,
+      "speakerKey": "narrator",
+      "speakerLabel": "SUMMIT ALTAR",
+      "speakerColor": "#fcd34d",
+      "text": "The last gear slips from {player}'s fingers and settles quietly into the grass.",
+      "innerVoice": true
+    },
+    {
+      "id": "e2_2",
+      "t": 11.5,
+      "duration": 7.5,
+      "speakerKey": "mascot",
+      "speakerLabel": "{mascot}",
+      "speakerColor": "#fda4af",
+      "text": "Good. Nobody has to pack their bag. Nobody has to say goodbye."
+    },
+    {
+      "id": "e2_3",
+      "t": 23.0,
+      "duration": 8.0,
+      "speakerKey": "narrator",
+      "speakerLabel": "THE SEASONS",
+      "speakerColor": "#fcd34d",
+      "text": "Gold streamers drift across the ridge. Autumn rain, winter frost, and spring blossoms sweep over the valley — yet every calendar stays on August.",
+      "innerVoice": true
+    },
+    {
+      "id": "e2_4",
+      "t": 35.0,
+      "duration": 7.5,
+      "speakerKey": "narrator",
+      "speakerLabel": "{town}",
+      "speakerColor": "#cbd5e1",
+      "text": "The trains stop coming altogether. The streets stay neat and warm.",
+      "innerVoice": true
+    },
+    {
+      "id": "e2_5",
+      "t": 47.0,
+      "duration": 7.5,
+      "speakerKey": "narrator",
+      "speakerLabel": "A WINDOW AT NIGHT",
+      "speakerColor": "#fde68a",
+      "text": "Behind a softly lit glass window, a small new smiling figure waves patiently toward the dark lane.",
+      "innerVoice": true
+    }
+  ],
+  "audioCues": [
+    { "t": 2.4, "musicLayer": "calm", "sfx": "wood_creak", "volume": 0.9 },
+    { "t": 11.0, "sfx": "music_box_lullaby", "volume": 0.9 },
+    { "t": 24.0, "sfx": "wind_chime", "volume": 0.85 },
+    { "t": 34.0, "sfx": "clock_chime", "volume": 0.8 },
+    { "t": 46.2, "sfx": "music_box_lullaby", "volume": 0.75 }
+  ],
+  "fades": [
+    { "t": 0.0, "alpha": 0.5, "color": "#090d1a" },
+    { "t": 1.2, "alpha": 0.0, "color": "#090d1a" },
+    { "t": 45.2, "alpha": 0.0, "color": "#08090e" },
+    { "t": 45.9, "alpha": 0.9, "color": "#08090e" },
+    { "t": 46.7, "alpha": 0.0, "color": "#08090e" },
+    { "t": 58.6, "alpha": 1.0, "color": "#08090e" }
+  ],
+  "lightOverrides": [
+    {
+      "t": 0.0,
+      "phase": "dusk",
+      "skyTop": "#3d2b1f",
+      "skyBottom": "#d99b43",
+      "fogColor": "#6e4e2a",
+      "sunColor": "#ffd27a",
+      "sunIntensity": 0.85,
+      "ambientIntensity": 0.45
+    },
+    {
+      "t": 26.0,
+      "phase": "dusk",
+      "skyTop": "#5c2c24",
+      "skyBottom": "#d87d4a",
+      "fogColor": "#854a36",
+      "sunColor": "#ff9e66",
+      "sunIntensity": 0.75,
+      "ambientIntensity": 0.4
+    },
+    {
+      "t": 33.0,
+      "phase": "day",
+      "skyTop": "#647a9e",
+      "skyBottom": "#cdd7e6",
+      "fogColor": "#9eb0c7",
+      "sunColor": "#e6f0ff",
+      "sunIntensity": 0.9,
+      "ambientIntensity": 0.55
+    },
+    {
+      "t": 39.5,
+      "phase": "day",
+      "skyTop": "#7aa8cc",
+      "skyBottom": "#f5d3df",
+      "fogColor": "#d9c2cb",
+      "sunColor": "#ffe6eb",
+      "sunIntensity": 1.05,
+      "ambientIntensity": 0.58
+    },
+    {
+      "t": 46.0,
+      "phase": "night",
+      "skyTop": "#0a1020",
+      "skyBottom": "#1e273d",
+      "fogColor": "#101626",
+      "sunColor": "#f5c16c",
+      "sunIntensity": 0.35,
+      "ambientIntensity": 0.22
+    }
+  ],
+  "titleCards": [
+    {
+      "t": 55.2,
+      "duration": 4.6,
+      "eyebrow": "Ending 2",
+      "title": "Keep the Wish",
+      "subtitle": "August never ended.",
+      "playSound": true
+    }
+  ],
+  "events": [
+    { "t": 10.0, "kind": "stage_prop", "propName": "gold_streamers", "value": true },
+    { "t": 46.0, "kind": "stage_prop", "propName": "town_blackout", "value": false }
+  ]
+}

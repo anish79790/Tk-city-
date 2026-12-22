@@ -1,0 +1,298 @@
+{
+  "id": "C1",
+  "title": "Train Arrival",
+  "chapterTitle": "Chapter 1: The Last Train",
+  "description": "6:12 PM blood-orange dusk. The last local train rolls into Tsukimidai Station—and you step straight into a slaughter.",
+  "durationSec": 56.5,
+  "scene": "outdoor",
+  "letterbox": true,
+  "bgmUrl": "/audio/bgm/c1_dark_arrival.mp3",
+  "bgmVolume": 0.44,
+  "bgmSwitch": {
+    "t": 26.8,
+    "url": "/audio/bgm/c1_corpse_thriller.mp3",
+    "volume": 0.56
+  },
+  "endPlayerPose": {
+    "x": -27.8,
+    "z": -25.5,
+    "yaw": 1.52,
+    "pitch": -0.02
+  },
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [-39.72, 2.08, 8.6],
+      "lookAt": [-20.0, 2.75, -6.0],
+      "fov": 64,
+      "ease": "linear",
+      "splineId": "train_window"
+    },
+    {
+      "t": 3.6,
+      "pos": [-39.72, 2.08, -3.4],
+      "lookAt": [-18.0, 2.65, -16.5],
+      "fov": 64,
+      "ease": "linear",
+      "splineId": "train_window"
+    },
+    {
+      "t": 6.8,
+      "pos": [-39.72, 2.08, -14.7],
+      "lookAt": [-22.0, 2.45, -24.0],
+      "fov": 62,
+      "ease": "easeOut",
+      "splineId": "train_window"
+    },
+    {
+      "t": 7.0,
+      "pos": [-31.8, 2.65, -33.2],
+      "lookAt": [-38.2, 1.95, -24.2],
+      "fov": 54,
+      "ease": "cut"
+    },
+    {
+      "t": 14.5,
+      "pos": [-33.6, 2.38, -30.0],
+      "lookAt": [-38.0, 1.65, -25.4],
+      "fov": 52,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 18.6,
+      "pos": [-34.6, 2.12, -28.4],
+      "lookAt": [-37.6, 1.35, -25.45],
+      "fov": 56,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 18.8,
+      "pos": [-38.85, 2.05, -25.5],
+      "lookAt": [-32.2, 1.48, -25.5],
+      "fov": 62,
+      "ease": "cut"
+    },
+    {
+      "t": 22.8,
+      "pos": [-35.6, 1.95, -25.5],
+      "lookAt": [-34.0, 1.25, -22.8],
+      "fov": 58,
+      "ease": "easeOut"
+    },
+    {
+      "t": 26.8,
+      "pos": [-34.6, 1.92, -26.5],
+      "lookAt": [-36.80, 0.94, -25.50],
+      "fov": 46,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 31.8,
+      "pos": [-35.2, 1.65, -24.1],
+      "lookAt": [-36.80, 0.92, -25.50],
+      "fov": 42,
+      "ease": "easeOut"
+    },
+    {
+      "t": 37.0,
+      "pos": [-35.6, 1.48, -27.1],
+      "lookAt": [-36.80, 0.94, -25.50],
+      "fov": 44,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 37.2,
+      "pos": [-33.9, 2.15, -24.9],
+      "lookAt": [-36.45, 0.92, -22.05],
+      "fov": 48,
+      "ease": "cut"
+    },
+    {
+      "t": 41.2,
+      "pos": [-34.5, 1.80, -23.7],
+      "lookAt": [-36.45, 0.92, -22.05],
+      "fov": 44,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 41.4,
+      "pos": [-25.8, 1.92, -24.2],
+      "lookAt": [-28.45, 0.38, -27.45],
+      "fov": 50,
+      "ease": "cut"
+    },
+    {
+      "t": 46.0,
+      "pos": [-26.8, 1.50, -25.4],
+      "lookAt": [-28.05, 0.25, -27.42],
+      "fov": 44,
+      "ease": "easeOut"
+    },
+    {
+      "t": 46.2,
+      "pos": [-32.2, 2.05, -25.5],
+      "lookAt": [-24.0, 2.0, -25.2],
+      "fov": 56,
+      "ease": "cut"
+    },
+    {
+      "t": 50.8,
+      "pos": [-28.8, 1.78, -25.5],
+      "lookAt": [-12.0, 14.5, -62.0],
+      "fov": 52,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 55.2,
+      "pos": [-27.8, 1.65, -25.5],
+      "lookAt": [-10.0, 16.5, -68.0],
+      "fov": 50,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 56.5,
+      "pos": [-27.8, 1.52, -25.5],
+      "lookAt": [-34.5, 1.45, -25.5],
+      "fov": 62,
+      "ease": "easeOut"
+    }
+  ],
+  "actors": [
+    {
+      "id": "train",
+      "keys": [
+        { "t": 0.0, "pos": [-39.2, 0.12, 10.0], "yaw": 0, "anim": "walk", "visible": true },
+        { "t": 7.0, "pos": [-39.2, 0.12, -14.0], "yaw": 0, "anim": "walk", "visible": true },
+        { "t": 11.4, "pos": [-39.2, 0.12, -25.5], "yaw": 0, "anim": "idle", "visible": true },
+        { "t": 12.6, "pos": [-39.2, 0.12, -25.5], "yaw": 0, "anim": "startled", "visible": true },
+        { "t": 56.5, "pos": [-39.2, 0.12, -25.5], "yaw": 0, "anim": "startled", "visible": true }
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "id": "c1_pa",
+      "t": 8.0,
+      "duration": 10.2,
+      "speakerKey": "announcement",
+      "speakerLabel": "Station PA",
+      "speakerColor": "#93c5fd",
+      "text": "Attention passengers. Tsukimidai Station... is the final stop. All service... ends tonight.",
+      "voiceUrl": "/audio/cutscene_c1/c1_pa.wav"
+    },
+    {
+      "id": "c1_ren_1",
+      "t": 19.2,
+      "duration": 7.2,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fde68a",
+      "text": "No one is on the platform. Wait... the letter said to reach the hill shrine before dark.",
+      "innerVoice": true,
+      "voiceUrl": "/audio/cutscene_c1/c1_ren_1.wav"
+    },
+    {
+      "id": "c1_ren_2",
+      "t": 27.4,
+      "duration": 9.1,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fca5a5",
+      "text": "Wait—what happened here?! That is the conductor... there is blood everywhere!",
+      "innerVoice": true,
+      "voiceUrl": "/audio/cutscene_c1/c1_ren_2.wav"
+    },
+    {
+      "id": "c1_ren_3",
+      "t": 37.8,
+      "duration": 7.4,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fca5a5",
+      "text": "The ticket counter too... nobody survived. Something is still hiding in this town.",
+      "innerVoice": true,
+      "voiceUrl": "/audio/cutscene_c1/c1_ren_3.wav"
+    },
+    {
+      "id": "c1_ren_4",
+      "t": 46.8,
+      "duration": 6.8,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fde68a",
+      "text": "I cannot stay at the station. I have to reach the hill... before it finds me.",
+      "innerVoice": true,
+      "voiceUrl": "/audio/cutscene_c1/c1_ren_4.wav"
+    }
+  ],
+  "audioCues": [
+    { "t": 0.05, "sfxUrl": "/audio/sfx/real_train_arrival.mp3", "volume": 0.72 },
+    { "t": 7.2, "sfx": "station_chime", "volume": 0.92 },
+    { "t": 12.2, "sfx": "door_chime_train", "volume": 0.85 },
+    { "t": 18.9, "sfx": "footstep_concrete", "volume": 0.72 },
+    { "t": 19.7, "sfx": "footstep_concrete", "volume": 0.68 },
+    { "t": 22.8, "sfx": "lamp_flicker", "volume": 0.9 },
+    { "t": 26.8, "sfxUrl": "/audio/sfx/corpse_thriller_sting.mp3", "volume": 0.85 },
+    { "t": 37.2, "sfxUrl": "/audio/sfx/corpse_thriller_sting.mp3", "volume": 0.58 },
+    { "t": 41.4, "sfx": "wood_creak", "volume": 0.52 },
+    { "t": 46.4, "sfx": "dusk_bell", "volume": 0.70 }
+  ],
+  "fades": [
+    { "t": 0.0, "alpha": 1.0, "color": "#090a0e" },
+    { "t": 1.5, "alpha": 0.0, "color": "#090a0e" },
+    { "t": 54.4, "alpha": 0.0, "color": "#090a0e" },
+    { "t": 55.6, "alpha": 1.0, "color": "#090a0e" },
+    { "t": 56.5, "alpha": 0.0, "color": "#090a0e" }
+  ],
+  "lightOverrides": [
+    {
+      "t": 0.0,
+      "phase": "dusk",
+      "skyBottom": "#e08458",
+      "fogColor": "#d27d58",
+      "sunColor": "#ffb16e",
+      "sunIntensity": 1.12,
+      "ambientIntensity": 0.52
+    },
+    {
+      "t": 26.8,
+      "phase": "dusk",
+      "skyBottom": "#a65446",
+      "fogColor": "#7f433c",
+      "sunColor": "#e06c50",
+      "sunIntensity": 0.78,
+      "ambientIntensity": 0.42
+    },
+    {
+      "t": 46.2,
+      "phase": "dusk",
+      "skyBottom": "#8a4a4e",
+      "fogColor": "#633840",
+      "sunColor": "#cc6a58",
+      "sunIntensity": 0.68,
+      "ambientIntensity": 0.38
+    }
+  ],
+  "shakes": [
+    { "t": 0.2, "duration": 6.4, "intensity": 0.012 },
+    { "t": 26.8, "duration": 1.4, "intensity": 0.048 },
+    { "t": 37.2, "duration": 0.6, "intensity": 0.025 },
+    { "t": 41.4, "duration": 0.6, "intensity": 0.022 }
+  ],
+  "titleCards": [
+    {
+      "t": 2.2,
+      "duration": 4.2,
+      "eyebrow": "Chapter 1 · The Last Train",
+      "title": "{town} — 6:12 PM",
+      "subtitle": "Last local inbound from the valley",
+      "playSound": true
+    }
+  ],
+  "events": [
+    { "t": 22.8, "kind": "lamp_flicker" },
+    { "t": 37.2, "kind": "lamp_flicker" },
+    { "t": 55.2, "kind": "set_flag", "flag": "c1_arrived" },
+    { "t": 55.2, "kind": "set_objective", "objective": "Go to the hill shrine." }
+  ]
+}

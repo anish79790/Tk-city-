@@ -1,0 +1,218 @@
+{
+  "id": "E3",
+  "title": "Let It Change",
+  "chapterTitle": "Ending 3 · Let It Change (True Ending)",
+  "description": "The spoken truth breaks the spell at sunrise. Ordinary mascot toys rest beneath the tree as {survivor} walks up unafraid and {town} awakens.",
+  "durationSec": 75.0,
+  "scene": "outdoor",
+  "letterbox": true,
+  "isStub": false,
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [-2.0, 46.5, -63.4],
+      "lookAt": [-2.0, 46.6, -68.2],
+      "fov": 46,
+      "ease": "easeOut"
+    },
+    {
+      "t": 14.0,
+      "pos": [4.5, 47.4, -62.0],
+      "lookAt": [-2.0, 45.6, -68.0],
+      "fov": 44,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 26.0,
+      "pos": [-7.5, 46.8, -60.5],
+      "lookAt": [-2.0, 45.8, -63.5],
+      "fov": 48,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 38.0,
+      "pos": [-18.0, 12.0, -32.0],
+      "lookAt": [-30.0, 1.8, -24.5],
+      "fov": 52,
+      "ease": "cut"
+    },
+    {
+      "t": 49.0,
+      "pos": [40.0, 8.0, -6.0],
+      "lookAt": [49.5, 3.0, -17.2],
+      "fov": 50,
+      "ease": "cut"
+    },
+    {
+      "t": 57.0,
+      "pos": [-5.2, 46.8, -63.2],
+      "lookAt": [-1.2, 46.2, -65.5],
+      "fov": 42,
+      "ease": "cut"
+    },
+    {
+      "t": 74.5,
+      "pos": [-4.0, 48.2, -61.0],
+      "lookAt": [12.0, 8.0, 10.0],
+      "fov": 56,
+      "ease": "easeInOut"
+    }
+  ],
+  "actors": [
+    {
+      "id": "player",
+      "keys": [
+        { "t": 0.0, "pos": [-2.0, 45.0, -65.2], "anim": "idle", "visible": true, "faceAt": [-2.0, 46.0, -68.2] },
+        { "t": 24.0, "pos": [-2.0, 45.0, -65.2], "anim": "look", "visible": true, "faceAt": [-2.0, 45.5, -59.0] },
+        { "t": 57.0, "pos": [-2.4, 45.0, -65.0], "anim": "idle", "visible": true, "faceAt": [-0.8, 45.9, -65.2] },
+        { "t": 68.0, "pos": [-2.4, 45.0, -65.0], "anim": "look", "visible": true, "faceAt": [12.0, 8.0, 10.0] }
+      ]
+    },
+    {
+      "id": "survivor",
+      "keys": [
+        { "t": 0.0, "pos": [-2.0, 44.2, -57.0], "anim": "idle", "visible": false },
+        { "t": 22.0, "pos": [-2.0, 44.4, -57.5], "anim": "walk", "visible": true, "faceAt": [-2.0, 45.8, -65.0] },
+        { "t": 34.0, "pos": [-0.8, 45.0, -65.2], "anim": "idle", "visible": true, "faceAt": [-2.4, 45.8, -65.0] },
+        { "t": 57.0, "pos": [-0.8, 45.0, -65.2], "anim": "look", "visible": true, "faceAt": [-2.4, 45.8, -65.0] },
+        { "t": 68.0, "pos": [-0.8, 45.0, -65.2], "anim": "idle", "visible": true, "faceAt": [12.0, 8.0, 10.0] }
+      ]
+    },
+    {
+      "id": "train",
+      "keys": [
+        { "t": 37.5, "pos": [-33.0, 0.15, -56.0], "yaw": 0, "anim": "walk", "visible": true },
+        { "t": 44.5, "pos": [-33.0, 0.15, -24.5], "yaw": 0, "anim": "idle", "visible": true }
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "id": "e3_1",
+      "t": 2.5,
+      "duration": 7.5,
+      "speakerKey": "narrator",
+      "speakerLabel": "SUNRISE",
+      "speakerColor": "#fde68a",
+      "text": "Warm sunlight crests the ridge. Around the ancient roots, the smiling giants shrink into ordinary plush mascot toys piled softly in the grass.",
+      "innerVoice": true
+    },
+    {
+      "id": "e3_2",
+      "t": 23.0,
+      "duration": 7.5,
+      "speakerKey": "narrator",
+      "speakerLabel": "URAYAMA SUMMIT",
+      "speakerColor": "#bae6fd",
+      "text": "Footsteps crunch on gravel. Unafraid at last, {survivor} walks all the way up to the summit tree.",
+      "innerVoice": true
+    },
+    {
+      "id": "e3_3",
+      "t": 39.0,
+      "duration": 7.5,
+      "speakerKey": "narrator",
+      "speakerLabel": "{town} STATION",
+      "speakerColor": "#fde68a",
+      "text": "Down in the valley, the morning train glides in with passengers. Shutters slide open along every lane.",
+      "innerVoice": true
+    },
+    {
+      "id": "e3_4",
+      "t": 49.5,
+      "duration": 6.5,
+      "speakerKey": "narrator",
+      "speakerLabel": "THE HILLSIDE SCHOOL",
+      "speakerColor": "#fde68a",
+      "text": "Voices carry up from the school gate as children gather for the new term.",
+      "innerVoice": true
+    },
+    {
+      "id": "e3_5",
+      "t": 58.2,
+      "duration": 4.2,
+      "speakerKey": "survivor",
+      "speakerLabel": "{survivor}",
+      "speakerColor": "#7dd3fc",
+      "text": "Thank you for hearing it."
+    },
+    {
+      "id": "e3_6",
+      "t": 62.8,
+      "duration": 2.6,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fde68a",
+      "text": "Hear what?"
+    },
+    {
+      "id": "e3_7",
+      "t": 65.8,
+      "duration": 4.8,
+      "speakerKey": "survivor",
+      "speakerLabel": "{survivor} (quiet smile)",
+      "speakerColor": "#7dd3fc",
+      "text": "That I wanted it to end too."
+    }
+  ],
+  "audioCues": [
+    { "t": 0.4, "musicLayer": "calm", "sfx": "ending_dawn", "volume": 1.0 },
+    { "t": 8.0, "sfx": "wind_chime", "volume": 0.9 },
+    { "t": 38.2, "sfx": "station_chime", "volume": 0.95 },
+    { "t": 39.0, "sfx": "train_pass", "volume": 0.8 },
+    { "t": 44.5, "sfx": "door_chime_train", "volume": 0.85 },
+    { "t": 50.0, "sfx": "school_bell_warn", "volume": 0.7 },
+    { "t": 66.0, "sfx": "ending_dawn", "volume": 0.95 }
+  ],
+  "fades": [
+    { "t": 0.0, "alpha": 1.0, "color": "#fffbeb" },
+    { "t": 2.2, "alpha": 0.0, "color": "#fffbeb" },
+    { "t": 73.2, "alpha": 1.0, "color": "#0d1320" }
+  ],
+  "lightOverrides": [
+    {
+      "t": 0.0,
+      "phase": "dusk",
+      "skyTop": "#3b5998",
+      "skyBottom": "#f7b267",
+      "fogColor": "#d9a57b",
+      "sunColor": "#ffd180",
+      "sunIntensity": 0.95,
+      "ambientIntensity": 0.5
+    },
+    {
+      "t": 18.0,
+      "phase": "day",
+      "skyTop": "#5c9ce6",
+      "skyBottom": "#ffe6b8",
+      "fogColor": "#e8ddc5",
+      "sunColor": "#fff3d6",
+      "sunIntensity": 1.35,
+      "ambientIntensity": 0.72
+    },
+    {
+      "t": 56.0,
+      "phase": "day",
+      "skyTop": "#4f92e0",
+      "skyBottom": "#ffefc9",
+      "fogColor": "#ece4cf",
+      "sunColor": "#fff7e0",
+      "sunIntensity": 1.4,
+      "ambientIntensity": 0.75
+    }
+  ],
+  "titleCards": [
+    {
+      "t": 70.6,
+      "duration": 4.2,
+      "eyebrow": "Ending 3 · True Ending",
+      "title": "Let It Change",
+      "subtitle": "Morning reaches {town}.",
+      "playSound": true
+    }
+  ],
+  "events": [
+    { "t": 2.0, "kind": "stage_prop", "propName": "creatures_toy_mode", "value": true },
+    { "t": 38.0, "kind": "stage_prop", "propName": "town_blackout", "value": false }
+  ]
+}

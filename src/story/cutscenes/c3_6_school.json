@@ -1,0 +1,239 @@
+{
+  "id": "C3_6",
+  "title": "The Hillside School — After-Hours Apparition",
+  "chapterTitle": "House 6",
+  "description": "Inside the grand sunlit 1F Main Lobby, rows of student shoes sit abandoned. As the school bell tolls and the lights violently flicker into twilight blue, two spectral ghosts materialize on the 2F Mezzanine Balcony and glide down the Grand Central Staircase.",
+  "durationSec": 26.0,
+  "scene": "house6",
+  "letterbox": true,
+  "endPlayerPose": {
+    "x": 30.0,
+    "y": 0.25,
+    "z": 2.2,
+    "yaw": 3.14159265
+  },
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [22.8, 1.85, 2.0],
+      "lookAt": [29.8, 2.25, 11.2],
+      "fov": 56,
+      "ease": "easeOut",
+      "splineId": "lobby_sweep"
+    },
+    {
+      "t": 3.2,
+      "pos": [26.8, 1.75, 2.6],
+      "lookAt": [30.0, 2.4, 11.5],
+      "fov": 52,
+      "ease": "easeInOut",
+      "splineId": "lobby_sweep"
+    },
+    {
+      "t": 5.5,
+      "pos": [30.0, 1.85, 3.0],
+      "lookAt": [30.0, 3.4, 14.5],
+      "fov": 50,
+      "ease": "easeInOut",
+      "splineId": "lobby_sweep"
+    },
+    {
+      "t": 9.6,
+      "pos": [32.4, 1.55, 5.2],
+      "lookAt": [30.0, 5.15, 9.6],
+      "fov": 46,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 12.2,
+      "pos": [30.0, 4.75, 6.2],
+      "lookAt": [30.0, 5.25, 9.65],
+      "fov": 38,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 15.6,
+      "pos": [29.6, 4.95, 6.9],
+      "lookAt": [30.0, 5.38, 9.65],
+      "fov": 34,
+      "ease": "easeOut"
+    },
+    {
+      "t": 16.4,
+      "pos": [29.8, 2.0, 7.6],
+      "lookAt": [30.0, 4.4, 15.0],
+      "fov": 44,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 19.6,
+      "pos": [30.0, 1.72, 6.8],
+      "lookAt": [30.0, 2.65, 12.2],
+      "fov": 42,
+      "ease": "easeInOut"
+    },
+    {
+      "t": 21.8,
+      "pos": [30.0, 1.58, 5.4],
+      "lookAt": [30.0, 2.15, 11.2],
+      "fov": 48,
+      "ease": "easeOut"
+    },
+    {
+      "t": 25.5,
+      "pos": [30.0, 1.85, 2.2],
+      "lookAt": [30.0, 2.2, 12.5],
+      "fov": 60,
+      "ease": "easeOut"
+    }
+  ],
+  "actors": [
+    {
+      "id": "player",
+      "keys": [
+        { "t": 0.0, "pos": [30.0, 0.25, 2.0], "yaw": 0, "anim": "walk", "visible": true },
+        { "t": 4.2, "pos": [30.0, 0.25, 5.4], "yaw": 0, "anim": "look", "visible": true },
+        { "t": 9.8, "pos": [30.0, 0.25, 5.4], "yaw": 0, "anim": "startled", "visible": true },
+        { "t": 16.5, "pos": [30.0, 0.25, 5.0], "yaw": 0, "anim": "startled", "visible": true },
+        { "t": 20.8, "pos": [30.0, 0.25, 3.8], "yaw": 0, "anim": "startled", "visible": true },
+        { "t": 23.0, "pos": [30.0, 0.25, 3.6], "yaw": 0, "anim": "idle", "visible": false }
+      ]
+    },
+    {
+      "id": "ghost_hostess",
+      "keys": [
+        { "t": 0.0, "pos": [30.0, 3.75, 9.75], "yaw": 3.14159, "anim": "ghost_hover", "visible": false },
+        { "t": 9.4, "pos": [30.0, 3.75, 9.75], "yaw": 3.14159, "anim": "ghost_hover", "visible": true },
+        { "t": 12.6, "pos": [30.0, 3.75, 9.65], "yaw": 3.14159, "anim": "ghost_head_snap", "visible": true },
+        { "t": 16.0, "pos": [30.0, 3.75, 9.65], "yaw": 3.14159, "anim": "ghost_vanish", "visible": true },
+        { "t": 16.8, "pos": [30.0, 3.75, 9.65], "yaw": 3.14159, "anim": "ghost_vanish", "visible": false }
+      ]
+    },
+    {
+      "id": "ghost_crooner",
+      "keys": [
+        { "t": 0.0, "pos": [30.0, 3.75, 15.2], "yaw": 3.14159, "anim": "ghost_hover", "visible": false },
+        { "t": 16.0, "pos": [30.0, 3.75, 15.2], "yaw": 3.14159, "anim": "ghost_hover", "visible": true },
+        { "t": 17.6, "pos": [30.0, 2.55, 13.4], "yaw": 3.14159, "anim": "ghost_reach", "visible": true },
+        { "t": 20.6, "pos": [30.0, 0.95, 11.2], "yaw": 3.14159, "anim": "ghost_reach", "visible": true },
+        { "t": 21.4, "pos": [30.0, 0.95, 11.2], "yaw": 3.14159, "anim": "ghost_vanish", "visible": true },
+        { "t": 22.3, "pos": [30.0, 0.95, 11.2], "yaw": 3.14159, "anim": "ghost_vanish", "visible": false }
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "id": "c3_6_player_1",
+      "t": 1.4,
+      "duration": 3.8,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fde68a",
+      "text": "Everyone left their shoes in the lockers... yet the whole school is dead silent.",
+      "innerVoice": true
+    },
+    {
+      "id": "c3_6_player_2",
+      "t": 6.2,
+      "duration": 3.2,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fde68a",
+      "text": "Wait—who just rang the bell?! The lights—!",
+      "innerVoice": true
+    },
+    {
+      "id": "c3_6_player_3",
+      "t": 11.2,
+      "duration": 4.2,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fde68a",
+      "text": "Up on the second floor balcony... someone's smiling down at me.",
+      "innerVoice": true
+    },
+    {
+      "id": "c3_6_player_4",
+      "t": 17.6,
+      "duration": 4.4,
+      "speakerKey": "player",
+      "speakerLabel": "{player}",
+      "speakerColor": "#fde68a",
+      "text": "They're coming down the stairs! I have to stay quiet and find all 8 parts.",
+      "innerVoice": true
+    }
+  ],
+  "audioCues": [
+    { "t": 0.4, "musicLayer": "calm" },
+    { "t": 5.3, "sfx": "dusk_bell", "volume": 0.95 },
+    { "t": 5.9, "sfx": "lamp_flicker", "volume": 0.85 },
+    { "t": 9.4, "musicLayer": "tension" },
+    { "t": 12.6, "sfx": "caught_sting", "volume": 0.78 },
+    { "t": 16.2, "sfx": "lamp_flicker", "volume": 0.9 },
+    { "t": 17.8, "sfx": "creature_jumpscare", "volume": 0.72 },
+    { "t": 21.4, "sfx": "tv_static", "volume": 0.65 }
+  ],
+  "fades": [
+    { "t": 0.0, "alpha": 1.0, "color": "#141118" },
+    { "t": 1.2, "alpha": 0.0, "color": "#141118" },
+    { "t": 24.4, "alpha": 0.0, "color": "#100e14" },
+    { "t": 25.4, "alpha": 1.0, "color": "#100e14" },
+    { "t": 26.0, "alpha": 0.0, "color": "#100e14" }
+  ],
+  "lightOverrides": [
+    {
+      "t": 0.0,
+      "phase": "dusk",
+      "sunColor": "#ffbd7a",
+      "sunIntensity": 1.35,
+      "ambientIntensity": 0.58,
+      "fogColor": "#d9a278"
+    },
+    {
+      "t": 5.4,
+      "phase": "dusk",
+      "sunColor": "#c97e68",
+      "sunIntensity": 0.82,
+      "ambientIntensity": 0.36,
+      "fogColor": "#7c5864"
+    },
+    {
+      "t": 8.6,
+      "phase": "night",
+      "sunColor": "#6366f1",
+      "sunIntensity": 0.36,
+      "ambientIntensity": 0.26,
+      "fogColor": "#171c33"
+    },
+    {
+      "t": 22.5,
+      "phase": "dusk",
+      "sunColor": "#f4b982",
+      "sunIntensity": 1.05,
+      "ambientIntensity": 0.48,
+      "fogColor": "#b8967d"
+    }
+  ],
+  "shakes": [
+    { "t": 5.4, "duration": 0.65, "intensity": 0.045 },
+    { "t": 12.6, "duration": 0.55, "intensity": 0.065 },
+    { "t": 17.8, "duration": 1.4, "intensity": 0.075 },
+    { "t": 21.3, "duration": 0.45, "intensity": 0.05 }
+  ],
+  "titleCards": [
+    {
+      "t": 22.4,
+      "duration": 3.2,
+      "eyebrow": "Chapter 6 · House 6",
+      "title": "The Hillside School",
+      "subtitle": "Evade the Ghosts · Find the Parts (0/8)",
+      "playSound": true
+    }
+  ],
+  "events": [
+    { "t": 5.6, "kind": "lamp_flicker", "value": 3.4 },
+    { "t": 16.0, "kind": "lamp_flicker", "value": 5.4 },
+    { "t": 25.4, "kind": "set_flag", "flag": "entered_house6" },
+    { "t": 25.4, "kind": "set_objective", "objective": "Find the parts (0/8)" }
+  ]
+}
