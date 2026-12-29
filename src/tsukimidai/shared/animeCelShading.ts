@@ -76,110 +76,70 @@ export function getSharedMicroGrainBump(): THREE.CanvasTexture | null {
 }
 
 /**
- * Shared distance-adaptive 3D Anime Ink Outline ShaderMaterial (BackSide normal extrusion).
- * Automatically normalizes for object scale and keeps crisp ink thickness across near & far props.
+ * Shared outline material retained for API compatibility.
+ * Disabled/discarded for photorealistic daylight rendering so no comic-book black outlines draw.
  */
 export function getSharedAnimeOutlineMaterial(): THREE.ShaderMaterial {
   if (cachedOutlineMat) return cachedOutlineMat;
   cachedOutlineMat = new THREE.ShaderMaterial({
     uniforms: {
       uInkColor: { value: new THREE.Color(0x110d0c) },
-      uThickness: { value: 0.0068 },
-      uMinWidth: { value: 0.0095 },
-      uMaxWidth: { value: 0.044 },
+      uThickness: { value: 0.0 },
+      uMinWidth: { value: 0.0 },
+      uMaxWidth: { value: 0.0 },
     },
     vertexShader: /* glsl */ `
-      uniform float uThickness;
-      uniform float uMinWidth;
-      uniform float uMaxWidth;
-      varying float vCamDist;
-
       void main() {
-        vec4 worldPos = modelMatrix * vec4(position, 1.0);
-        float camDist = distance(cameraPosition, worldPos.xyz);
-        vCamDist = camDist;
-        if (camDist > 96.0) {
-          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-          return;
-        }
-        vec3 worldNormal = normalize(mat3(modelMatrix) * normal);
-        float width = clamp(camDist * uThickness, uMinWidth, uMaxWidth);
-        worldPos.xyz += worldNormal * width;
-        gl_Position = projectionMatrix * viewMatrix * worldPos;
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform vec3 uInkColor;
-      varying float vCamDist;
-
       void main() {
-        if (vCamDist > 93.0) discard;
-        gl_FragColor = vec4(uInkColor, 1.0);
+        discard;
       }
     `,
     side: THREE.BackSide,
-    polygonOffset: true,
-    polygonOffsetFactor: 1.5,
-    polygonOffsetUnits: 1.5,
+    visible: false,
+    colorWrite: false,
+    depthWrite: false,
   });
   return cachedOutlineMat;
 }
 
 /**
- * Shared InstancedMesh-compatible 3D Anime Ink Outline ShaderMaterial (for world trees & foliage).
+ * Shared instanced outline material retained for API compatibility.
+ * Disabled/discarded for photorealistic daylight rendering so no comic-book black outlines draw.
  */
 export function getSharedInstancedAnimeOutlineMaterial(): THREE.ShaderMaterial {
   if (cachedInstancedOutlineMat) return cachedInstancedOutlineMat;
   cachedInstancedOutlineMat = new THREE.ShaderMaterial({
     uniforms: {
       uInkColor: { value: new THREE.Color(0x110d0c) },
-      uThickness: { value: 0.0062 },
-      uMinWidth: { value: 0.022 },
-      uMaxWidth: { value: 0.082 },
+      uThickness: { value: 0.0 },
+      uMinWidth: { value: 0.0 },
+      uMaxWidth: { value: 0.0 },
     },
     vertexShader: /* glsl */ `
-      uniform float uThickness;
-      uniform float uMinWidth;
-      uniform float uMaxWidth;
-      varying float vCamDist;
-
       void main() {
-        mat4 instMat = modelMatrix;
-        #ifdef USE_INSTANCING
-          instMat = modelMatrix * instanceMatrix;
-        #endif
-        vec4 worldPos = instMat * vec4(position, 1.0);
-        float camDist = distance(cameraPosition, worldPos.xyz);
-        vCamDist = camDist;
-        if (camDist > 124.0) {
-          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-          return;
-        }
-        vec3 worldNormal = normalize(mat3(instMat) * normal);
-        float width = clamp(camDist * uThickness, uMinWidth, uMaxWidth);
-        worldPos.xyz += worldNormal * width;
-        gl_Position = projectionMatrix * viewMatrix * worldPos;
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform vec3 uInkColor;
-      varying float vCamDist;
-
       void main() {
-        if (vCamDist > 120.0) discard;
-        gl_FragColor = vec4(uInkColor, 1.0);
+        discard;
       }
     `,
     side: THREE.BackSide,
-    polygonOffset: true,
-    polygonOffsetFactor: 1.5,
-    polygonOffsetUnits: 1.5,
+    visible: false,
+    colorWrite: false,
+    depthWrite: false,
   });
   return cachedInstancedOutlineMat;
 }
 
 /**
- * Creates a paired BackSide 3D anime ink outline InstancedMesh matching a source InstancedMesh.
+ * Creates a paired hidden outline InstancedMesh matching a source InstancedMesh.
+ * Kept hidden for photorealistic daylight rendering while preserving API compatibility.
  */
 export function createInstancedAnimeOutlineMesh(
   source: THREE.InstancedMesh
@@ -191,6 +151,7 @@ export function createInstancedAnimeOutlineMesh(
   );
   outline.instanceMatrix.copy(source.instanceMatrix);
   outline.instanceMatrix.needsUpdate = true;
+  outline.visible = false;
   outline.castShadow = false;
   outline.receiveShadow = false;
   outline.frustumCulled = false;
@@ -200,8 +161,8 @@ export function createInstancedAnimeOutlineMesh(
 }
 
 /**
- * Enhances a MeshStandardMaterial or MeshPhysicalMaterial in place with our shared
- * HD Semi-Realistic Anime PBR-Cel shader extension (compiled once and cached across materials).
+ * Enhances a MeshStandardMaterial or MeshPhysicalMaterial in place with smooth
+ * photorealistic daylight PBR shading (compiled once and cached across materials).
  */
 export function enhanceMaterialToAnimePBRCel<T extends THREE.MeshStandardMaterial>(mat: T): T {
   if (mat.userData.__animePbrCelApplied) return mat;
@@ -217,23 +178,23 @@ export function enhanceMaterialToAnimePBRCel<T extends THREE.MeshStandardMateria
     const micro = getSharedMicroGrainBump();
     if (micro) {
       mat.bumpMap = micro;
-      mat.bumpScale = 0.0055;
+      mat.bumpScale = 0.0042;
     }
   }
 
-  // Keep studio IBL subtle & balanced on matte surfaces so daylight never washes out
-  if (mat.metalness < 0.1 && mat.roughness >= 0.93) {
-    mat.envMapIntensity = 0.0;
-  } else if (mat.metalness < 0.3 && mat.roughness > 0.45) {
-    mat.envMapIntensity = Math.min(mat.envMapIntensity ?? 1.0, 0.22);
-  } else if (mat.metalness >= 0.45) {
-    mat.envMapIntensity = Math.max(mat.envMapIntensity ?? 1.0, 0.72);
+  // Natural physically-plausible IBL reflection intensities by surface roughness/metalness
+  if (mat.metalness >= 0.5) {
+    mat.envMapIntensity = Math.min(Math.max(mat.envMapIntensity ?? 1.2, 1.1), 1.25);
+  } else if (mat.metalness >= 0.25 || mat.roughness < 0.35) {
+    mat.envMapIntensity = Math.max(mat.envMapIntensity ?? 1.0, 1.0);
+  } else if (mat.roughness < 0.78) {
+    mat.envMapIntensity = Math.min(mat.envMapIntensity ?? 0.55, 0.55);
   } else {
-    mat.envMapIntensity = Math.min(mat.envMapIntensity ?? 1.0, 0.38);
+    mat.envMapIntensity = Math.min(mat.envMapIntensity ?? 0.35, 0.35);
   }
 
   const prevCompile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => 'anime_pbr_cel_hybrid_v6';
+  mat.customProgramCacheKey = () => 'photoreal_daylight_pbr_v1';
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -241,36 +202,24 @@ export function enhanceMaterialToAnimePBRCel<T extends THREE.MeshStandardMateria
       `
       #include <lights_fragment_end>
       {
-        // Authentic 3-band anime film cel lighting (sharp shadow / midtone / sunlit painted steps)
+        // Full smooth PBR diffuse gradient with subtle photographic daylight color temperature
         float _diffLum = dot(reflectedLight.directDiffuse, vec3(0.2126, 0.7152, 0.0722));
-        float _stepMid = smoothstep(0.075, 0.105, _diffLum);
-        float _stepLit = smoothstep(0.31, 0.35, _diffLum);
-        float _celBand = 0.17 + 0.35 * _stepMid + 0.48 * _stepLit;
-        float _shapedLum = mix(_diffLum, _celBand * max(_diffLum, 0.13) * 1.13, 0.90);
-        float _celScale = _diffLum > 0.001 ? clamp(_shapedLum / _diffLum, 0.46, 1.32) : 1.0;
 
-        // Warm golden Doraemon summer sunlight vs crisp Japanese sky-blue anime shadows
-        float _sunFactor = smoothstep(0.075, 0.32, _diffLum);
-        vec3 _tempTint = mix(vec3(0.70, 0.84, 1.16), vec3(1.11, 1.03, 0.88), _sunFactor);
-        reflectedLight.directDiffuse *= _celScale * _tempTint;
+        // Gentle warm golden sunlight tint vs soft cool sky shadow fill
+        float _sunFactor = smoothstep(0.02, 0.45, _diffLum);
+        vec3 _tempTint = mix(vec3(0.90, 0.94, 1.05), vec3(1.06, 1.01, 0.94), _sunFactor);
+        reflectedLight.directDiffuse *= _tempTint;
 
-        // Shaded faces & cast shadows get authentic anime sky-blue bounce
-        vec3 _shadowBlueTint = mix(vec3(0.70, 0.84, 1.15), vec3(0.99, 0.99, 1.00), smoothstep(0.05, 0.24, _diffLum));
-        reflectedLight.indirectDiffuse *= _shadowBlueTint;
+        // Soft sky-bounce coolness in indirect shadows without stepped quantization
+        vec3 _skyFillTint = mix(vec3(0.90, 0.94, 1.05), vec3(1.0, 1.0, 1.0), smoothstep(0.02, 0.36, _diffLum));
+        reflectedLight.indirectDiffuse *= _skyFillTint;
 
-        // Crisp thin grazing anime ink edge strictly on curved silhouettes (zero muddy patches on flat faces)
-        float _ndotv = max(dot(normalize(geometryNormal), normalize(geometryViewDir)), 0.0);
-        float _inkEdge = smoothstep(0.135, 0.042, _ndotv);
-        float _inkDarken = mix(1.0, 0.34, _inkEdge * 0.82);
-        reflectedLight.directDiffuse *= _inkDarken;
-        reflectedLight.indirectDiffuse *= _inkDarken;
-
-        // Crisp stepped anime sunlit rim accent on lit curves
-        float _rimStep = smoothstep(0.68, 0.77, 1.0 - _ndotv);
-        float _litVis = smoothstep(0.16, 0.44, _diffLum);
-        float _matteDamp = mix(0.42, 1.0, 1.0 - smoothstep(0.86, 0.98, roughnessFactor));
-        reflectedLight.indirectSpecular += diffuseColor.rgb * _rimStep * _litVis * 0.088 * _matteDamp;
-        reflectedLight.directSpecular *= mix(1.0, 0.06, smoothstep(0.88, 0.99, roughnessFactor));
+        // Gentle realistic atmospheric Fresnel grazing rim (no black silhouette ink darkening)
+        float _ndotv = clamp(dot(normalize(geometryNormal), normalize(geometryViewDir)), 0.0, 1.0);
+        float _fresnel = pow(1.0 - _ndotv, 4.0);
+        float _litVis = smoothstep(0.04, 0.42, _diffLum);
+        float _grazingWeight = mix(0.35, 1.0, 1.0 - smoothstep(0.75, 0.98, roughnessFactor));
+        reflectedLight.indirectSpecular += mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), 0.35) * _fresnel * _litVis * 0.032 * _grazingWeight;
       }
       `
     );
@@ -329,54 +278,13 @@ export interface AnimeSubtreeOptions {
   addOutlines?: boolean;
 }
 
-const _outlineBoxSize = new THREE.Vector3();
-
 function isActuallyGlowingMaterial(mat: THREE.MeshStandardMaterial): boolean {
   const lum = mat.emissive.r * 0.299 + mat.emissive.g * 0.587 + mat.emissive.b * 0.114;
   return lum * mat.emissiveIntensity > 0.08;
 }
 
-function isEligibleFor3DAnimeOutline(mesh: THREE.Mesh): boolean {
-  if (mesh instanceof THREE.InstancedMesh) return false;
-  if (mesh.userData.__animeOutline || mesh.userData.__skipAnimeOutline) return false;
-  if (mesh.name && /sky|sunbeam|shaft|pool|dust|fog|cone|laser|outline|vista|debug|grid/i.test(mesh.name)) {
-    return false;
-  }
-
-  // Skip if already outlined
-  for (let i = 0; i < mesh.children.length; i++) {
-    if (mesh.children[i].userData.__animeOutline) return false;
-  }
-
-  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-  for (const m of mats) {
-    if (!m) return false;
-    if (m.transparent || m.opacity < 0.96) return false;
-    if (m.alphaTest > 0.05) return false;
-    if (m instanceof THREE.MeshBasicMaterial || m instanceof THREE.ShaderMaterial) return false;
-    if (m.side === THREE.BackSide) return false;
-    if (m instanceof THREE.MeshStandardMaterial && isActuallyGlowingMaterial(m)) return false;
-  }
-
-  const geo = mesh.geometry;
-  if (!geo || !geo.getAttribute('position') || !geo.getAttribute('normal')) return false;
-  if (!geo.boundingBox) geo.computeBoundingBox();
-  if (!geo.boundingBox) return false;
-
-  geo.boundingBox.getSize(_outlineBoxSize);
-  const sx = _outlineBoxSize.x;
-  const sy = _outlineBoxSize.y;
-  const sz = _outlineBoxSize.z;
-  const maxDim = Math.max(sx, sy, sz);
-  const minDim = Math.min(sx, sy, sz);
-
-  // Skip pure 2D planes, tiny sub-4.8cm twigs/petals, and massive world floor/terrain expanses
-  if (minDim < 0.048) return false;
-  if (maxDim > 34.0) return false;
-  // Skip wide flat room floor & ceiling slabs (thin Y, wide on BOTH X and Z) so room floors stay clean
-  if (sy < 0.28 && sx > 2.2 && sz > 2.2) return false;
-
-  return true;
+function isEligibleFor3DAnimeOutline(_mesh: THREE.Mesh): boolean {
+  return false;
 }
 
 /**

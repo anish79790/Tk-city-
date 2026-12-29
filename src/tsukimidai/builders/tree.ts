@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { PALETTE } from '../config';
 import { MaterialLibrary } from '../materials';
 
 export type TreeVariant = 'round' | 'pine' | 'cherry';
@@ -150,34 +149,237 @@ function createTreeBarkTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-/** Procedural dappled botanical leaf texture for sculpted instanced canopies */
-function createDappledFoliageTexture(baseHex: string, darkHex: string, lightHex: string): THREE.CanvasTexture | null {
+/** Deterministic pseudo-random value in [0, 1) for reproducible procedural textures */
+function seededRand(seed: number): number {
+  const s = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  const full = clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean;
+  const n = parseInt(full, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function mixRgb(
+  a: [number, number, number],
+  b: [number, number, number],
+  t: number
+): [number, number, number] {
+  const k = Math.max(0, Math.min(1, t));
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * k),
+    Math.round(a[1] + (b[1] - a[1]) * k),
+    Math.round(a[2] + (b[2] - a[2]) * k),
+  ];
+}
+
+function rgbStr(rgb: [number, number, number], alpha = 1): string {
+  return alpha >= 1
+    ? `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
+    : `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`;
+}
+
+/** Draw a callback wrapped across tile edges so CanvasTexture repeats seamlessly */
+function drawWrapped(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  x: number,
+  y: number,
+  margin: number,
+  draw: (ox: number, oy: number) => void
+): void {
+  const dxs = [0];
+  const dys = [0];
+  if (x < margin) dxs.push(size);
+  else if (x > size - margin) dxs.push(-size);
+  if (y < margin) dys.push(size);
+  else if (y > size - margin) dys.push(-size);
+  for (const dx of dxs) {
+    for (const dy of dys) {
+      ctx.save();
+      ctx.translate(x + dx, y + dy);
+      draw(x + dx, y + dy);
+      ctx.restore();
+    }
+  }
+}
+
+type FoliageStyle = 'leaf' | 'needle' | 'petal';
+
+/** Procedural layered Japanese botanical canopy texture (seamless, no flat polka dots) */
+function createDappledFoliageTexture(
+  baseHex: string,
+  darkHex: string,
+  lightHex: string,
+  style: FoliageStyle = 'leaf'
+): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
+  const size = 512;
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
+  c.width = size;
+  c.height = size;
   const ctx = c.getContext('2d');
   if (!ctx) return null;
-  ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 320; i++) {
-    const x = Math.abs((Math.sin(i * 91.7) * 43758.5) % 1) * 256;
-    const y = Math.abs((Math.cos(i * 173.3) * 43758.5) % 1) * 256;
-    const ang = (i * 1.7) % (Math.PI * 2);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(ang);
-    ctx.fillStyle = i % 3 === 0 ? darkHex : i % 3 === 1 ? lightHex : baseHex;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 11, 5.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+
+  const base = parseHexRgb(baseHex);
+  const dark = parseHexRgb(darkHex);
+  const light = parseHexRgb(lightHex);
+  const deepShadow = mixRgb(dark, [14, 18, 12], 0.34);
+  const midLow = mixRgb(dark, base, 0.48);
+  const midHigh = mixRgb(base, light, 0.42);
+  const warmTip = mixRgb(light, [238, 226, 188], style === 'petal' ? 0.14 : 0.18);
+
+  // Rich shaded under-canopy ground fill so gaps between leaves stay deep and organic
+  ctx.fillStyle = rgbStr(mixRgb(dark, base, 0.35));
+  ctx.fillRect(0, 0, size, size);
+
+  // Pass 1: Soft mottled macro-depth clouds simulating inner branch cavities & layered boughs
+  for (let i = 0; i < 46; i++) {
+    const x = seededRand(i * 3.1 + 1.3) * size;
+    const y = seededRand(i * 3.7 + 7.9) * size;
+    const r = 46 + seededRand(i * 5.3 + 2.1) * 76;
+    const tone = i % 3 === 0 ? deepShadow : i % 3 === 1 ? base : dark;
+    const alpha = i % 3 === 0 ? 0.44 : 0.28;
+    drawWrapped(ctx, size, x, y, r, () => {
+      const grad = ctx.createRadialGradient(0, 0, r * 0.08, 0, 0, r);
+      grad.addColorStop(0, rgbStr(tone, alpha));
+      grad.addColorStop(1, rgbStr(tone, 0));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
+
+  const drawLeafBlade = (len: number, wid: number, veinColor: string | null) => {
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.45, 0);
+    ctx.quadraticCurveTo(-len * 0.05, -wid, len * 0.55, 0);
+    ctx.quadraticCurveTo(-len * 0.05, wid, -len * 0.45, 0);
+    ctx.closePath();
+    ctx.fill();
+    if (veinColor) {
+      ctx.strokeStyle = veinColor;
+      ctx.lineWidth = Math.max(0.7, wid * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.38, 0);
+      ctx.lineTo(len * 0.42, 0);
+      ctx.stroke();
+    }
+  };
+
+  const drawNeedleTuft = (len: number, count: number, width: number) => {
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < count; k++) {
+      const frac = count === 1 ? 0 : k / (count - 1) - 0.5;
+      const a = frac * 1.15;
+      const l = len * (0.76 + Math.cos(frac * 2.2) * 0.24);
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.18, 0);
+      ctx.lineTo(Math.cos(a) * l, Math.sin(a) * l);
+      ctx.stroke();
+    }
+  };
+
+  const drawPetalCluster = (rad: number, count: number) => {
+    for (let k = 0; k < count; k++) {
+      const a = (k / count) * Math.PI * 2;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.translate(rad * 0.46, 0);
+      ctx.beginPath();
+      ctx.moveTo(-rad * 0.42, 0);
+      ctx.bezierCurveTo(-rad * 0.12, -rad * 0.44, rad * 0.52, -rad * 0.36, rad * 0.52, 0);
+      ctx.bezierCurveTo(rad * 0.52, rad * 0.36, -rad * 0.12, rad * 0.44, -rad * 0.42, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+  };
+
+  // Helper to paint a layered cluster pass with organic tonal jitter & soft alpha
+  const paintLayer = (
+    layerSeed: number,
+    clusters: number,
+    leavesPerCluster: number,
+    minLen: number,
+    maxLen: number,
+    paletteA: [number, number, number],
+    paletteB: [number, number, number],
+    alphaMin: number,
+    alphaMax: number,
+    sunPocketOnly: boolean,
+    withVein: boolean
+  ) => {
+    for (let i = 0; i < clusters; i++) {
+      const cx = seededRand(layerSeed + i * 11.3) * size;
+      const cy = seededRand(layerSeed + i * 17.9 + 4.1) * size;
+
+      // Natural dappled sunlit pocket mask so highlights pool organically across sub-crowns
+      if (sunPocketOnly) {
+        const u = (cx / size) * Math.PI * 2;
+        const v = (cy / size) * Math.PI * 2;
+        const pocket =
+          Math.sin(u * 2.0 + 0.6) * Math.cos(v * 2.0 - 0.4) +
+          Math.sin(u * 3.0 - v * 2.0 + 1.2) * 0.5;
+        if (pocket < 0.08) continue;
+      }
+
+      const spread = style === 'needle' ? 18 : 22;
+      const baseAng = seededRand(layerSeed + i * 23.7 + 9.2) * Math.PI * 2;
+      const clusterMix = seededRand(layerSeed + i * 31.1);
+
+      for (let j = 0; j < leavesPerCluster; j++) {
+        const s = layerSeed + i * 97.3 + j * 13.7;
+        const rOff = seededRand(s + 1.1) * spread;
+        const aOff = baseAng + (seededRand(s + 2.3) - 0.5) * 2.4;
+        const lx = ((cx + Math.cos(aOff) * rOff) % size + size) % size;
+        const ly = ((cy + Math.sin(aOff) * rOff) % size + size) % size;
+        const rot = aOff + (seededRand(s + 3.7) - 0.5) * 0.9;
+        const len = minLen + seededRand(s + 4.9) * (maxLen - minLen);
+        const wid = len * (0.34 + seededRand(s + 5.7) * 0.14);
+
+        const col = mixRgb(paletteA, paletteB, Math.min(1, Math.max(0, clusterMix * 0.65 + seededRand(s + 6.3) * 0.35)));
+        const alpha = alphaMin + seededRand(s + 7.1) * (alphaMax - alphaMin);
+        const margin = maxLen + 4;
+
+        drawWrapped(ctx, size, lx, ly, margin, () => {
+          ctx.rotate(rot);
+          if (style === 'needle') {
+            ctx.strokeStyle = rgbStr(col, alpha);
+            drawNeedleTuft(len * 0.9, 5 + (j % 3), 1.5 + seededRand(s + 8.3) * 1.1);
+          } else if (style === 'petal') {
+            ctx.fillStyle = rgbStr(col, alpha);
+            drawPetalCluster(len * 0.42, 5);
+          } else {
+            ctx.fillStyle = rgbStr(col, alpha);
+            const vein = withVein && j % 2 === 0 ? rgbStr(mixRgb(col, warmTip, 0.35), alpha * 0.45) : null;
+            drawLeafBlade(len, wid, vein);
+          }
+        });
+      }
+    }
+  };
+
+  // Pass 2: Deep inner moss / pine / rose shadow sprigs
+  paintLayer(101, 88, 5, 16, 26, deepShadow, dark, 0.55, 0.82, false, false);
+  // Pass 3: Lower shadowed undergrowth foliage
+  paintLayer(207, 108, 5, 14, 24, dark, midLow, 0.62, 0.88, false, false);
+  // Pass 4: Muted natural midtone botanical layer
+  paintLayer(319, 118, 5, 12, 22, midLow, base, 0.65, 0.90, false, style === 'leaf');
+  // Pass 5: Upper olive-sage secondary layer
+  paintLayer(431, 84, 4, 11, 20, base, midHigh, 0.56, 0.84, false, style === 'leaf');
+  // Pass 6: Subtle warm sunlit leaf tips pooled in organic canopy pockets
+  paintLayer(547, 72, 4, 10, 18, midHigh, warmTip, 0.42, 0.72, true, false);
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(2, 2);
+  tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
 }
@@ -405,8 +607,7 @@ export class VegetationRegistry {
       geo: THREE.BufferGeometry,
       mat: THREE.Material,
       items: InstanceTransform[],
-      castShadow: boolean,
-      withOutline = false
+      castShadow: boolean
     ) => {
       if (items.length === 0) {
         geo.dispose();
@@ -427,23 +628,6 @@ export class VegetationRegistry {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
       group.add(mesh);
-
-      if (withOutline) {
-        const outMesh = new THREE.InstancedMesh(geo, mats.outlineMaterial, items.length);
-        outMesh.castShadow = false;
-        outMesh.receiveShadow = false;
-        for (let i = 0; i < items.length; i++) {
-          const it = items[i];
-          dummy.position.set(it.x, it.y, it.z);
-          dummy.rotation.set(0, it.ry, 0);
-          dummy.scale.set(it.sx * 1.04, it.sy * 1.04, it.sz * 1.04);
-          dummy.updateMatrix();
-          outMesh.setMatrixAt(i, dummy.matrix);
-        }
-        outMesh.instanceMatrix.needsUpdate = true;
-        outMesh.computeBoundingSphere();
-        group.add(outMesh);
-      }
     };
 
     const trunkGeo = createBranchedTrunkGeometry();
@@ -455,32 +639,42 @@ export class VegetationRegistry {
     const trunkMat = new THREE.MeshStandardMaterial({
       color: '#7a593e',
       map: barkTex ?? undefined,
+      bumpMap: barkTex ?? undefined,
+      bumpScale: 0.045,
       roughness: 0.94,
       metalness: 0.0,
+      envMapIntensity: 0.18,
     });
-    const foliageATex = createDappledFoliageTexture(PALETTE.treeGreenA, '#2e5d2a', '#6eb14e');
-    const foliageBTex = createDappledFoliageTexture(PALETTE.treeGreenB, '#3a6e32', '#82c258');
-    const pineTex = createDappledFoliageTexture(PALETTE.treeGreenDeep, '#1f4526', '#3d743f');
-    const cherryTex = createDappledFoliageTexture(PALETTE.cherryPink, '#d97fa0', '#ffdbe8');
-    const bushTex = createDappledFoliageTexture('#549946', '#31652d', '#7dc05c');
+    const foliageA = { base: '#3d593a', dark: '#223422', light: '#6b7b4b' };
+    const foliageB = { base: '#4d6641', dark: '#2b3e27', light: '#808e59' };
+    const pineCol = { base: '#2c4532', dark: '#17271c', light: '#4d6346' };
+    const cherryCol = { base: '#ddb3bf', dark: '#9f6f7e', light: '#f3dfe4' };
+    const bushCol = { base: '#3b5635', dark: '#203320', light: '#687a49' };
+
+    const foliageATex = createDappledFoliageTexture(foliageA.base, foliageA.dark, foliageA.light, 'leaf');
+    const foliageBTex = createDappledFoliageTexture(foliageB.base, foliageB.dark, foliageB.light, 'leaf');
+    const pineTex = createDappledFoliageTexture(pineCol.base, pineCol.dark, pineCol.light, 'needle');
+    const cherryTex = createDappledFoliageTexture(cherryCol.base, cherryCol.dark, cherryCol.light, 'petal');
+    const bushTex = createDappledFoliageTexture(bushCol.base, bushCol.dark, bushCol.light, 'leaf');
 
     const makeLeafMat = (tex: THREE.CanvasTexture | null, fallbackHex: string) =>
       new THREE.MeshStandardMaterial({
         color: tex ? '#ffffff' : fallbackHex,
         map: tex ?? undefined,
-        roughness: 0.92,
+        roughness: 0.94,
         metalness: 0.0,
+        envMapIntensity: 0.18,
       });
 
-    emitInstanced(trunkGeo, trunkMat, this.trunks, true, false);
-    emitInstanced(canopyGeo, makeLeafMat(foliageATex, PALETTE.treeGreenA), this.roundA, true, true);
-    emitInstanced(canopyGeo.clone(), makeLeafMat(foliageBTex, PALETTE.treeGreenB), this.roundB, true, true);
-    emitInstanced(pineGeo, makeLeafMat(pineTex, PALETTE.treeGreenDeep), this.pineCones, true, true);
-    emitInstanced(canopyGeo.clone(), makeLeafMat(cherryTex, PALETTE.cherryPink), this.cherryBlossoms, true, true);
-    emitInstanced(canopyGeo.clone(), makeLeafMat(bushTex, '#549946'), this.bushes, true, true);
-    emitInstanced(flowerGeo, mats.toon('#f285a8', 'flowerPink'), this.flowersPink, false, false);
-    emitInstanced(flowerGeo.clone(), mats.toon('#f5d04c', 'flowerYellow'), this.flowersYellow, false, false);
-    emitInstanced(flowerGeo.clone(), mats.toon('#e45555', 'flowerRed'), this.flowersRed, false, false);
+    emitInstanced(trunkGeo, trunkMat, this.trunks, true);
+    emitInstanced(canopyGeo, makeLeafMat(foliageATex, foliageA.base), this.roundA, true);
+    emitInstanced(canopyGeo.clone(), makeLeafMat(foliageBTex, foliageB.base), this.roundB, true);
+    emitInstanced(pineGeo, makeLeafMat(pineTex, pineCol.base), this.pineCones, true);
+    emitInstanced(canopyGeo.clone(), makeLeafMat(cherryTex, cherryCol.base), this.cherryBlossoms, true);
+    emitInstanced(canopyGeo.clone(), makeLeafMat(bushTex, bushCol.base), this.bushes, true);
+    emitInstanced(flowerGeo, mats.toon('#f285a8', 'flowerPink'), this.flowersPink, false);
+    emitInstanced(flowerGeo.clone(), mats.toon('#f5d04c', 'flowerYellow'), this.flowersYellow, false);
+    emitInstanced(flowerGeo.clone(), mats.toon('#e45555', 'flowerRed'), this.flowersRed, false);
 
     return group;
   }

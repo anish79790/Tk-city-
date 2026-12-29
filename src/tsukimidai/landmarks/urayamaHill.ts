@@ -838,8 +838,8 @@ function createUrayamaMeadowTextures(): { map: THREE.CanvasTexture; bump: THREE.
   b.height = size;
   const bctx = b.getContext('2d')!;
 
-  // Rich matte natural soil-and-turf base (vertex colors tint into sunlit meadow / shaded forest / dirt trail seamlessly)
-  ctx.fillStyle = '#c5d7a3';
+  // Rich matte natural soil-and-turf base (vertex colors tint into muted cedar/olive hillside / dirt trail seamlessly)
+  ctx.fillStyle = '#c4cab8';
   ctx.fillRect(0, 0, size, size);
   bctx.fillStyle = '#606060';
   bctx.fillRect(0, 0, size, size);
@@ -865,7 +865,7 @@ function createUrayamaMeadowTextures(): { map: THREE.CanvasTexture; bump: THREE.
     }
   };
 
-  // Seamless organic forest-floor moss, rich earth humus & sunlit clover patches
+  // Seamless organic forest-floor moss, rich earth humus & muted olive patches
   for (let i = 0; i < 240; i++) {
     const x = rng() * size;
     const y = rng() * size;
@@ -875,16 +875,16 @@ function createUrayamaMeadowTextures(): { map: THREE.CanvasTexture; bump: THREE.
     const pick = i % 5;
     ctx.fillStyle =
       pick === 0
-        ? 'rgba(126, 108, 78, 0.17)'
+        ? 'rgba(122, 108, 86, 0.14)'
         : pick === 1
-          ? 'rgba(98, 144, 74, 0.20)'
+          ? 'rgba(84, 102, 74, 0.15)'
           : pick === 2
-            ? 'rgba(194, 222, 142, 0.19)'
+            ? 'rgba(148, 158, 128, 0.13)'
             : pick === 3
-              ? 'rgba(78, 114, 62, 0.18)'
-              : 'rgba(156, 142, 98, 0.14)';
+              ? 'rgba(68, 84, 62, 0.14)'
+              : 'rgba(142, 134, 108, 0.12)';
     drawSeamlessArc(ctx, x, y, rx, ry, rot);
-    bctx.fillStyle = pick === 0 ? 'rgba(90,90,90,0.16)' : 'rgba(148,148,148,0.12)';
+    bctx.fillStyle = pick === 0 ? 'rgba(90,90,90,0.14)' : 'rgba(148,148,148,0.10)';
     drawSeamlessArc(bctx, x, y, rx * 0.7, ry * 0.7, rot);
   }
 
@@ -899,18 +899,18 @@ function createUrayamaMeadowTextures(): { map: THREE.CanvasTexture; bump: THREE.
     const pick = i % 7;
     ctx.strokeStyle =
       pick === 0
-        ? 'rgba(66, 102, 48, 0.48)'
+        ? 'rgba(56, 74, 52, 0.40)'
         : pick === 1
-          ? 'rgba(104, 152, 72, 0.44)'
+          ? 'rgba(82, 100, 72, 0.36)'
           : pick === 2
-            ? 'rgba(158, 194, 100, 0.42)'
+            ? 'rgba(118, 130, 96, 0.34)'
             : pick === 3
-              ? 'rgba(214, 228, 152, 0.36)'
+              ? 'rgba(154, 160, 128, 0.28)'
               : pick === 4
-                ? 'rgba(158, 136, 92, 0.34)'
+                ? 'rgba(138, 124, 94, 0.30)'
                 : pick === 5
-                  ? 'rgba(84, 126, 62, 0.42)'
-                  : 'rgba(112, 96, 68, 0.28)';
+                  ? 'rgba(68, 86, 62, 0.36)'
+                  : 'rgba(104, 94, 74, 0.26)';
     ctx.lineWidth = i % 5 === 0 ? 1.6 : 1.1;
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -969,18 +969,18 @@ function createCliffSlopeTexture(): THREE.CanvasTexture | null {
   c.height = size;
   const ctx = c.getContext('2d')!;
 
-  // Neutral weathered granite-slate rock base (authentic natural mountain stone, zero greenish tint)
-  ctx.fillStyle = '#c8c4bc';
+  // Weathered matte Japanese granite / mossy tuff base (light neutral for clean vertex-color tinting)
+  ctx.fillStyle = '#d2cec4';
   ctx.fillRect(0, 0, size, size);
 
   const rng = createRng(51923);
-  // Organic wavy sedimentary & fractured granite strata bands (tile-seamless)
+  // Subtle wavy sedimentary & weathered granite strata bands (soft low contrast, zero harsh fissures)
   for (let band = 0; band < 44; band++) {
     const y = (band / 44) * size;
     const h = 14 + rng() * 34;
-    const shade = Math.round(146 + (rng() - 0.5) * 64);
-    const warm = Math.round((rng() - 0.5) * 14);
-    ctx.fillStyle = `rgba(${shade + warm}, ${shade}, ${shade - 4 - warm * 0.3}, 0.50)`;
+    const shade = Math.round(182 + (rng() - 0.5) * 34);
+    const warm = Math.round((rng() - 0.5) * 10);
+    ctx.fillStyle = `rgba(${shade + warm}, ${shade}, ${shade - 6 - warm * 0.25}, 0.34)`;
     ctx.beginPath();
     ctx.moveTo(0, y);
     for (let x = 0; x <= size; x += 32) {
@@ -994,9 +994,9 @@ function createCliffSlopeTexture(): THREE.CanvasTexture | null {
     ctx.closePath();
     ctx.fill();
 
-    // Deep dark geological bedding fissure + crisp sunlit mineral ledge rim
-    ctx.strokeStyle = `rgba(42, 40, 38, ${0.30 + rng() * 0.26})`;
-    ctx.lineWidth = 1.8 + rng() * 3.2;
+    // Soft weathered bedding seam (no thick dark cartoon crack lines)
+    ctx.strokeStyle = `rgba(92, 88, 80, ${0.14 + rng() * 0.12})`;
+    ctx.lineWidth = 1.2 + rng() * 1.4;
     ctx.beginPath();
     for (let x = 0; x <= size; x += 24) {
       const wave =
@@ -1008,8 +1008,8 @@ function createCliffSlopeTexture(): THREE.CanvasTexture | null {
     ctx.stroke();
 
     if (band % 3 === 0) {
-      ctx.strokeStyle = 'rgba(222, 218, 210, 0.26)';
-      ctx.lineWidth = 2.4 + rng() * 2.5;
+      ctx.strokeStyle = 'rgba(222, 218, 208, 0.18)';
+      ctx.lineWidth = 1.8 + rng() * 1.6;
       ctx.beginPath();
       for (let x = 0; x <= size; x += 32) {
         const wave = Math.sin((x / size) * Math.PI * 2 * (1 + (band % 3)) + band * 1.9) * 11;
@@ -1020,7 +1020,7 @@ function createCliffSlopeTexture(): THREE.CanvasTexture | null {
     }
   }
 
-  // Angular fractured granite cleavage facets, dark crevices & pale quartz pockets (ZERO green!)
+  // Soft weathered granite mottling, gentle tuff pores & subtle mossy lichen patches
   for (let i = 0; i < 920; i++) {
     const x = rng() * size;
     const y = rng() * size;
@@ -1029,13 +1029,13 @@ function createCliffSlopeTexture(): THREE.CanvasTexture | null {
     const rot = (rng() - 0.5) * 0.6;
     const pick = rng();
     ctx.fillStyle =
-      pick < 0.36
-        ? 'rgba(62, 60, 58, 0.28)'
-        : pick < 0.72
-          ? 'rgba(228, 224, 216, 0.26)'
-          : pick < 0.88
-            ? 'rgba(126, 122, 118, 0.24)'
-            : 'rgba(154, 134, 114, 0.20)';
+      pick < 0.32
+        ? 'rgba(116, 112, 104, 0.15)'
+        : pick < 0.64
+          ? 'rgba(220, 216, 206, 0.15)'
+          : pick < 0.82
+            ? 'rgba(148, 144, 134, 0.14)'
+            : 'rgba(118, 128, 102, 0.14)';
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
@@ -1050,12 +1050,12 @@ function createCliffSlopeTexture(): THREE.CanvasTexture | null {
     ctx.restore();
   }
 
-  // Diagonal vertical rock stress fractures
-  ctx.strokeStyle = 'rgba(46, 42, 36, 0.26)';
+  // Subtle vertical weathering streaks
+  ctx.strokeStyle = 'rgba(84, 80, 72, 0.13)';
   for (let f = 0; f < 64; f++) {
     let fx = rng() * size;
     let fy = rng() * size;
-    ctx.lineWidth = 1.2 + rng() * 1.8;
+    ctx.lineWidth = 1.0 + rng() * 1.4;
     ctx.beginPath();
     ctx.moveTo(fx, fy);
     for (let s = 0; s < 6; s++) {
@@ -1066,12 +1066,12 @@ function createCliffSlopeTexture(): THREE.CanvasTexture | null {
     ctx.stroke();
   }
 
-  // Fine matte mineral grain speckles (quartz, feldspar, dark mica)
+  // Fine matte mineral grain speckles (quartz, feldspar, soft mica)
   for (let i = 0; i < 9500; i++) {
     const x = rng() * size;
     const y = rng() * size;
     const r = 1 + rng() * 2.6;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(54, 48, 42, 0.18)' : 'rgba(242, 238, 228, 0.16)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(92, 88, 80, 0.11)' : 'rgba(238, 234, 224, 0.11)';
     ctx.fillRect(x, y, r, r);
   }
 
@@ -1084,14 +1084,14 @@ function createCliffSlopeTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-/** Procedural 256x256 matte weathered granite rock texture (neutral light tone for per-instance tinting). */
+/** Procedural 256x256 matte weathered Japanese granite/mossy tuff texture (bright neutral for #5e5b52 tinting). */
 function createMatteRockTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#dddad4';
+  ctx.fillStyle = '#e6e3dc';
   ctx.fillRect(0, 0, 256, 256);
 
   const rng = createRng(73419);
@@ -1101,18 +1101,20 @@ function createMatteRockTexture(): THREE.CanvasTexture | null {
     const rx = 6 + rng() * 24;
     const ry = 4 + rng() * 14;
     ctx.fillStyle =
-      i % 3 === 0
-        ? 'rgba(78, 75, 72, 0.22)'
-        : i % 3 === 1
-          ? 'rgba(248, 246, 240, 0.22)'
-          : 'rgba(148, 138, 126, 0.18)';
+      i % 4 === 0
+        ? 'rgba(132, 128, 118, 0.14)'
+        : i % 4 === 1
+          ? 'rgba(244, 241, 234, 0.14)'
+          : i % 4 === 2
+            ? 'rgba(154, 148, 136, 0.12)'
+            : 'rgba(130, 140, 112, 0.13)';
     ctx.beginPath();
     ctx.ellipse(x, y, rx, ry, rng() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Crisp natural mineral fracture cracks & slate bedding seams
-  ctx.strokeStyle = 'rgba(48, 45, 42, 0.30)';
-  ctx.lineWidth = 1.4;
+  // Soft weathered mineral seams (no harsh dark facet cracks)
+  ctx.strokeStyle = 'rgba(104, 100, 92, 0.15)';
+  ctx.lineWidth = 1.1;
   for (let i = 0; i < 36; i++) {
     let x = rng() * 256;
     let y = rng() * 256;
@@ -1126,7 +1128,7 @@ function createMatteRockTexture(): THREE.CanvasTexture | null {
     ctx.stroke();
   }
   for (let i = 0; i < 2100; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(52, 50, 48, 0.18)' : 'rgba(255, 253, 248, 0.16)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(98, 94, 86, 0.11)' : 'rgba(250, 248, 242, 0.10)';
     ctx.fillRect(rng() * 256, rng() * 256, 2, 2);
   }
 
@@ -1139,7 +1141,7 @@ function createMatteRockTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-/** Sculpted irregular craggy rock / cliff outcrop geometry with faceted cleavage planes (zero sphere/plastic look). */
+/** Sculpted irregular weathered rock / cliff outcrop geometry with smooth averaged normals (no crisp flat-shading). */
 function createSculptedRockGeo(
   radius: number,
   detail: number,
@@ -1170,10 +1172,32 @@ function createSculptedRockGeo(
     }
     pos.setXYZ(i, nx, ny, nz);
   }
-  const faceted = base.index ? base.toNonIndexed() : base;
-  if (faceted !== base) base.dispose();
-  faceted.computeVertexNormals();
-  return faceted;
+  base.computeVertexNormals();
+  // Average normals across coincident vertices so weathered boulders & outcrops shade smoothly without crisp flat facets
+  const norm = base.getAttribute('normal');
+  const accum = new Map<string, THREE.Vector3>();
+  const keyFor = (i: number) =>
+    `${Math.round(pos.getX(i) * 1000)},${Math.round(pos.getY(i) * 1000)},${Math.round(pos.getZ(i) * 1000)}`;
+  for (let i = 0; i < pos.count; i++) {
+    const key = keyFor(i);
+    let acc = accum.get(key);
+    if (!acc) {
+      acc = new THREE.Vector3();
+      accum.set(key, acc);
+    }
+    acc.x += norm.getX(i);
+    acc.y += norm.getY(i);
+    acc.z += norm.getZ(i);
+  }
+  for (const acc of accum.values()) {
+    acc.normalize();
+  }
+  for (let i = 0; i < pos.count; i++) {
+    const acc = accum.get(keyFor(i))!;
+    norm.setXYZ(i, acc.x, acc.y, acc.z);
+  }
+  norm.needsUpdate = true;
+  return base;
 }
 
 /** Irregular cluster of 3 nestled uneven mountain stones/patthar of mixed sizes. */
@@ -1305,9 +1329,9 @@ function makeHeadlessFallbackTexture(r: number, g: number, b: number, a = 255): 
   return tex as unknown as THREE.CanvasTexture;
 }
 
-/** Crisp 256x256 hand-painted anime broadleaf foliage-cluster card (pointed leaves, sunlit olive tips, shaded core). */
+/** Crisp 256x256 hand-painted muted broadleaf foliage-cluster card (natural Japanese cedar/olive hillside palette). */
 function createAnimeBroadleafClusterTexture(): THREE.CanvasTexture {
-  if (typeof document === 'undefined') return makeHeadlessFallbackTexture(118, 174, 78);
+  if (typeof document === 'undefined') return makeHeadlessFallbackTexture(50, 73, 48);
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
@@ -1328,14 +1352,14 @@ function createAnimeBroadleafClusterTexture(): THREE.CanvasTexture {
     ctx.fill();
     if (stroke) {
       ctx.strokeStyle = stroke;
-      ctx.lineWidth = 2.0;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     }
     ctx.restore();
   };
 
   // Subtle dark woody twigs inside the cluster
-  ctx.strokeStyle = '#3b291a';
+  ctx.strokeStyle = '#3b2e22';
   ctx.lineWidth = 4.5;
   ctx.lineCap = 'round';
   for (let b = 0; b < 5; b++) {
@@ -1346,32 +1370,32 @@ function createAnimeBroadleafClusterTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // Layer 1: Deep forest-shade underside leaves with crisp anime ink contours
-  const deepCols = ['#336337', '#3a6e3c', '#2d5932'];
+  // Layer 1: Deep cedar-shade underside leaves
+  const deepCols = ['#203020', '#253725', '#283b28'];
   for (let i = 0; i < 88; i++) {
     const ang = rng() * Math.PI * 2;
     const rad = Math.pow(rng(), 0.65) * 90;
     const x = 128 + Math.cos(ang) * rad * 1.04;
     const y = 136 + Math.sin(ang) * rad * 0.86;
-    drawLeaf(x, y, 22 + rng() * 16, 10 + rng() * 7, ang + (rng() - 0.5) * 0.9, deepCols[i % deepCols.length], '#142416');
+    drawLeaf(x, y, 22 + rng() * 16, 10 + rng() * 7, ang + (rng() - 0.5) * 0.9, deepCols[i % deepCols.length], 'rgba(24, 34, 24, 0.30)');
   }
-  // Layer 2: Rich emerald mid-canopy foliage clusters with bold anime outlines
-  const midCols = ['#559444', '#65a649', '#4d8a41', '#75b54e'];
+  // Layer 2: Muted mid-canopy cedar/olive foliage clusters
+  const midCols = ['#283b28', '#324930', '#385033', '#3f5939'];
   for (let i = 0; i < 96; i++) {
     const ang = rng() * Math.PI * 2;
     const rad = Math.pow(rng(), 0.62) * 84;
     const x = 128 + Math.cos(ang) * rad * 1.02;
     const y = 122 + Math.sin(ang) * rad * 0.82;
-    drawLeaf(x, y, 20 + rng() * 14, 9 + rng() * 6, ang + (rng() - 0.5) * 1.1, midCols[i % midCols.length], '#182b18');
+    drawLeaf(x, y, 20 + rng() * 14, 9 + rng() * 6, ang + (rng() - 0.5) * 1.1, midCols[i % midCols.length], 'rgba(26, 38, 25, 0.28)');
   }
-  // Layer 3: Sunlit Doraemon olive-chartreuse upper leaves catching mountain daylight
-  const sunCols = ['#a8ce54', '#bddc60', '#92bd4c', '#cde572'];
+  // Layer 3: Softly sunlit muted olive upper leaves (no bright lime)
+  const sunCols = ['#3f5939', '#4a6442', '#374f34', '#526b48'];
   for (let i = 0; i < 66; i++) {
     const ang = -Math.PI * 0.92 + rng() * Math.PI * 0.84;
     const rad = 12 + Math.pow(rng(), 0.72) * 74;
     const x = 128 + Math.cos(ang) * rad * 0.96;
     const y = 104 + Math.sin(ang) * rad * 0.72;
-    drawLeaf(x, y, 17 + rng() * 12, 8 + rng() * 5, ang + (rng() - 0.5) * 0.8, sunCols[i % sunCols.length], '#233b1c');
+    drawLeaf(x, y, 17 + rng() * 12, 8 + rng() * 5, ang + (rng() - 0.5) * 0.8, sunCols[i % sunCols.length], 'rgba(32, 46, 30, 0.26)');
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -1382,7 +1406,7 @@ function createAnimeBroadleafClusterTexture(): THREE.CanvasTexture {
 
 /** Crisp 256x256 hand-painted Japanese Sugi Cedar / Akamatsu Pine needle-bough spray card. */
 function createAnimeCedarFrondTexture(): THREE.CanvasTexture {
-  if (typeof document === 'undefined') return makeHeadlessFallbackTexture(78, 134, 68);
+  if (typeof document === 'undefined') return makeHeadlessFallbackTexture(40, 59, 40);
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
@@ -1405,21 +1429,21 @@ function createAnimeCedarFrondTexture(): THREE.CanvasTexture {
   };
 
   // Central tapered woody stem
-  ctx.strokeStyle = '#5b422d';
+  ctx.strokeStyle = '#533f2e';
   ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.moveTo(128, 242);
   ctx.lineTo(128, 42);
   ctx.stroke();
 
-  // Tiered outward-cascading conifer needle boughs (wider at base, pointed anime spire top)
+  // Tiered outward-cascading conifer needle boughs (deep natural Japanese sugi cedar palette)
   const tiers = [
-    { y: 204, span: 94, col: '#2c5832' },
-    { y: 170, span: 86, col: '#356939' },
-    { y: 136, span: 74, col: '#488242' },
-    { y: 102, span: 58, col: '#5f9c4b' },
-    { y: 70, span: 42, col: '#7db755' },
-    { y: 42, span: 24, col: '#a0ce5e' },
+    { y: 204, span: 94, col: '#223222' },
+    { y: 170, span: 86, col: '#283b28' },
+    { y: 136, span: 74, col: '#2e432c' },
+    { y: 102, span: 58, col: '#324930' },
+    { y: 70, span: 42, col: '#3b5336' },
+    { y: 42, span: 24, col: '#3f5939' },
   ];
   for (const t of tiers) {
     for (let s = -4; s <= 4; s++) {
@@ -1429,12 +1453,12 @@ function createAnimeCedarFrondTexture(): THREE.CanvasTexture {
       drawSpray(fx, fy, 26 + rng() * 14, 0.58, dir, t.col);
     }
   }
-  // Extra sunlit top highlights on needles
+  // Subtle sunlit top highlights on needles
   for (let i = 0; i < 42; i++) {
     const ty = 34 + rng() * 150;
     const maxW = ((ty - 20) / 185) * 84;
     const fx = 128 + (rng() - 0.5) * 2 * maxW;
-    drawSpray(fx, ty, 14 + rng() * 10, 0.5, -Math.PI * 0.5 + (rng() - 0.5) * 1.4, i % 2 === 0 ? '#97c758' : '#b7da64');
+    drawSpray(fx, ty, 14 + rng() * 10, 0.5, -Math.PI * 0.5 + (rng() - 0.5) * 1.4, i % 2 === 0 ? '#455f3e' : '#4d6745');
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -1445,7 +1469,7 @@ function createAnimeCedarFrondTexture(): THREE.CanvasTexture {
 
 /** Crisp 256x256 feathery Japanese bamboo leaf-spray card. */
 function createAnimeBambooLeafTexture(): THREE.CanvasTexture {
-  if (typeof document === 'undefined') return makeHeadlessFallbackTexture(124, 194, 92);
+  if (typeof document === 'undefined') return makeHeadlessFallbackTexture(50, 73, 48);
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
@@ -1453,7 +1477,7 @@ function createAnimeBambooLeafTexture(): THREE.CanvasTexture {
   ctx.clearRect(0, 0, 256, 256);
 
   const rng = createRng(55819);
-  const cols = ['#49863f', '#64a74b', '#86c456', '#aad865'];
+  const cols = ['#283b28', '#324930', '#3f5939', '#4d6644'];
   for (let cl = 0; cl < 9; cl++) {
     const cx = 54 + rng() * 148;
     const cy = 54 + rng() * 148;
@@ -1531,7 +1555,7 @@ function createTrailRibbonTexture(): THREE.CanvasTexture {
 }
 
 function createTreeBillboardTexture(): THREE.CanvasTexture {
-  if (typeof document === 'undefined') return makeHeadlessFallbackTexture(88, 152, 78);
+  if (typeof document === 'undefined') return makeHeadlessFallbackTexture(50, 73, 48);
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 256;
@@ -1553,13 +1577,13 @@ function createTreeBillboardTexture(): THREE.CanvasTexture {
   ctx.lineTo(90, 124);
   ctx.stroke();
 
-  // Natural jagged anime foliage-leaf silhouette (NO smooth cotton-candy circles!)
+  // Natural jagged cedar/olive foliage-leaf silhouette
   const rng = createRng(91823);
   const layers: Array<{ cy: number; rx: number; ry: number; count: number; col: string }> = [
-    { cy: 152, rx: 42, ry: 34, count: 44, col: '#3a703c' },
-    { cy: 118, rx: 46, ry: 38, count: 54, col: '#5b9b47' },
-    { cy: 80, rx: 38, ry: 34, count: 46, col: '#84be4f' },
-    { cy: 48, rx: 28, ry: 24, count: 32, col: '#b5d65c' },
+    { cy: 152, rx: 42, ry: 34, count: 44, col: '#283b28' },
+    { cy: 118, rx: 46, ry: 38, count: 54, col: '#324930' },
+    { cy: 80, rx: 38, ry: 34, count: 46, col: '#3f5939' },
+    { cy: 48, rx: 28, ry: 24, count: 32, col: '#4d6644' },
   ];
   for (const ly of layers) {
     ctx.fillStyle = ly.col;
@@ -1709,13 +1733,13 @@ export class UrayamaHillSystem {
     const pos = geo.getAttribute('position');
     const colors = new Float32Array(pos.count * 3);
 
-    // Sunlit Doraemon anime Urayama mountain palette harmonized with Tsukimidai city greens
-    const cSunlitOlive = new THREE.Color('#b6d668');
-    const cMidGreen = new THREE.Color('#74b558');
-    const cDeepForest = new THREE.Color('#538f4d');
-    const cRock = new THREE.Color('#9c9586');
-    const cDirt = new THREE.Color('#ebd2a0');
-    const cBankBed = new THREE.Color('#3a5c4a');
+    // Muted natural Japanese cedar/olive hillside & weathered granite/mossy tuff palette
+    const cSunlitOlive = new THREE.Color('#3f5939');
+    const cMidGreen = new THREE.Color('#324930');
+    const cDeepForest = new THREE.Color('#283b28');
+    const cRock = new THREE.Color('#726e64');
+    const cDirt = new THREE.Color('#c8b48c');
+    const cBankBed = new THREE.Color('#2b3c32');
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -1753,20 +1777,20 @@ export class UrayamaHillSystem {
       const alt01 = THREE.MathUtils.clamp(Math.max(0, wy) / f.hillH, 0, 1);
       const southSun = THREE.MathUtils.clamp((lz / f.hillR) * 0.5 + 0.5, 0, 1);
 
-      // Deep emerald wooded base -> rich mid-hill green -> warm sunlit olive-chartreuse upper shoulder
+      // Muted deep cedar base -> natural mid-hill forest -> softly sunlit olive upper shoulder
       cTmp.copy(cDeepForest).lerp(cMidGreen, smoothstep(0.05, 0.55, alt01));
       cTmp.lerp(cSunlitOlive, smoothstep(0.35, 0.92, alt01) * (0.45 + southSun * 0.45));
 
-      // Authentic weathered grey-tan granite rock on steep cliff faces (> 24 deg) — no green bleed!
-      const rockBlend = smoothstep(24, 42, slope);
-      cTmp.lerp(cRock, rockBlend * 0.96);
+      // Soft weathered matte Japanese granite/mossy tuff blend on steep cliff faces
+      const rockBlend = smoothstep(20, 44, slope);
+      cTmp.lerp(cRock, rockBlend * 0.92);
 
-      // Bright sunlit grassy meadow clearings on Summit, Mid-Mountain Hub & Lower Shrine plateaus
+      // Muted mossy grassy clearings on Summit, Mid-Mountain Hub & Lower Shrine plateaus
       const dSummit = Math.hypot(wx - f.cx, wz - f.cz);
       const dHub = Math.hypot(wx - LANDMARKS.urayama.shrinePos.x, wz - LANDMARKS.urayama.shrinePos.z);
       const dMidHub = Math.hypot(wx - GAME_CONFIG.hub.shrineCenter.x, wz - GAME_CONFIG.hub.shrineCenter.z);
       if (dSummit < 8.4) {
-        cTmp.lerp(cSunlitOlive, (1 - smoothstep(5.5, 8.4, dSummit)) * 0.85);
+        cTmp.lerp(cSunlitOlive, (1 - smoothstep(5.5, 8.4, dSummit)) * 0.72);
       }
       if (dHub < 7.5) {
         cTmp.lerp(cDirt, (1 - smoothstep(4.6, 7.5, dHub)) * 0.68);
@@ -1784,11 +1808,11 @@ export class UrayamaHillSystem {
         cTmp.lerp(cBankBed, smoothstep(f.hillR - 0.1, maxMeshR, r) * 0.85);
       }
 
-      // Organic sunlit foliage-dapple & natural hillside mineral variation
-      const dapple = (valueNoise2D(wx * 0.28, wz * 0.28) - 0.5) * 0.095 + (valueNoise2D(wx * 0.71, wz * 0.71) - 0.5) * 0.045;
+      // Subtle organic foliage-dapple & mineral variation (avoid high-contrast camo blobs)
+      const dapple = (valueNoise2D(wx * 0.28, wz * 0.28) - 0.5) * 0.04 + (valueNoise2D(wx * 0.71, wz * 0.71) - 0.5) * 0.02;
       colors[i * 3] = THREE.MathUtils.clamp(cTmp.r + dapple, 0, 1);
       colors[i * 3 + 1] = THREE.MathUtils.clamp(cTmp.g + dapple, 0, 1);
-      colors[i * 3 + 2] = THREE.MathUtils.clamp(cTmp.b + dapple * 0.7, 0, 1);
+      colors[i * 3 + 2] = THREE.MathUtils.clamp(cTmp.b + dapple * 0.75, 0, 1);
     }
 
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -1802,13 +1826,13 @@ export class UrayamaHillSystem {
       vertexColors: true,
       map: meadowTex ?? undefined,
       bumpMap: meadowBump ?? undefined,
-      bumpScale: 0.075,
-      roughness: 1.0,
+      bumpScale: 0.045,
+      roughness: 0.94,
       metalness: 0.0,
-      envMapIntensity: 0.0,
+      envMapIntensity: 0.16,
     });
     if (meadowTex && cliffTex) {
-      terrainMat.customProgramCacheKey = () => 'urayama_triplanar_anime_cel_v5';
+      terrainMat.customProgramCacheKey = () => 'urayama_triplanar_matte_pbr_v6';
       terrainMat.onBeforeCompile = (shader) => {
         shader.uniforms.uCliffMap = { value: cliffTex };
         shader.vertexShader =
@@ -1836,27 +1860,29 @@ export class UrayamaHillSystem {
               float _gMask = smoothstep(0.18, 0.82, 0.5 + 0.5 * sin(_wp.x * 0.16 + sin(_wp.y * 0.13)) * cos(_wp.y * 0.15 - cos(_wp.x * 0.11)));
               vec4 _topCol = mix(texture2D(map, _gUv1), texture2D(map, _gUv2), _gMask * 0.52);
 
-              // Multi-octave organic sunlit moss, leaf-litter & earthy micro-variation across the whole mountain
+              // Subtle organic moss, leaf-litter & earthy micro-variation across the whole mountain
               float _m1 = sin(_wp.x * 0.09 + sin(_wp.y * 0.075)) * cos(_wp.y * 0.085 - cos(_wp.x * 0.065));
               float _m2 = sin(_wp.x * 0.27 + _wp.y * 0.21) * cos(_wp.x * 0.18 - _wp.y * 0.25);
               float _m3 = sin(_wp.x * 0.64 - _wp.y * 0.52 + vTriWorldPos.y * 0.35);
               float _macro = _m1 * 0.54 + _m2 * 0.30 + _m3 * 0.16;
-              _topCol.rgb *= vec3(1.0 + _macro * 0.11 + _m2 * 0.03, 1.0 + _macro * 0.10, 1.0 + _macro * 0.07 - _m2 * 0.025);
+              _topCol.rgb *= vec3(1.0 + _macro * 0.05 + _m2 * 0.015, 1.0 + _macro * 0.045, 1.0 + _macro * 0.035 - _m2 * 0.01);
 
-              // Dual-scale anti-tiling triplanar stratified cliff rock on steep faces (ZERO stretching or repeats!)
+              // Dual-scale anti-tiling triplanar weathered granite / mossy tuff on steep faces
               vec2 _cx1 = vTriWorldPos.zy * vec2(0.14, 0.19);
               vec2 _cx2 = vTriWorldPos.zy * vec2(0.067, 0.095) + vec2(0.41, 0.23);
               vec2 _cz1 = vTriWorldPos.xy * vec2(0.14, 0.19);
               vec2 _cz2 = vTriWorldPos.xy * vec2(0.067, 0.095) + vec2(0.19, 0.53);
-              vec4 _sideX = mix(texture2D(uCliffMap, _cx1), texture2D(uCliffMap, _cx2), 0.38);
-              vec4 _sideZ = mix(texture2D(uCliffMap, _cz1), texture2D(uCliffMap, _cz2), 0.38);
+              vec4 _sideX = mix(texture2D(uCliffMap, _cx1), texture2D(uCliffMap, _cx2), 0.42);
+              vec4 _sideZ = mix(texture2D(uCliffMap, _cz1), texture2D(uCliffMap, _cz2), 0.42);
               float _sideSum = max(_absN.x + _absN.z, 0.0001);
               vec4 _sideCol = (_sideX * _absN.x + _sideZ * _absN.z) / _sideSum;
-              // Modulate cliff strata with natural dark crevices & mossy warmth
-              _sideCol.rgb *= (0.94 + _macro * 0.13);
+              // Soft weathered moss blend on upward-facing cliff ledges & subtle mineral variation
+              float _mossMask = smoothstep(0.56, 0.88, _absN.y + _m1 * 0.16 + _m2 * 0.07);
+              vec3 _mossTint = mix(vec3(0.96, 0.95, 0.92), vec3(0.70, 0.80, 0.62), _mossMask * 0.34);
+              _sideCol.rgb *= _mossTint * (0.97 + _macro * 0.06);
 
-              // Natural transition from grassy ridge -> earthy rocky slope -> sheer stratified cliff wall
-              float _steepW = smoothstep(0.91, 0.58, _absN.y + _m2 * 0.04);
+              // Smooth natural blend from mossy forest ridge to weathered granite/tuff cliff face
+              float _steepW = smoothstep(0.94, 0.52, _absN.y + _m2 * 0.03);
               vec4 sampledDiffuseColor = mix(_topCol, _sideCol, _steepW);
               diffuseColor *= sampledDiffuseColor;
             #endif`
@@ -1864,33 +1890,15 @@ export class UrayamaHillSystem {
             '#include <lights_fragment_end>',
             `#include <lights_fragment_end>
             {
-              // Crisp 3-band anime cel lighting on mountain grass & rock slopes matching our town & boulders
+              // Smooth matte daylight PBR shading (no harsh cel-stepping or dark facet contrast)
               float _tLum = dot(reflectedLight.directDiffuse, vec3(0.2126, 0.7152, 0.0722));
-              float _tBand = 0.16 + 0.34 * smoothstep(0.09, 0.115, _tLum) + 0.50 * smoothstep(0.32, 0.355, _tLum);
-              float _tShaped = mix(_tLum, _tBand * max(_tLum, 0.15) * 1.12, 0.90);
-              float _tScale = _tLum > 0.001 ? clamp(_tShaped / _tLum, 0.46, 1.28) : 1.0;
-              vec3 _tTint = mix(vec3(0.80, 0.84, 0.95), vec3(1.06, 1.03, 0.95), smoothstep(0.09, 0.34, _tLum));
-              reflectedLight.directDiffuse *= _tScale * _tTint;
-              reflectedLight.indirectDiffuse *= mix(vec3(0.82, 0.85, 0.94), vec3(1.0, 1.0, 1.0), smoothstep(0.05, 0.25, _tLum));
-              reflectedLight.directSpecular *= 0.0;
-              reflectedLight.indirectSpecular *= 0.0;
+              float _sunFactor = smoothstep(0.02, 0.45, _tLum);
+              vec3 _tTint = mix(vec3(0.91, 0.94, 1.03), vec3(1.04, 1.01, 0.96), _sunFactor);
+              reflectedLight.directDiffuse *= _tTint;
+              reflectedLight.indirectDiffuse *= mix(vec3(0.92, 0.95, 1.02), vec3(1.0, 1.0, 1.0), smoothstep(0.02, 0.36, _tLum));
+              reflectedLight.directSpecular *= 0.08;
+              reflectedLight.indirectSpecular *= 0.12;
             }`
-          ).replace(
-            '#include <dithering_fragment>',
-            `{
-              // Crisp anime ink silhouette outline on mountain ridges, steep rock ledges & contour creases
-              float _vDist = length(vViewPosition);
-              float _fadeDist = 1.0 - smoothstep(95.0, 165.0, _vDist);
-              float _ndv = abs(dot(normalize(normal), normalize(vViewPosition)));
-              float _silInk = (1.0 - smoothstep(0.11, 0.24, _ndv)) * _fadeDist;
-              float _slopeBreak = smoothstep(0.58, 0.66, abs(normalize(vTriWorldNormal).y)) *
-                                  (1.0 - smoothstep(0.66, 0.72, abs(normalize(vTriWorldNormal).y))) * 0.58 * _fadeDist;
-              float _rockStrataInk = (1.0 - smoothstep(0.0, 0.09, abs(fract(vTriWorldPos.y * 0.28 + sin(vTriWorldPos.x * 0.17) * 0.32) - 0.5))) *
-                                     smoothstep(0.76, 0.46, abs(normalize(vTriWorldNormal).y)) * 0.38 * _fadeDist;
-              float _ink = clamp(max(_silInk * 0.88, max(_slopeBreak, _rockStrataInk)), 0.0, 0.88);
-              gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.075, 0.058, 0.055), _ink);
-            }
-            #include <dithering_fragment>`
           );
       };
     }
@@ -3106,10 +3114,10 @@ export class UrayamaHillSystem {
     const barkMat = mats.treeBark('broadleaf');
     const ropeMat = mats.toon('#e4ca82', 'shimenawaRope');
     const paperMat = mats.toon('#fdfbf4', 'shidePaper');
-    // Vibrant sunlit Doraemon / Ghibli ancient camphor foliage palette
-    const leafDark = mats.toon('#478044', 'ancientLeafDark');
-    const leafMid = mats.toon('#62a850', 'ancientLeafMid');
-    const leafBright = mats.toon('#8ed164', 'ancientLeafBright');
+    // Muted natural cedar/olive ancient camphor foliage palette
+    const leafDark = mats.toon('#283b28', 'ancientLeafDark');
+    const leafMid = mats.toon('#324930', 'ancientLeafMid');
+    const leafBright = mats.toon('#3f5939', 'ancientLeafBright');
 
     // Sculpted flared ancient trunk via LatheGeometry (graceful organic taper + root flare)
     const trunkProfile = [
@@ -3172,24 +3180,24 @@ export class UrayamaHillSystem {
       batch.addBox(0.18, 0.28, 0.03, paperMat, px, sy + 1.38, pz, 0, yaw, 0.18, false);
     }
 
-    // 22 m Wide x 28 m Tall Natural Multi-Layered Anime Leafy Canopy (crossed alpha-tested foliage-cluster cards — ZERO cotton-candy spheres!)
+    // 22 m Wide x 28 m Tall Natural Multi-Layered Leafy Canopy (neutral-olive tint multipliers over muted cedar/olive texture)
     const summitClusterCenters: Array<[number, number, number, number, string]> = [
-      [0, 23.6, 0, 9.5, '#b6d85c'],
-      [0, 20.0, 0, 11.2, '#7db94e'],
-      [6.4, 17.8, 2.2, 8.6, '#75b24c'],
-      [-6.5, 18.0, 1.8, 8.5, '#5b9646'],
-      [2.6, 17.6, -6.3, 8.2, '#6ba849'],
-      [-3.0, 17.4, -6.0, 8.2, '#538e44'],
-      [5.4, 16.8, -4.6, 7.6, '#599446'],
-      [-5.5, 17.0, -4.2, 7.6, '#6ca94a'],
-      [4.5, 17.4, 5.7, 8.1, '#8ec754'],
-      [-4.4, 17.7, 5.5, 8.0, '#7eb94f'],
-      [0, 25.8, 0.5, 7.4, '#c7e268'],
-      [4.0, 22.4, -1.8, 7.2, '#a7cf58'],
-      [-4.0, 22.2, 1.8, 7.1, '#8ec654'],
-      [7.6, 19.6, -1.2, 6.4, '#92c955'],
-      [-7.4, 19.4, -0.8, 6.3, '#72af4c'],
-      [0.6, 19.0, 7.2, 7.0, '#a4cd58'],
+      [0, 23.6, 0, 9.5, '#cbd3bc'],
+      [0, 20.0, 0, 11.2, '#b8c2aa'],
+      [6.4, 17.8, 2.2, 8.6, '#b4bea6'],
+      [-6.5, 18.0, 1.8, 8.5, '#a4af98'],
+      [2.6, 17.6, -6.3, 8.2, '#aeb8a0'],
+      [-3.0, 17.4, -6.0, 8.2, '#9fa993'],
+      [5.4, 16.8, -4.6, 7.6, '#a2ad96'],
+      [-5.5, 17.0, -4.2, 7.6, '#aeb9a1'],
+      [4.5, 17.4, 5.7, 8.1, '#c0c9b2'],
+      [-4.4, 17.7, 5.5, 8.0, '#b8c2aa'],
+      [0, 25.8, 0.5, 7.4, '#d3dbc5'],
+      [4.0, 22.4, -1.8, 7.2, '#c5ceb7'],
+      [-4.0, 22.2, 1.8, 7.1, '#bfc8b0'],
+      [7.6, 19.6, -1.2, 6.4, '#c0c9b2'],
+      [-7.4, 19.4, -0.8, 6.3, '#b2bca5'],
+      [0.6, 19.0, 7.2, 7.0, '#c6cfb8'],
     ];
     const summitCards: THREE.BufferGeometry[] = [];
     const summitCardColors: number[] = [];
@@ -3212,7 +3220,7 @@ export class UrayamaHillSystem {
         const nonIdx = card.index ? card.toNonIndexed() : card;
         const vCount = nonIdx.getAttribute('position').count;
         for (let v = 0; v < vCount; v++) {
-          const shade = k === 3 ? 1.08 : 0.92 + (k % 2) * 0.1;
+          const shade = k === 3 ? 1.06 : 0.93 + (k % 2) * 0.08;
           summitCardColors.push(
             Math.min(1, tmpCol.r * shade),
             Math.min(1, tmpCol.g * shade),
@@ -3229,7 +3237,9 @@ export class UrayamaHillSystem {
       vertexColors: true,
       alphaTest: 0.40,
       side: THREE.DoubleSide,
-      roughness: 0.84,
+      roughness: 0.94,
+      metalness: 0.0,
+      envMapIntensity: 0.12,
     });
     this.applyWindSway(summitCanopyMat, 0.22);
     const summitCanopyMesh = new THREE.Mesh(summitCanopyGeo, summitCanopyMat);
@@ -3345,27 +3355,28 @@ export class UrayamaHillSystem {
     const spinQuat = new THREE.Quaternion();
     const yAxis = new THREE.Vector3(0, 1, 0);
 
-    // Ultra-matte natural hillside materials with authentic 3-band anime cel shading (zero plastic sheen!)
+    // Matte weathered hillside materials (no plastic sheen or harsh facet contrast)
     const rockTex = createMatteRockTexture();
     const cliffRockMat = enhanceMaterialToAnimePBRCel(new THREE.MeshStandardMaterial({
-      color: '#ffffff',
+      color: '#5e5b52',
       map: rockTex ?? undefined,
-      roughness: 0.99,
+      roughness: 0.94,
       metalness: 0.0,
-      envMapIntensity: 0.0,
+      envMapIntensity: 0.16,
     }));
+    cliffRockMat.envMapIntensity = 0.16;
     const fernMat = enhanceMaterialToAnimePBRCel(new THREE.MeshStandardMaterial({
       color: '#ffffff',
-      roughness: 0.97,
+      roughness: 0.94,
       metalness: 0.0,
-      envMapIntensity: 0.0,
+      envMapIntensity: 0.12,
       side: THREE.DoubleSide,
     }));
     const grassMat = enhanceMaterialToAnimePBRCel(new THREE.MeshStandardMaterial({
       color: '#ffffff',
-      roughness: 0.97,
+      roughness: 0.94,
       metalness: 0.0,
-      envMapIntensity: 0.0,
+      envMapIntensity: 0.12,
       side: THREE.DoubleSide,
     }));
     const bushMat = mats.botanicalFoliage('bush', 'mid');
@@ -3373,7 +3384,7 @@ export class UrayamaHillSystem {
       color: '#ffffff',
       roughness: 0.92,
       metalness: 0.0,
-      envMapIntensity: 0.02,
+      envMapIntensity: 0.08,
     }));
 
     // Multi-frond splayed fern rosette (rooted at -0.10 so it never floats on steep slopes)
@@ -3469,29 +3480,31 @@ export class UrayamaHillSystem {
     };
 
     const rockPalette = [
-      new THREE.Color('#9c9890'), // natural weathered pale granite
-      new THREE.Color('#7c7a75'), // crisp mountain slate grey
-      new THREE.Color('#a89e90'), // sunlit warm sandstone/granite
-      new THREE.Color('#6b6965'), // deep cliff basalt grey
-      new THREE.Color('#8e8980'), // dry natural hillside stone
+      new THREE.Color('#f0ede6'), // weathered matte Japanese granite
+      new THREE.Color('#dcd9d0'), // cool mountain slate-granite
+      new THREE.Color('#e6e2d6'), // warm weathered tuff
+      new THREE.Color('#d2cfc4'), // deeper cliff stone (soft, low contrast)
+      new THREE.Color('#dce0d0'), // subtle mossy tuff blend
     ];
+    // Gentle neutral-olive multipliers over mats.botanicalFoliage('bush', 'mid') (already dark #3d5832 base)
     const bushPalette = [
-      new THREE.Color('#4d8347'),
-      new THREE.Color('#5f9a4f'),
-      new THREE.Color('#78b257'),
-      new THREE.Color('#8ec262'),
-      new THREE.Color('#427240'),
+      new THREE.Color('#c6cbb8'),
+      new THREE.Color('#b8c2ac'),
+      new THREE.Color('#d2d6c4'),
+      new THREE.Color('#adb8a4'),
+      new THREE.Color('#ced2be'),
     ];
+    // Direct deep cedar/olive tones (grassMat/fernMat are untextured white)
     const grassPalette = [
-      new THREE.Color('#62a04f'),
-      new THREE.Color('#7eb859'),
-      new THREE.Color('#99c964'),
-      new THREE.Color('#538c46'),
+      new THREE.Color('#324930'),
+      new THREE.Color('#3f5939'),
+      new THREE.Color('#475f3f'),
+      new THREE.Color('#283b28'),
     ];
 
     const pickColor = (palette: THREE.Color[]): THREE.Color => {
       const base = palette[Math.floor(rng() * palette.length)];
-      const shade = 0.88 + rng() * 0.24;
+      const shade = 0.92 + rng() * 0.16;
       tmpCol.copy(base).multiplyScalar(shade);
       return tmpCol;
     };

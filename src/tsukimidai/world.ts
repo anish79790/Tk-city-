@@ -439,20 +439,27 @@ export function buildTsukimidaiWorld(
   let currentQuality: QualityPreset = initialQuality;
   const root = new THREE.Group();
 
-  // 1. Vibrant Doraemon Anime Summer Sky Dome + Soft Billowing White Cumulus Clouds
-  const skyGeo = new THREE.SphereGeometry(460, 32, 22);
-  const sunDirNorm = new THREE.Vector3(92, 68, -60).normalize();
+  // 1. Photographic Late-Afternoon Atmospheric Sky Dome with Solar Disc, Mie Scattering & Crisp Multi-Scale Clouds
+  const skyGeo = new THREE.SphereGeometry(460, 48, 32);
+  const sunDirNorm = new THREE.Vector3(-78, 38, 84).normalize();
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
     uniforms: {
-      topColor: { value: new THREE.Color(PALETTE.skyTop) },
-      midColor: { value: new THREE.Color(PALETTE.skyMid) },
-      bottomColor: { value: new THREE.Color(PALETTE.skyBottom) },
-      sunDir: { value: sunDirNorm.clone() },
-      sunGlowColor: { value: new THREE.Color('#fff4cc') },
-      sunGlowStrength: { value: 0.48 },
+      uTime: { value: 0 },
+      uTopColor: { value: new THREE.Color('#2b5582') },
+      uMidColor: { value: new THREE.Color('#6b93b8') },
+      uHorizonColor: { value: new THREE.Color('#dfd9ce') },
+      uWarmHorizonColor: { value: new THREE.Color('#ecd6bc') },
+      uCloudColor: { value: new THREE.Color('#f5efe6') },
+      uCloudShadow: { value: new THREE.Color('#8da1b8') },
+      uCloudOpacity: { value: 0.86 },
+      uSunDir: { value: sunDirNorm.clone() },
+      uSunGlowColor: { value: new THREE.Color('#ffe5be') },
+      uSunGlowStrength: { value: 0.68 },
+      uSkyExposure: { value: 0.95 },
+      uNightFactor: { value: 0.0 },
     },
     vertexShader: `
       varying vec3 vWorldPos;
@@ -463,114 +470,315 @@ export function buildTsukimidaiWorld(
       }
     `,
     fragmentShader: `
-      uniform vec3 topColor;
-      uniform vec3 midColor;
-      uniform vec3 bottomColor;
-      uniform vec3 sunDir;
-      uniform vec3 sunGlowColor;
-      uniform float sunGlowStrength;
+      uniform float uTime;
+      uniform vec3 uTopColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uHorizonColor;
+      uniform vec3 uWarmHorizonColor;
+      uniform vec3 uCloudColor;
+      uniform vec3 uCloudShadow;
+      uniform float uCloudOpacity;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunGlowColor;
+      uniform float uSunGlowStrength;
+      uniform float uSkyExposure;
+      uniform float uNightFactor;
+
       varying vec3 vWorldPos;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(127.1, 311.7));
+        p += dot(p, p + 34.23);
+        return fract(p.x * p.y);
+      }
+
+      float valueNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+
+      float fbm5(vec2 p) {
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        float sum = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 5; i++) {
+          sum += amp * valueNoise(p);
+          p = rot * p * 2.03 + vec2(11.3, 7.1);
+          amp *= 0.5;
+        }
+        return sum / 0.96875;
+      }
+
+      float fbm4(vec2 p) {
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        float sum = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 4; i++) {
+          sum += amp * valueNoise(p);
+          p = rot * p * 2.07 + vec2(5.7, 13.4);
+          amp *= 0.5;
+        }
+        return sum / 0.9375;
+      }
+
+      float fbm3(vec2 p) {
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        float sum = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 3; i++) {
+          sum += amp * valueNoise(p);
+          p = rot * p * 2.11 + vec2(9.1, 3.7);
+          amp *= 0.5;
+        }
+        return sum / 0.875;
+      }
+
+      // Billowing cauliflower puffs: smooth rounded crests with crisp pinched crevices
+      float fbmBillow4(vec2 p) {
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        float sum = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 4; i++) {
+          float b = abs(valueNoise(p) * 2.0 - 1.0);
+          sum += amp * b;
+          p = rot * p * 2.13 + vec2(17.3, 9.2);
+          amp *= 0.5;
+        }
+        return sum / 0.9375;
+      }
+
+      float fbmBillow2(vec2 p) {
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        float sum = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 2; i++) {
+          float b = abs(valueNoise(p) * 2.0 - 1.0);
+          sum += amp * b;
+          p = rot * p * 2.17 + vec2(13.7, 5.9);
+          amp *= 0.5;
+        }
+        return sum / 0.75;
+      }
+
+      // Crisp high-frequency ridged detail for wispy backlit rim erosion
+      float fbmRidged3(vec2 p) {
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        float sum = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 3; i++) {
+          float r = 1.0 - abs(valueNoise(p) * 2.0 - 1.0);
+          sum += amp * r * r;
+          p = rot * p * 2.23 + vec2(21.4, 14.8);
+          amp *= 0.5;
+        }
+        return sum / 0.875;
+      }
+
+      // Fast directional shadow height sample sharing the pre-computed domain warp
+      float cumulusShadowHeight(vec2 wp) {
+        float macro = fbm3(wp * 0.94);
+        float shape = smoothstep(0.45, 0.74, macro);
+        float billow = fbmBillow2(wp * 2.65 + vec2(1.9, -2.7));
+        float carve = mix(0.16, 0.68, billow);
+        float eroded = shape - (1.0 - carve) * 0.40 * (1.0 - shape * 0.52);
+        return clamp(eroded * 1.12 + billow * 0.24, 0.0, 1.0);
+      }
+
       void main() {
         vec3 dir = normalize(vWorldPos);
+        vec3 sDir = normalize(uSunDir);
         float y = clamp(dir.y, 0.0, 1.0);
-        vec3 col = mix(bottomColor, midColor, smoothstep(0.0, 0.22, y));
-        col = mix(col, topColor, smoothstep(0.18, 0.72, y));
-        // Soft sunlit summer horizon warmth & gentle solar halo
-        float sunAmt = max(dot(dir, normalize(sunDir)), 0.0);
-        float halo = pow(sunAmt, 7.0) * 0.28 + pow(sunAmt, 42.0) * 0.42;
-        col += sunGlowColor * halo * sunGlowStrength;
-        gl_FragColor = vec4(col, 1.0);
+
+        // NaN-safe horizontal unit vectors
+        float dirXZLen = length(dir.xz);
+        vec2 dirXZ = dirXZLen > 1e-4 ? (dir.xz / dirXZLen) : vec2(1.0, 0.0);
+        float sunXZLen = length(sDir.xz);
+        vec2 sunXZ = sunXZLen > 1e-4 ? (sDir.xz / sunXZLen) : vec2(1.0, 0.0);
+        float sunAzimuth = max(dot(dirXZ, sunXZ), 1e-4);
+
+        // Filmic late-afternoon azimuthal warmth toward the sun
+        float warmBand = (0.34 + 0.66 * pow(sunAzimuth, 2.4)) * (1.0 - smoothstep(0.0, 0.36, y));
+        vec3 horizonBase = mix(uHorizonColor, uWarmHorizonColor, warmBand * 0.72);
+
+        // Desaturated Rayleigh-style vertical gradient
+        float midT = pow(max(smoothstep(0.0, 0.42, y), 1e-4), 0.78);
+        vec3 col = mix(horizonBase, uMidColor, midT);
+        col = mix(col, uTopColor, smoothstep(0.18, 0.84, y));
+
+        // Soft warm mist band hugging the horizon line
+        float lowHaze = exp(-y * 10.5);
+        col = mix(col, horizonBase, lowHaze * 0.38);
+
+        // Below-horizon fallback fades smoothly into atmospheric mist
+        float belowMask = smoothstep(-0.18, 0.0, dir.y);
+        col = mix(uHorizonColor * 0.68, col, belowMask);
+
+        // Soft Mie forward-scattering halo & subtle glowing solar disc
+        float cosTheta = max(dot(dir, sDir), 1e-4);
+        float horizonBoost = 1.0 + 0.58 * exp(-y * 4.5);
+        float mieWide = pow(cosTheta, 4.5) * 0.21 * horizonBoost;
+        float mieMid = pow(cosTheta, 24.0) * 0.28;
+        float mieTight = pow(cosTheta, 180.0) * 0.48;
+        float sunDisc = smoothstep(0.9985, 0.99945, cosTheta) * (1.0 - uNightFactor * 0.88);
+        float moonDisc = smoothstep(0.9988, 0.99935, cosTheta) * uNightFactor * 0.42;
+
+        float aboveHorizon = smoothstep(-0.02, 0.06, dir.y);
+        col += uSunGlowColor * (mieWide + mieMid + mieTight) * uSunGlowStrength * aboveHorizon;
+        col += (uSunGlowColor * 1.42 + vec3(0.32)) * sunDisc * (0.62 + 0.52 * uSunGlowStrength) * aboveHorizon;
+        col += vec3(0.84, 0.91, 1.0) * moonDisc * aboveHorizon;
+
+        // Subtle crisp starfield at night
+        if (uNightFactor > 0.02 && y > 0.04) {
+          vec2 starUV = dir.xz / (y + 0.22) * 145.0;
+          vec2 sCell = floor(starUV);
+          vec2 sLocal = fract(starUV) - 0.5;
+          float sRand = hash21(sCell);
+          if (sRand > 0.986) {
+            float twinkle = 0.68 + 0.32 * sin(uTime * (1.4 + fract(sRand * 37.0) * 2.5) + sRand * 90.0);
+            float dist = length(sLocal);
+            float star = (1.0 - smoothstep(0.0, 0.18, dist)) * twinkle * smoothstep(0.05, 0.32, y);
+            col += vec3(0.86, 0.92, 1.0) * star * uNightFactor * 0.85;
+          }
+        }
+
+        // Layered photographic procedural clouds projected onto a curved sky dome
+        if (uCloudOpacity > 0.01 && dir.y > 0.015) {
+          vec3 skyBg = col;
+          // Gentler horizon fade starting higher so cloud bottoms dissolve into mist
+          float horizonFade = smoothstep(0.045, 0.27, y);
+          // Separate vertical atmospheric depth curve for color veiling
+          float atmoDepth = smoothstep(0.03, 0.42, y);
+          // Local horizon haze blend color (warm mist blended softly with Rayleigh gradient)
+          vec3 horizonCol = mix(horizonBase, skyBg, 0.28);
+          float cloudPlaneScale = 1.0 / (y + 0.165);
+          vec2 baseUV = dir.xz * cloudPlaneScale;
+          float cosSun = max(cosTheta, 1e-4);
+          float sunForward = pow(cosSun, 3.5);
+          float nonNight = 1.0 - uNightFactor;
+
+          // Layer 1: High-altitude wispy cirrus threads & soft ice-crystal veil
+          vec2 cirrusUV = baseUV * vec2(0.46, 1.18) + vec2(uTime * 0.0034, uTime * 0.0012);
+          float cWarp = fbm3(cirrusUV * 0.95 + vec2(2.4, -1.7)) - 0.5;
+          vec2 cWarped = cirrusUV * 1.75 + vec2(cWarp * 0.72, -cWarp * 0.38);
+          float cirrusMacro = fbm4(cWarped);
+          float cirrusWisps = fbmRidged3(cirrusUV * 4.4 + vec2(cWarp * 0.45, 3.1));
+          // Broad gossamer veil + sharper wind-combed streaks
+          float cirrusVeil = smoothstep(0.42, 0.80, cirrusMacro) * 0.24;
+          float cirrusStreaks = smoothstep(0.48, 0.76, cirrusMacro - (1.0 - cirrusWisps) * 0.26) * 0.32;
+          float cirrusAlpha = (cirrusVeil + cirrusStreaks) * smoothstep(0.03, 0.24, y) * uCloudOpacity;
+          vec3 cirrusCol = mix(uCloudColor, uSunGlowColor, sunForward * 0.24 * nonNight);
+          cirrusCol = mix(horizonCol, cirrusCol, 0.42 + 0.58 * atmoDepth);
+          col = mix(col, cirrusCol, clamp(cirrusAlpha * 0.68, 0.0, 0.42));
+
+          // Layer 2: Soft translucent high-altitude altocumulus dappled veil
+          vec2 altoUV = baseUV * vec2(1.22, 0.92) + vec2(uTime * 0.0052, uTime * 0.0019);
+          vec2 altoWarp = vec2(cWarp * 0.48, -cWarp * 0.32);
+          float altoField = fbm4(altoUV * 1.15 + altoWarp + vec2(6.2, -3.4));
+          float altoBreak = fbm3(altoUV * 2.85 - altoWarp * 0.7 + vec2(-1.8, 5.3));
+          float altoDensity = smoothstep(0.44, 0.76, altoField) * mix(0.28, 1.0, smoothstep(0.28, 0.78, altoBreak));
+          float altoLight = clamp(0.62 + (altoField - 0.5) * 0.55 + (1.0 - altoBreak) * 0.22, 0.0, 1.0);
+          vec3 altoCol = mix(mix(uCloudShadow, skyBg, 0.25), uCloudColor, smoothstep(0.20, 0.88, altoLight));
+          altoCol += uSunGlowColor * pow(cosSun, 5.0) * 0.16 * uSunGlowStrength * nonNight * (1.0 - altoDensity * 0.5);
+          altoCol = mix(horizonCol, altoCol, 0.32 + 0.68 * atmoDepth);
+          float altoAlpha = altoDensity * 0.30 * horizonFade * uCloudOpacity;
+          col = mix(col, altoCol, clamp(altoAlpha, 0.0, 0.34));
+
+          // Layer 3: Airy broken fair-weather cumulus with internal multi-octave translucency
+          vec2 drift = vec2(uTime * 0.0072, uTime * 0.0028);
+          vec2 cuUV = baseUV * 0.88 + drift;
+
+          // Restrained domain warp keeps silhouettes organic without smearing
+          vec2 warp = vec2(
+            fbm3(cuUV * 0.54 + vec2(3.1, 1.7)) - 0.5,
+            fbm3(cuUV * 0.54 + vec2(8.4, 4.9)) - 0.5
+          ) * 0.48;
+          vec2 wp = cuUV + warp;
+
+          float macro = fbm5(wp * 0.94);
+          // Secondary cellular breakup prevents large flat opaque slabs
+          float breakup = fbm3(wp * 1.85 + vec2(-5.4, 3.2));
+          float shape = smoothstep(0.45, 0.74, macro);
+          shape *= mix(0.62, 1.08, smoothstep(0.24, 0.78, breakup));
+          shape = clamp(shape, 0.0, 1.0);
+
+          // Multi-scale cauliflower billow & high-frequency wispy rim erosion
+          float billow = fbmBillow4(wp * 2.65 + vec2(1.9, -2.7));
+          float micro = fbmRidged3(wp * 5.8 + vec2(-4.2, 6.1));
+
+          float billowCarve = mix(0.16, 0.68, billow);
+          float eroded = shape - (1.0 - billowCarve) * 0.40 * (1.0 - shape * 0.52);
+          float rimMask = 1.0 - smoothstep(0.04, 0.65, max(eroded, 0.0));
+          eroded -= (1.0 - micro) * (0.20 + 0.16 * rimMask);
+
+          // Soft internal translucency breaks up solid opaque centers with airy pockets
+          float innerPocket = smoothstep(0.15, 0.85, breakup * 0.55 + billow * 0.30 + micro * 0.15);
+          float innerFill = smoothstep(0.18, 0.72, eroded) * mix(0.56, 1.0, innerPocket);
+          float height = clamp(eroded * 1.12 + billow * 0.24 + micro * 0.08, 0.0, 1.0);
+
+          // Three-tap directional self-shadowing (softened to avoid harsh dark flat undersides)
+          float hSunNear = cumulusShadowHeight(wp + sunXZ * 0.052);
+          float hSunMid = cumulusShadowHeight(wp + sunXZ * 0.155);
+          float hSunFar = cumulusShadowHeight(wp + sunXZ * 0.32);
+
+          float microRelief = (height - hSunNear) * 1.55;
+          float midShade = (height - hSunMid) * 0.90;
+          float deepOcc = (height - hSunFar) * 0.38;
+          // Gentle thickness cooling instead of heavy dark underside slabbing
+          float thicknessCool = innerFill * 0.13;
+
+          float topLight = clamp(
+            0.58 + microRelief + midShade + deepOcc - thicknessCool + (1.0 - innerFill) * 0.22,
+            0.0,
+            1.0
+          );
+
+          // Backlit sunlit silver lining concentrated on thin outer edges & translucent pockets
+          float thinEdge = smoothstep(0.015, 0.18, eroded) * (1.0 - smoothstep(0.20, 0.64, eroded));
+          float pocketGlow = (1.0 - innerFill) * smoothstep(0.04, 0.26, eroded);
+          float sunEdgeGlow = (thinEdge + pocketGlow * 0.35) * (0.24 + 0.76 * pow(cosSun, 5.0)) * (1.0 - uNightFactor * 0.78);
+          float forwardScatter = pow(cosSun, 8.0) * (1.0 - innerFill * 0.62) * 0.32 * (1.0 - uNightFactor * 0.78);
+
+          // Lift shadow tint gently with ambient skylight so cloud undersides sit inside the sky
+          vec3 ambientShadow = mix(uCloudShadow, mix(horizonCol, skyBg, 0.45), 0.26);
+          vec3 litCloud = mix(ambientShadow, uCloudColor, smoothstep(0.10, 0.86, topLight));
+          // Subtle warm haze highlight on sun-facing crests & wispy rims
+          litCloud += uSunGlowColor * (sunEdgeGlow * 0.26 + forwardScatter * 0.74) * uSunGlowStrength;
+
+          // Strong aerial perspective haze blending near lower elevations so clouds sit inside atmosphere
+          float cloudAtmoMix = 0.22 + 0.78 * atmoDepth;
+          litCloud = mix(horizonCol, litCloud, cloudAtmoMix);
+
+          // Airy, non-opaque multi-octave alpha so flat grey-cream blobs never look pasted on
+          float edgeAlpha = smoothstep(0.02, 0.24, eroded);
+          float coreAlpha = mix(0.52, 0.80, innerPocket);
+          float cuAlpha = clamp(mix(edgeAlpha * 0.56, coreAlpha, innerFill), 0.0, 0.82)
+            * smoothstep(0.01, 0.11, eroded)
+            * horizonFade
+            * uCloudOpacity;
+          col = mix(col, litCloud, cuAlpha);
+        }
+
+        // Apply calibrated exposure, ACES Filmic tone mapping, and sRGB conversion
+        col *= uSkyExposure;
+        gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
   root.add(new THREE.Mesh(skyGeo, skyMat));
 
-  // Soft billowing anime cumulus cloud shader (bright creamy-white tops + airy sky-blue soft undersides)
+  // Sphere-cluster cloud meshes removed in favor of procedural shader clouds;
+  // keep empty hidden group and array so the world interface remains valid.
   const cloudGroup = new THREE.Group();
-  const cloudMat = new THREE.ShaderMaterial({
-    fog: false,
-    transparent: true,
-    depthWrite: true,
-    uniforms: {
-      topColor: { value: new THREE.Color('#ffffff') },
-      midColor: { value: new THREE.Color('#f4faff') },
-      shadowColor: { value: new THREE.Color('#c7e3fa') },
-      sunDir: { value: sunDirNorm.clone() },
-      opacity: { value: 0.96 },
-    },
-    vertexShader: `
-      varying vec3 vNormalW;
-      varying vec3 vViewDir;
-      void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vNormalW = normalize(mat3(modelMatrix) * normal);
-        vViewDir = normalize(cameraPosition - wp.xyz);
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 topColor;
-      uniform vec3 midColor;
-      uniform vec3 shadowColor;
-      uniform vec3 sunDir;
-      uniform float opacity;
-      varying vec3 vNormalW;
-      varying vec3 vViewDir;
-      void main() {
-        vec3 n = normalize(vNormalW);
-        float sunDot = dot(n, normalize(sunDir)) * 0.5 + 0.5;
-        float upDot = n.y * 0.5 + 0.5;
-        float lit = clamp(upDot * 0.62 + sunDot * 0.38, 0.0, 1.0);
-        vec3 col = mix(shadowColor, midColor, smoothstep(0.18, 0.56, lit));
-        col = mix(col, topColor, smoothstep(0.52, 0.88, lit));
-        // Soft sunlit cotton-edge rim
-        float ndotv = max(dot(n, normalize(vViewDir)), 0.0);
-        float edgeSoft = smoothstep(0.06, 0.42, ndotv);
-        col = mix(topColor, col, 0.72 + 0.28 * edgeSoft);
-        gl_FragColor = vec4(col, opacity * (0.76 + 0.24 * edgeSoft));
-      }
-    `,
-  });
-  const cloudPuffGeo = new THREE.SphereGeometry(1, 16, 12);
-  const cloudRng = createRng(777);
+  cloudGroup.visible = false;
   const clouds: Array<{ group: THREE.Group; speed: number }> = [];
-  for (let i = 0; i < 18; i++) {
-    const cg = new THREE.Group();
-    const isHeroCumulus = i % 3 === 0;
-    const baseScale = isHeroCumulus ? 1.45 : 1.0 + cloudRng() * 0.35;
-    // Flat-bottomed billowing summer cumulus formation (main base puffs + towering soft dome puffs)
-    const puffDefs: Array<[number, number, number, number, number, number]> = [
-      [-6.2, 0.0, 0.2, 5.2, 2.7, 4.2],
-      [-2.2, 1.2, -0.5, 6.2, 3.8, 4.8],
-      [2.4, 1.6, 0.4, 6.0, 4.2, 4.7],
-      [6.4, 0.1, -0.3, 4.9, 2.6, 4.0],
-      [0.2, 3.4, 0.0, 4.8, 3.8, 4.1],
-    ];
-    if (isHeroCumulus) {
-      puffDefs.push(
-        [-3.6, 2.9, 0.6, 4.2, 3.4, 3.8],
-        [3.8, 2.7, -0.6, 4.0, 3.2, 3.6],
-        [0.4, 5.1, -0.2, 3.4, 2.9, 3.1]
-      );
-    }
-    for (let p = 0; p < puffDefs.length; p++) {
-      const [px, py, pz, sx, sy, sz] = puffDefs[p];
-      const jitter = 0.88 + cloudRng() * 0.24;
-      const m = new THREE.Mesh(cloudPuffGeo, cloudMat);
-      m.position.set(px * baseScale, py * baseScale, pz * baseScale);
-      m.scale.set(sx * baseScale * jitter, sy * baseScale * jitter, sz * baseScale * jitter);
-      cg.add(m);
-    }
-    const ringAngle = (i / 18) * Math.PI * 2 + (cloudRng() - 0.5) * 0.28;
-    const dist = i < 10 ? 155 + (i % 3) * 42 : 235 + (i % 4) * 32;
-    const cx = Math.cos(ringAngle) * dist;
-    const cz = Math.sin(ringAngle) * dist;
-    const cy = isHeroCumulus ? 68 + (i % 3) * 11 : 78 + (i % 4) * 10;
-    cg.position.set(cx, cy, cz);
-    cg.rotation.y = cloudRng() * Math.PI;
-    cloudGroup.add(cg);
-    clouds.push({ group: cg, speed: 0.48 + (i % 4) * 0.18 });
-  }
   root.add(cloudGroup);
 
   // 2. Seamless Endless Town Ground Plane with clean circular cutout around Urayama Moat (ZERO ground/water Z-fighting!)
@@ -1075,6 +1283,7 @@ export function buildTsukimidaiWorld(
       }
     }
 
+    skyMat.uniforms.uTime.value = elapsed;
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
       c.group.position.x += c.speed * dt;
@@ -1085,36 +1294,44 @@ export function buildTsukimidaiWorld(
   };
 
   const setTimeOfDay = (phase: TimeOfDayPhase): void => {
+    const u = skyMat.uniforms;
+    u.uSunDir.value.copy(sunDirNorm);
     if (phase === 'night') {
-      skyMat.uniforms.topColor.value.set('#0a1326');
-      skyMat.uniforms.midColor.value.set('#142442');
-      skyMat.uniforms.bottomColor.value.set('#1d3254');
-      skyMat.uniforms.sunGlowStrength.value = 0.06;
-      skyMat.uniforms.sunGlowColor.value.set('#9ec2f5');
-      cloudMat.uniforms.topColor.value.set('#465e82');
-      cloudMat.uniforms.midColor.value.set('#354a6b');
-      cloudMat.uniforms.shadowColor.value.set('#22324c');
-      cloudMat.uniforms.opacity.value = 0.82;
+      u.uTopColor.value.set('#060d1f');
+      u.uMidColor.value.set('#101e3b');
+      u.uHorizonColor.value.set('#1f3152');
+      u.uWarmHorizonColor.value.set('#26395c');
+      u.uCloudColor.value.set('#5b7396');
+      u.uCloudShadow.value.set('#192438');
+      u.uCloudOpacity.value = 0.58;
+      u.uSunGlowColor.value.set('#a8c7f5');
+      u.uSunGlowStrength.value = 0.26;
+      u.uSkyExposure.value = 1.15;
+      u.uNightFactor.value = 1.0;
     } else if (phase === 'dusk') {
-      skyMat.uniforms.topColor.value.set('#4c4880');
-      skyMat.uniforms.midColor.value.set('#de7b52');
-      skyMat.uniforms.bottomColor.value.set('#ffd08a');
-      skyMat.uniforms.sunGlowStrength.value = 0.72;
-      skyMat.uniforms.sunGlowColor.value.set('#ffb86b');
-      cloudMat.uniforms.topColor.value.set('#ffe4c4');
-      cloudMat.uniforms.midColor.value.set('#ffc39c');
-      cloudMat.uniforms.shadowColor.value.set('#a87394');
-      cloudMat.uniforms.opacity.value = 0.94;
+      u.uTopColor.value.set('#2b3b6b');
+      u.uMidColor.value.set('#a3686f');
+      u.uHorizonColor.value.set('#e0a179');
+      u.uWarmHorizonColor.value.set('#ffbe7d');
+      u.uCloudColor.value.set('#ffd9b3');
+      u.uCloudShadow.value.set('#635875');
+      u.uCloudOpacity.value = 0.88;
+      u.uSunGlowColor.value.set('#ffab66');
+      u.uSunGlowStrength.value = 1.1;
+      u.uSkyExposure.value = 1.18;
+      u.uNightFactor.value = 0.08;
     } else {
-      skyMat.uniforms.topColor.value.set(PALETTE.skyTop);
-      skyMat.uniforms.midColor.value.set(PALETTE.skyMid);
-      skyMat.uniforms.bottomColor.value.set(PALETTE.skyBottom);
-      skyMat.uniforms.sunGlowStrength.value = 0.48;
-      skyMat.uniforms.sunGlowColor.value.set('#fff4cc');
-      cloudMat.uniforms.topColor.value.set('#ffffff');
-      cloudMat.uniforms.midColor.value.set('#f4faff');
-      cloudMat.uniforms.shadowColor.value.set('#c7e3fa');
-      cloudMat.uniforms.opacity.value = 0.96;
+      u.uTopColor.value.set('#2b5582');
+      u.uMidColor.value.set('#6b93b8');
+      u.uHorizonColor.value.set('#dfd9ce');
+      u.uWarmHorizonColor.value.set('#ecd6bc');
+      u.uCloudColor.value.set('#f5efe6');
+      u.uCloudShadow.value.set('#8da1b8');
+      u.uCloudOpacity.value = 0.86;
+      u.uSunGlowColor.value.set('#ffe5be');
+      u.uSunGlowStrength.value = 0.68;
+      u.uSkyExposure.value = 0.95;
+      u.uNightFactor.value = 0.0;
     }
     mats.setTimeOfDayEmissive(phase);
     urayamaHill.setTimeOfDay(phase);

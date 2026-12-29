@@ -35,7 +35,6 @@ import { CornerStoreExteriorSystem } from '../cornerStore/cornerStoreExterior';
 import { MansionExteriorSystem } from '../mansion/mansionExterior';
 import { SmartHouseExteriorSystem } from '../smartHouse/smartHouseExterior';
 import { buildSchoolExterior, SchoolExteriorSystem } from '../school/schoolExterior';
-import { createInstancedAnimeOutlineMesh } from '../shared/animeCelShading';
 import type { QualityPreset } from '../main';
 
 export interface KoiFishAnim {
@@ -889,7 +888,7 @@ export function buildVegetationChunk(
     mat: THREE.Material,
     items: InstT[],
     castShadow: boolean,
-    withOutline = true
+    _withOutline = false
   ) => {
     if (items.length === 0) {
       geo.dispose();
@@ -898,6 +897,7 @@ export function buildVegetationChunk(
     const mesh = new THREE.InstancedMesh(geo, mat, items.length);
     mesh.castShadow = castShadow;
     mesh.receiveShadow = true;
+    mesh.userData.__skipAnimeOutline = true;
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       dummy.position.set(it.x, it.y, it.z);
@@ -909,12 +909,6 @@ export function buildVegetationChunk(
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
     group.add(mesh);
-
-    if (withOutline) {
-      // Crisp distance-adaptive BackSide 3D anime ink outline matching every instanced trunk, branch & canopy puff!
-      const outMesh = createInstancedAnimeOutlineMesh(mesh);
-      group.add(outMesh);
-    }
   };
 
   const trunkGeo = createFlaredTrunkGeometry();
@@ -981,6 +975,178 @@ export function buildVegetationChunk(
 }
 
 /**
+ * Strips any auto-generated BackSide anime outline mesh from a built GeometryBatcher group
+ * and marks all remaining solid meshes so downstream passes never re-attach ink outlines.
+ */
+function stripBatchOutlines(group: THREE.Group): THREE.Group {
+  for (let i = group.children.length - 1; i >= 0; i--) {
+    const child = group.children[i];
+    if (child.userData?.__animeOutline) {
+      if (child instanceof THREE.Mesh) child.geometry.dispose();
+      group.remove(child);
+    } else if (child instanceof THREE.Mesh) {
+      child.userData.__skipAnimeOutline = true;
+    }
+  }
+  return group;
+}
+
+/**
+ * Adds a sleek Japanese residential cobra-head streetlamp fixture extending along local +X
+ * rotated around Y by `yaw` (no BackSide cartoon outlines).
+ */
+function addCobraHeadLamp(
+  batch: GeometryBatcher,
+  mountMat: THREE.Material,
+  hoodMat: THREE.Material,
+  trimMat: THREE.Material,
+  lensMat: THREE.Material,
+  originX: number,
+  originY: number,
+  originZ: number,
+  yaw: number,
+  armLen: number,
+  armRise: number,
+  withStrut: boolean
+): void {
+  const pushLocal = (
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    tx = 0,
+    ty = 0,
+    tz = 0,
+    rz = 0
+  ) => {
+    if (rz !== 0) geo.rotateZ(rz);
+    if (tx !== 0 || ty !== 0 || tz !== 0) geo.translate(tx, ty, tz);
+    geo.rotateY(yaw);
+    batch.add(geo, mat, originX, originY, originZ, 0, 0, 0, false);
+  };
+
+  // Mounting clamp plate flush to pole + hex mounting bolts
+  if (withStrut) {
+    pushLocal(new THREE.BoxGeometry(0.038, 0.38, 0.12), trimMat, 0.012, -0.11, 0);
+    for (const by of [0.025, -0.245]) {
+      for (const bz of [-0.038, 0.038]) {
+        const boltGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.024, 6);
+        boltGeo.rotateZ(Math.PI * 0.5);
+        pushLocal(boltGeo, mountMat, 0.034, by, bz);
+      }
+    }
+    // Lower gusset bracket pinning brace rod to plate
+    pushLocal(new THREE.BoxGeometry(0.045, 0.055, 0.055), trimMat, 0.026, -0.26, 0);
+  } else {
+    pushLocal(new THREE.CylinderGeometry(0.058, 0.066, 0.12, 10), trimMat, 0, -0.02, 0);
+    for (const bz of [-0.056, 0.056]) {
+      const boltGeo = new THREE.CylinderGeometry(0.010, 0.010, 0.026, 6);
+      boltGeo.rotateX(Math.PI * 0.5);
+      pushLocal(boltGeo, mountMat, 0.01, -0.02, bz);
+    }
+  }
+
+  // Smooth upswept tubular gooseneck arm
+  const armCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.0, 0.0, 0),
+    new THREE.Vector3(armLen * 0.28, armRise * 0.56, 0),
+    new THREE.Vector3(armLen * 0.68, armRise * 0.98, 0),
+    new THREE.Vector3(armLen, armRise, 0),
+  ]);
+  pushLocal(new THREE.TubeGeometry(armCurve, 14, 0.024, 8, false), mountMat);
+
+  // Subtle lower diagonal brace rod on longer utility-pole bracket arms + clamp collar
+  if (withStrut) {
+    const braceStart = new THREE.Vector3(0.026, -0.26, 0);
+    const braceEnd = new THREE.Vector3(armLen * 0.56, armRise * 0.84, 0);
+    const braceDir = new THREE.Vector3().subVectors(braceEnd, braceStart);
+    const braceLen = braceDir.length();
+    const braceMid = new THREE.Vector3().addVectors(braceStart, braceEnd).multiplyScalar(0.5);
+    const braceAngle = Math.atan2(braceDir.y, braceDir.x) - Math.PI * 0.5;
+    pushLocal(
+      new THREE.CylinderGeometry(0.012, 0.012, braceLen, 6),
+      mountMat,
+      braceMid.x,
+      braceMid.y,
+      0,
+      braceAngle
+    );
+    // Clamping collar wrapping arm where brace attaches
+    const collarGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.05, 8);
+    collarGeo.rotateZ(Math.PI * 0.5 + 0.28);
+    pushLocal(collarGeo, trimMat, braceEnd.x, braceEnd.y + 0.018, 0);
+  }
+
+  // Sleek aerodynamic cobra-head housing pitched slightly downward for roadway throw
+  const headPitch = -0.11;
+  const hoodShape = new THREE.Shape();
+  hoodShape.moveTo(-0.02, -0.02);
+  hoodShape.lineTo(0.09, -0.024);
+  hoodShape.lineTo(0.35, -0.014);
+  hoodShape.quadraticCurveTo(0.39, -0.008, 0.378, 0.014);
+  hoodShape.quadraticCurveTo(0.28, 0.062, 0.14, 0.056);
+  hoodShape.quadraticCurveTo(0.03, 0.048, -0.02, 0.024);
+  hoodShape.closePath();
+
+  const hoodGeo = new THREE.ExtrudeGeometry(hoodShape, {
+    depth: 0.142,
+    bevelEnabled: true,
+    bevelThickness: 0.016,
+    bevelSize: 0.012,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  hoodGeo.translate(0, 0, -0.071);
+  hoodGeo.rotateZ(headPitch);
+  pushLocal(hoodGeo, hoodMat, armLen - 0.01, armRise, 0);
+
+  // Dark anodized neck sleeve clamping hood to tubular arm + dual side clamp bolts
+  const neckGeo = new THREE.CylinderGeometry(0.030, 0.034, 0.082, 10);
+  neckGeo.rotateZ(Math.PI * 0.5 + headPitch);
+  pushLocal(neckGeo, trimMat, armLen - 0.018, armRise + 0.002, 0);
+  for (const bz of [-0.032, 0.032]) {
+    const nbGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.018, 6);
+    nbGeo.rotateX(Math.PI * 0.5);
+    nbGeo.rotateZ(headPitch);
+    pushLocal(nbGeo, mountMat, armLen - 0.022, armRise + 0.002, bz);
+  }
+
+  // Top cooling rib cap + tiny photocell sensor nub
+  const ribGeo = new THREE.BoxGeometry(0.17, 0.014, 0.068);
+  ribGeo.rotateZ(headPitch);
+  pushLocal(ribGeo, trimMat, armLen + 0.14, armRise + 0.056, 0);
+
+  const sensorGeo = new THREE.CylinderGeometry(0.014, 0.015, 0.026, 8);
+  sensorGeo.rotateZ(headPitch);
+  pushLocal(sensorGeo, trimMat, armLen + 0.055, armRise + 0.062, 0);
+
+  // Recessed anodized optical bezel rim framing the frosted warm diffuser lens underneath
+  const addHeadBox = (
+    w: number,
+    h: number,
+    d: number,
+    mat: THREE.Material,
+    lx: number,
+    ly: number,
+    lz: number
+  ) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    g.translate(lx, ly, lz);
+    g.rotateZ(headPitch);
+    pushLocal(g, mat, armLen - 0.01, armRise, 0);
+  };
+  addHeadBox(0.24, 0.016, 0.016, trimMat, 0.22, -0.044, -0.060);
+  addHeadBox(0.24, 0.016, 0.016, trimMat, 0.22, -0.044, 0.060);
+  addHeadBox(0.020, 0.016, 0.136, trimMat, 0.105, -0.044, 0);
+  addHeadBox(0.022, 0.016, 0.136, trimMat, 0.335, -0.044, 0);
+
+  // Recessed frosted warm diffuser lens seated cleanly inside optical chamber bezel
+  const lensGeo = new THREE.SphereGeometry(1.0, 12, 8);
+  lensGeo.scale(0.112, 0.016, 0.052);
+  lensGeo.translate(0.22, -0.041, 0);
+  lensGeo.rotateZ(headPitch);
+  pushLocal(lensGeo, lensMat, armLen - 0.01, armRise, 0);
+}
+
+/**
  * Builds all utility poles and sagging catenary power cables connecting poles in each chain.
  */
 export function buildPolesChunk(
@@ -991,19 +1157,74 @@ export function buildPolesChunk(
   const batch = new GeometryBatcher();
   const collidersById = new Map<string, ColliderBox[]>();
 
-  const poleMat = mats.toon('#b4b0a8', 'utilityPoleCurb');
-  const armMat = mats.toon('#5e646c', 'poleArm');
-  const insMat = mats.toon('#f4f6f8', 'insulator');
-  const transMat = mats.toon('#868e96', 'transformer');
-  const lampMat = mats.toon('#fff3c4', 'streetLamp');
-  // Crisp thin black Japanese overhead neighborhood wires
-  const wireMat = new THREE.LineBasicMaterial({
-    color: 0x121418,
-    transparent: true,
-    opacity: 0.92,
+  const poleMat = mats.detailedConcrete('#8c8a83', 2);
+  const footCollarMat = mats.detailedConcrete('#6c6a64', 1);
+  const armMat = new THREE.MeshStandardMaterial({
+    color: '#3b424a',
+    metalness: 0.50,
+    roughness: 0.62,
+  });
+  const galvSteelMat = new THREE.MeshStandardMaterial({
+    color: '#889098',
+    metalness: 0.65,
+    roughness: 0.44,
+  });
+  const insMat = new THREE.MeshStandardMaterial({
+    color: '#dce2e8',
+    metalness: 0.08,
+    roughness: 0.22,
+  });
+  const transMat = new THREE.MeshStandardMaterial({
+    color: '#3f4750',
+    metalness: 0.28,
+    roughness: 0.72,
+  });
+  const transTrimMat = new THREE.MeshStandardMaterial({
+    color: '#2f363e',
+    metalness: 0.38,
+    roughness: 0.68,
+  });
+  const transWeatherMat = new THREE.MeshStandardMaterial({
+    color: '#4e4b45',
+    metalness: 0.16,
+    roughness: 0.88,
+  });
+  const transLabelMat = new THREE.MeshStandardMaterial({
+    color: '#c6cacd',
+    metalness: 0.06,
+    roughness: 0.78,
+  });
+  const lampHoodMat = new THREE.MeshStandardMaterial({
+    color: '#8f969e',
+    metalness: 0.44,
+    roughness: 0.52,
+  });
+  const lampLensMat = new THREE.MeshStandardMaterial({
+    color: '#fff3d0',
+    emissive: new THREE.Color('#ffd180'),
+    emissiveIntensity: 0.75,
+    roughness: 0.20,
+    metalness: 0.04,
+  });
+  // Soft dark insulated Japanese overhead neighborhood cables (batched 4-sided tubes so WebGL never breaks them into 1px aliased lines)
+  const wireMat = new THREE.MeshStandardMaterial({
+    color: '#262a2f',
+    roughness: 0.82,
+    metalness: 0.10,
   });
 
   const wirePositions: number[] = [];
+  const wireNormals: number[] = [];
+  const wireIndices: number[] = [];
+  const radialSegs = 4;
+  const ringCos: number[] = [];
+  const ringSin: number[] = [];
+  for (let s = 0; s < radialSegs; s++) {
+    const ang = (s / radialSegs) * Math.PI * 2;
+    ringCos.push(Math.cos(ang));
+    ringSin.push(Math.sin(ang));
+  }
+
   const addCatenary = (
     ax: number,
     ay: number,
@@ -1011,20 +1232,76 @@ export function buildPolesChunk(
     bx: number,
     by: number,
     bz: number,
-    sag = 0.55
+    sag = 0.58,
+    radius = 0.016
   ) => {
-    const segs = 10;
+    const segs = 14;
+    const clampedSag = Math.max(0.48, Math.min(0.88, sag));
+    const ptsX = new Float32Array(segs + 1);
+    const ptsY = new Float32Array(segs + 1);
+    const ptsZ = new Float32Array(segs + 1);
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      // Smooth parabolic catenary curve: 0 at poles, exact clampedSag at midpoint
+      const drop = 4 * t * (1 - t) * clampedSag;
+      ptsX[i] = ax + (bx - ax) * t;
+      ptsY[i] = ay + (by - ay) * t - drop;
+      ptsZ[i] = az + (bz - az) * t;
+    }
+
+    const baseVert = wirePositions.length / 3;
+    for (let i = 0; i <= segs; i++) {
+      const i0 = Math.max(0, i - 1);
+      const i1 = Math.min(segs, i + 1);
+      let tx = ptsX[i1] - ptsX[i0];
+      let ty = ptsY[i1] - ptsY[i0];
+      let tz = ptsZ[i1] - ptsZ[i0];
+      const tLen = Math.hypot(tx, ty, tz) || 1;
+      tx /= tLen;
+      ty /= tLen;
+      tz /= tLen;
+
+      // Right-handed frame (U, V, T) so tube rings never twist along horizontal spans
+      const useAltUp = Math.abs(ty) > 0.92;
+      const rx = useAltUp ? 1 : 0;
+      const ry = useAltUp ? 0 : 1;
+      const rz = 0;
+      let ux = ry * tz - rz * ty;
+      let uy = rz * tx - rx * tz;
+      let uz = rx * ty - ry * tx;
+      const uLen = Math.hypot(ux, uy, uz) || 1;
+      ux /= uLen;
+      uy /= uLen;
+      uz /= uLen;
+      const vx = ty * uz - tz * uy;
+      const vy = tz * ux - tx * uz;
+      const vz = tx * uy - ty * ux;
+
+      const px = ptsX[i];
+      const py = ptsY[i];
+      const pz = ptsZ[i];
+      for (let s = 0; s < radialSegs; s++) {
+        const c = ringCos[s];
+        const sn = ringSin[s];
+        const nx = c * ux + sn * vx;
+        const ny = c * uy + sn * vy;
+        const nz = c * uz + sn * vz;
+        wirePositions.push(px + nx * radius, py + ny * radius, pz + nz * radius);
+        wireNormals.push(nx, ny, nz);
+      }
+    }
+
     for (let i = 0; i < segs; i++) {
-      const t0 = i / segs;
-      const t1 = (i + 1) / segs;
-      wirePositions.push(
-        ax + (bx - ax) * t0,
-        ay + (by - ay) * t0 - Math.sin(t0 * Math.PI) * sag,
-        az + (bz - az) * t0,
-        ax + (bx - ax) * t1,
-        ay + (by - ay) * t1 - Math.sin(t1 * Math.PI) * sag,
-        az + (bz - az) * t1
-      );
+      const r0 = baseVert + i * radialSegs;
+      const r1 = r0 + radialSegs;
+      for (let s = 0; s < radialSegs; s++) {
+        const sNext = (s + 1) % radialSegs;
+        const a = r0 + s;
+        const b = r0 + sNext;
+        const c = r1 + s;
+        const d = r1 + sNext;
+        wireIndices.push(a, b, c, b, d, c);
+      }
     }
   };
 
@@ -1046,67 +1323,271 @@ export function buildPolesChunk(
     arr.sort((a, b) => a.pole!.chainIndex - b.pole!.chainIndex);
   }
 
+  const addInsulatorCap = (ix: number, iy: number, iz: number, scale = 1.0) => {
+    // Dark steel mounting pin
+    batch.addCylinder(0.015 * scale, 0.019 * scale, 0.07 * scale, 8, armMat, ix, iy + 0.035 * scale, iz);
+    // Lower glazed porcelain skirt
+    batch.addCylinder(0.044 * scale, 0.060 * scale, 0.048 * scale, 10, insMat, ix, iy + 0.078 * scale, iz);
+    // Waist neck
+    batch.addCylinder(0.028 * scale, 0.034 * scale, 0.036 * scale, 10, insMat, ix, iy + 0.114 * scale, iz);
+    // Upper porcelain shed disc + rounded cap
+    batch.addCylinder(0.040 * scale, 0.052 * scale, 0.034 * scale, 10, insMat, ix, iy + 0.138 * scale, iz);
+    batch.addSphere(0.028 * scale, 10, 6, insMat, ix, iy + 0.156 * scale, iz);
+  };
+
   for (const obj of poles) {
     const px = obj.x;
     const py = obj.y;
     const pz = obj.z;
     const dirAngle = obj.rotY;
     const poleH = 8.4 * obj.scaleY;
+    const rTop = 0.11 * obj.scaleX;
+    const rBot = 0.17 * obj.scaleX;
     const perpX = -Math.cos(dirAngle);
     const perpZ = Math.sin(dirAngle);
+    const outX = Math.cos(dirAngle);
+    const outZ = -Math.sin(dirAngle);
+    const poleRAt = (dy: number) => rBot + (rTop - rBot) * Math.max(0, Math.min(1, dy / poleH));
 
-    batch.addCylinder(0.11 * obj.scaleX, 0.17 * obj.scaleX, poleH, 8, poleMat, px, py + poleH * 0.5, pz, 0, 0, 0, true);
-    batch.addCylinder(0.165 * obj.scaleX, 0.172 * obj.scaleX, 0.9 * obj.scaleY, 8, mats.hazardStripe(), px, py + 1.3 * obj.scaleY, pz);
+    // Smoothly rounded 14-segment weathered concrete shaft
+    batch.addCylinder(rTop, rBot, poleH, 14, poleMat, px, py + poleH * 0.5, pz);
 
-    batch.addBox(1.62 * obj.scaleX, 0.08, 0.09, armMat, px, py + poleH - 0.55, pz, 0, dirAngle, 0, true);
-    batch.addBox(1.38 * obj.scaleX, 0.08, 0.09, armMat, px, py + poleH - 1.35, pz, 0, dirAngle, 0, true);
-    // Small telecom rack bracket lower on the pole
-    batch.addBox(0.55 * obj.scaleX, 0.06, 0.06, armMat, px, py + poleH - 2.15, pz, 0, dirAngle, 0);
+    // Pole foot collar plinth + galvanized steel base band
+    batch.addCylinder(
+      poleRAt(0.18) + 0.018,
+      rBot + 0.028,
+      0.18,
+      14,
+      footCollarMat,
+      px,
+      py + 0.09,
+      pz
+    );
+    batch.addCylinder(
+      poleRAt(0.28) + 0.011,
+      poleRAt(0.21) + 0.011,
+      0.07,
+      14,
+      galvSteelMat,
+      px,
+      py + 0.245,
+      pz
+    );
 
-    for (const off of [-0.64, 0, 0.64]) {
+    // Flush-fitted hazard safety wrap band
+    const hazCenter = 1.3 * obj.scaleY;
+    const hazHalf = 0.45 * obj.scaleY;
+    batch.addCylinder(
+      poleRAt(hazCenter + hazHalf) + 0.006,
+      poleRAt(hazCenter - hazHalf) + 0.006,
+      hazHalf * 2,
+      14,
+      mats.hazardStripe(),
+      px,
+      py + hazCenter,
+      pz
+    );
+
+    // Galvanized steel top cap & upper collar bands
+    batch.addCylinder(rTop + 0.012, rTop + 0.012, 0.055, 14, galvSteelMat, px, py + poleH - 0.09, pz);
+    batch.addCylinder(rTop * 0.88, rTop + 0.014, 0.045, 14, galvSteelMat, px, py + poleH + 0.015, pz);
+
+    const addSteelBand = (dy: number, h = 0.062) => {
       batch.addCylinder(
-        0.045,
-        0.055,
-        0.16,
-        6,
-        insMat,
+        poleRAt(dy + h * 0.5) + 0.012,
+        poleRAt(dy - h * 0.5) + 0.012,
+        h,
+        14,
+        galvSteelMat,
+        px,
+        py + dy,
+        pz
+      );
+    };
+
+    // Upper & lower weathered dark-steel crossarms + mounting collars + diagonal brace struts
+    const upperY = poleH - 0.55;
+    const lowerY = poleH - 1.35;
+    const rackY = poleH - 2.15;
+
+    addSteelBand(upperY, 0.08);
+    addSteelBand(lowerY, 0.075);
+    addSteelBand(rackY, 0.055);
+
+    batch.addBox(1.62 * obj.scaleX, 0.075, 0.082, armMat, px, py + upperY, pz, 0, dirAngle, 0);
+    batch.addBox(1.38 * obj.scaleX, 0.072, 0.078, armMat, px, py + lowerY, pz, 0, dirAngle, 0);
+    // Small telecom rack bracket lower on the pole
+    batch.addBox(0.55 * obj.scaleX, 0.055, 0.055, armMat, px, py + rackY, pz, 0, dirAngle, 0);
+
+    for (const s of [-1, 1]) {
+      batch.addBeam(
+        0.022,
+        0.022,
+        armMat,
+        px + perpX * s * 0.06,
+        py + upperY - 0.42,
+        pz + perpZ * s * 0.06,
+        px + perpX * s * 0.50 * obj.scaleX,
+        py + upperY - 0.03,
+        pz + perpZ * s * 0.50 * obj.scaleX,
+        0.02,
+        false
+      );
+      batch.addBeam(
+        0.02,
+        0.02,
+        armMat,
+        px + perpX * s * 0.06,
+        py + lowerY - 0.36,
+        pz + perpZ * s * 0.06,
+        px + perpX * s * 0.42 * obj.scaleX,
+        py + lowerY - 0.03,
+        pz + perpZ * s * 0.42 * obj.scaleX,
+        0.02,
+        false
+      );
+    }
+
+    // Glazed porcelain pin insulators on upper & lower crossarms
+    for (const off of [-0.64, 0, 0.64]) {
+      addInsulatorCap(
         px + perpX * off * obj.scaleX,
-        py + poleH - 0.45,
-        pz + perpZ * off * obj.scaleX
+        py + upperY + 0.036,
+        pz + perpZ * off * obj.scaleX,
+        1.0
       );
     }
     for (const off of [-0.50, 0.50]) {
-      batch.addCylinder(
-        0.04,
-        0.048,
-        0.13,
-        6,
-        insMat,
+      addInsulatorCap(
         px + perpX * off * obj.scaleX,
-        py + poleH - 1.26,
-        pz + perpZ * off * obj.scaleX
+        py + lowerY + 0.034,
+        pz + perpZ * off * obj.scaleX,
+        0.86
       );
     }
 
     if (obj.pole!.hasTransformer) {
-      batch.addCylinder(
-        0.26,
-        0.26,
-        0.72,
-        10,
-        transMat,
-        px + perpX * 0.34,
-        py + poleH - 2.1,
-        pz + perpZ * 0.34,
+      const txY = poleH - 2.10;
+      const txOff = 0.40;
+      const tx = px + perpX * txOff;
+      const tz = pz + perpZ * txOff;
+
+      // Upper & lower galvanized pole mounting bands + dark-steel brackets
+      addSteelBand(txY + 0.22, 0.055);
+      addSteelBand(txY - 0.22, 0.055);
+      batch.addBox(0.32, 0.052, 0.09, transTrimMat, px + perpX * 0.16, py + txY + 0.22, pz + perpZ * 0.16, 0, dirAngle, 0);
+      batch.addBox(0.32, 0.052, 0.09, transTrimMat, px + perpX * 0.16, py + txY - 0.22, pz + perpZ * 0.16, 0, dirAngle, 0);
+
+      // Matte dark-grey cylindrical utility tank + weathering bands + overhanging bolted rim collar & domed lid
+      batch.addCylinder(0.24, 0.24, 0.70, 16, transMat, tx, py + txY, tz);
+      batch.addCylinder(0.243, 0.243, 0.068, 16, transWeatherMat, tx, py + txY + 0.275, tz);
+      batch.addCylinder(0.243, 0.243, 0.082, 16, transWeatherMat, tx, py + txY - 0.282, tz);
+      batch.addCylinder(0.258, 0.258, 0.044, 16, transTrimMat, tx, py + txY + 0.355, tz);
+      batch.addCylinder(0.20, 0.248, 0.036, 16, transTrimMat, tx, py + txY + 0.391, tz);
+      batch.addCylinder(0.252, 0.252, 0.032, 16, transTrimMat, tx, py + txY - 0.345, tz);
+      batch.addCylinder(0.247, 0.247, 0.028, 16, transTrimMat, tx, py + txY + 0.04, tz);
+
+      // 8 hex flange bolts seated around the top lid rim collar + 4 rim clamp lugs
+      for (let bi = 0; bi < 8; bi++) {
+        const bAng = -dirAngle + (bi * Math.PI * 2) / 8 + Math.PI / 8;
+        batch.addCylinder(
+          0.011,
+          0.011,
+          0.022,
+          6,
+          galvSteelMat,
+          tx + Math.cos(bAng) * 0.244,
+          py + txY + 0.382,
+          tz + Math.sin(bAng) * 0.244
+        );
+      }
+      for (let ci = 0; ci < 4; ci++) {
+        const cAng = -dirAngle + (ci * Math.PI) / 2;
+        batch.addBox(
+          0.022,
+          0.072,
+          0.034,
+          galvSteelMat,
+          tx + Math.cos(cAng) * 0.260,
+          py + txY + 0.342,
+          tz + Math.sin(cAng) * 0.260,
+          0,
+          -cAng,
+          0
+        );
+      }
+
+      // Subtle vertical cooling fin ribs around outer flanks
+      for (const angOff of [-0.55, 0.55, -2.55, 2.55]) {
+        const ang = -dirAngle + angOff;
+        batch.addBox(
+          0.028,
+          0.56,
+          0.048,
+          transTrimMat,
+          tx + Math.cos(ang) * 0.238,
+          py + txY - 0.01,
+          tz + Math.sin(ang) * 0.238,
+          0,
+          -ang,
+          0
+        );
+      }
+
+      // Twin compact HV porcelain bushings on top lid
+      for (const bOff of [-0.085, 0.085]) {
+        const bx = tx + outX * bOff;
+        const bz = tz + outZ * bOff;
+        batch.addCylinder(0.024, 0.032, 0.11, 8, insMat, bx, py + txY + 0.445, bz);
+        batch.addCylinder(0.032, 0.036, 0.022, 8, insMat, bx, py + txY + 0.475, bz);
+      }
+
+      // Faint utility rating/label plate on the outward face of the tank
+      batch.addBox(
+        0.012,
+        0.13,
+        0.16,
+        transTrimMat,
+        tx + perpX * 0.242,
+        py + txY + 0.14,
+        tz + perpZ * 0.242,
         0,
+        dirAngle,
+        0
+      );
+      batch.addBox(
+        0.014,
+        0.11,
+        0.14,
+        transLabelMat,
+        tx + perpX * 0.246,
+        py + txY + 0.14,
+        tz + perpZ * 0.246,
         0,
-        0,
-        true
+        dirAngle,
+        0
       );
     }
+
     if (obj.pole!.hasLamp) {
-      batch.addBox(0.95, 0.06, 0.06, armMat, px - perpX * 0.45, py + 5.6 * obj.scaleY, pz - perpZ * 0.45, 0, dirAngle, 0);
-      batch.addBox(0.36, 0.12, 0.16, lampMat, px - perpX * 0.88, py + 5.56 * obj.scaleY, pz - perpZ * 0.88, 0, dirAngle, 0);
+      const lampY = 5.6 * obj.scaleY;
+      const lampPoleR = poleRAt(lampY);
+      addSteelBand(lampY, 0.068);
+      addSteelBand(lampY - 0.26, 0.052);
+      addCobraHeadLamp(
+        batch,
+        armMat,
+        lampHoodMat,
+        transTrimMat,
+        lampLensMat,
+        px - perpX * lampPoleR,
+        py + lampY,
+        pz - perpZ * lampPoleR,
+        dirAngle,
+        0.92,
+        0.22,
+        true
+      );
     }
 
     const r = 0.25 * Math.max(obj.scaleX, obj.scaleZ);
@@ -1127,8 +1608,8 @@ export function buildPolesChunk(
       const perpZ = dx / len;
       const ha = a.y + 8.4 * a.scaleY;
       const hb = b.y + 8.4 * b.scaleY;
-      const spanSag = Math.min(0.85, 0.28 + len * 0.02);
-      // 3 upper high-voltage thin black overhead lines
+      const spanSag = Math.max(0.50, Math.min(0.76, 0.34 + len * 0.018));
+      // 3 upper high-voltage dark insulated overhead lines
       for (const off of [-0.62, 0.0, 0.62]) {
         addCatenary(
           a.x + perpX * off,
@@ -1137,10 +1618,11 @@ export function buildPolesChunk(
           b.x + perpX * off,
           hb - 0.40,
           b.z + perpZ * off,
-          spanSag * 0.88
+          spanSag * 0.96,
+          0.018
         );
       }
-      // 2 lower distribution thin black wires
+      // 2 lower distribution dark insulated wires
       for (const off of [-0.48, 0.48]) {
         addCatenary(
           a.x + perpX * off,
@@ -1149,22 +1631,28 @@ export function buildPolesChunk(
           b.x + perpX * off,
           hb - 1.24,
           b.z + perpZ * off,
-          spanSag * 1.05
+          spanSag,
+          0.016
         );
       }
       // Twin-strand lower telecom bundle sagging gracefully along the lane
-      addCatenary(a.x + perpX * 0.14, ha - 2.12, a.z + perpZ * 0.14, b.x + perpX * 0.14, hb - 2.12, b.z + perpZ * 0.14, spanSag * 1.18);
-      addCatenary(a.x - perpX * 0.14, ha - 2.18, a.z - perpZ * 0.14, b.x - perpX * 0.14, hb - 2.18, b.z - perpZ * 0.14, spanSag * 1.24);
+      addCatenary(a.x + perpX * 0.14, ha - 2.12, a.z + perpZ * 0.14, b.x + perpX * 0.14, hb - 2.12, b.z + perpZ * 0.14, spanSag * 1.12, 0.015);
+      addCatenary(a.x - perpX * 0.14, ha - 2.18, a.z - perpZ * 0.14, b.x - perpX * 0.14, hb - 2.18, b.z - perpZ * 0.14, spanSag * 1.16, 0.015);
     }
   }
 
-  group.add(batch.build(mats, true, true));
+  group.add(stripBatchOutlines(batch.build(mats, true, true)));
   if (wirePositions.length > 0) {
     const wireGeo = new THREE.BufferGeometry();
     wireGeo.setAttribute('position', new THREE.Float32BufferAttribute(wirePositions, 3));
-    const lines = new THREE.LineSegments(wireGeo, wireMat);
-    lines.frustumCulled = false;
-    group.add(lines);
+    wireGeo.setAttribute('normal', new THREE.Float32BufferAttribute(wireNormals, 3));
+    wireGeo.setIndex(wireIndices);
+    const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+    wireMesh.castShadow = false;
+    wireMesh.receiveShadow = false;
+    wireMesh.frustumCulled = false;
+    wireMesh.userData.__skipAnimeOutline = true;
+    group.add(wireMesh);
   }
 
   return { group, collidersById };
@@ -1219,10 +1707,32 @@ export function buildPropsChunk(
       batch.addBox(0.32, 0.42, 0.06, mats.toon('#f5f3ec'), 0, 1.45, 0);
       localCols.push({ minX: -0.2, maxX: 0.2, minY: 0, maxY: 2.3, minZ: -0.2, maxZ: 0.2 });
     } else if (subtype === 'lamp') {
-      const poleMat = mats.toon('#6e747c', 'lampPole');
-      batch.addCylinder(0.06, 0.09, 4.2, 8, poleMat, 0, 2.1, 0, 0, 0, 0, true);
-      batch.addBox(0.75, 0.07, 0.07, poleMat, 0, 4.15, 0.34);
-      batch.addBox(0.34, 0.16, 0.28, mats.toon('#fff3c4', 'streetLamp'), 0, 4.06, 0.68, 0, 0, 0, true);
+      const poleMat = new THREE.MeshStandardMaterial({
+        color: '#4e555e',
+        metalness: 0.50,
+        roughness: 0.58,
+      });
+      const trimMat = new THREE.MeshStandardMaterial({
+        color: '#2f363e',
+        metalness: 0.42,
+        roughness: 0.64,
+      });
+      const hoodMat = new THREE.MeshStandardMaterial({
+        color: '#8f969e',
+        metalness: 0.44,
+        roughness: 0.52,
+      });
+      const lensMat = new THREE.MeshStandardMaterial({
+        color: '#fff3d0',
+        emissive: new THREE.Color('#ffd180'),
+        emissiveIntensity: 0.75,
+        roughness: 0.20,
+        metalness: 0.04,
+      });
+      batch.addCylinder(0.048, 0.082, 4.18, 12, poleMat, 0, 2.09, 0);
+      batch.addCylinder(0.092, 0.112, 0.22, 12, trimMat, 0, 0.11, 0);
+      batch.addCylinder(0.081, 0.085, 0.055, 12, trimMat, 0, 1.02, 0);
+      addCobraHeadLamp(batch, poleMat, hoodMat, trimMat, lensMat, 0, 4.16, 0, -Math.PI * 0.5, 0.64, 0.18, false);
       localCols.push({ minX: -0.18, maxX: 0.18, minY: 0, maxY: 4.2, minZ: -0.18, maxZ: 0.18 });
     } else if (subtype === 'lantern') {
       addStoneLantern(batch, mats, 0, 0, 0, 1.0);
@@ -1271,7 +1781,9 @@ export function buildPropsChunk(
       localCols.push({ minX: -0.58, maxX: 0.58, minY: 0, maxY: 0.85, minZ: -0.58, maxZ: 0.58 });
     }
 
-    const g = batch.build(mats, true, true);
+    const g = subtype === 'lamp'
+      ? stripBatchOutlines(batch.build(mats, true, true))
+      : batch.build(mats, true, true);
     applyObjectTransform(g, obj);
     root.add(g);
     collidersById.set(obj.id, transformLocalColliders(localCols, obj));
@@ -1280,19 +1792,184 @@ export function buildPropsChunk(
   return { group: root, collidersById };
 }
 
+const featheredAsphaltPatchCache = new WeakMap<MaterialLibrary, THREE.MeshStandardMaterial>();
+
+/**
+ * Generates a soft feathered Japanese asphalt utility-patch material without a hard black border,
+ * dissolving irregularly into the underlying tarmac like worn poured-bitumen repair asphalt.
+ */
+function getFeatheredAsphaltPatchMaterial(mats: MaterialLibrary): THREE.MeshStandardMaterial {
+  const existing = featheredAsphaltPatchCache.get(mats);
+  if (existing) return existing;
+
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+  const b = document.createElement('canvas');
+  b.width = size;
+  b.height = size;
+  const bctx = b.getContext('2d')!;
+
+  const img = ctx.createImageData(size, size);
+  const bimg = bctx.createImageData(size, size);
+  const data = img.data;
+  const bdata = bimg.data;
+
+  const hash2 = (x: number, y: number, s = 0): number => {
+    const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453123;
+    return n - Math.floor(n);
+  };
+  const valueNoise = (x: number, y: number, cell: number, seed: number): number => {
+    const gx = x / cell;
+    const gy = y / cell;
+    const x0 = Math.floor(gx);
+    const y0 = Math.floor(gy);
+    const fx = gx - x0;
+    const fy = gy - y0;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uy = fy * fy * (3 - 2 * fy);
+    const a = hash2(x0, y0, seed);
+    const b0 = hash2(x0 + 1, y0, seed);
+    const c0 = hash2(x0, y0 + 1, seed);
+    const d0 = hash2(x0 + 1, y0 + 1, seed);
+    return (a + (b0 - a) * ux) + ((c0 + (d0 - c0) * ux) - (a + (b0 - a) * ux)) * uy;
+  };
+  const smoothstep = (e0: number, e1: number, x: number): number => {
+    const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  };
+
+  const half = 0.74;
+  const rCorner = 0.28;
+
+  for (let y = 0; y < size; y++) {
+    const ny = ((y + 0.5) / size) * 2 - 1;
+    for (let x = 0; x < size; x++) {
+      const nx = ((x + 0.5) / size) * 2 - 1;
+      const idx = (y * size + x) * 4;
+
+      // Soft rounded-rect signed distance with organic weathered edge jitter
+      const qx = Math.max(0, Math.abs(nx) - (half - rCorner));
+      const qy = Math.max(0, Math.abs(ny) - (half - rCorner));
+      const dist = Math.hypot(qx, qy) - rCorner;
+      const wobble =
+        (valueNoise(x, y, 36, 17) - 0.5) * 0.09 +
+        (valueNoise(x, y, 14, 41) - 0.5) * 0.05 +
+        Math.sin(nx * 5.2 + ny * 3.8) * 0.025;
+      const d = dist + wobble;
+
+      // Smooth alpha feather to 0 well before quad edge (zero rectangle border or clipping)
+      const alphaNorm = 1.0 - smoothstep(-0.05, 0.10, d);
+      const a = Math.round(alphaNorm * 0.78 * 255);
+
+      const nMacro = valueNoise(x, y, 40, 7) - 0.5;
+      const nMid = valueNoise(x, y, 12, 23) - 0.5;
+      const chip = hash2(x, y, 109);
+      const subChip = hash2(x >> 1, y >> 1, 167);
+
+      // Slightly cooler/newer bitumen tone matched closely to road asphalt (#43474d)
+      let r = 61 + nMacro * 12 + nMid * 7;
+      let g = 65 + nMacro * 12 + nMid * 7;
+      let bl = 71 + nMacro * 13 + nMid * 7;
+      let bv = 128 + nMid * 18;
+
+      if (chip > 0.87) {
+        const s = 9 + (chip - 0.87) * 145;
+        r += s * 0.96;
+        g += s * 0.98;
+        bl += s * 1.02;
+        bv += 46;
+      } else if (chip < 0.24) {
+        const dp = 8 + (0.24 - chip) * 48;
+        r -= dp;
+        g -= dp;
+        bl -= dp;
+        bv -= 44;
+      } else {
+        const gm = (chip - 0.5) * 14;
+        r += gm;
+        g += gm;
+        bl += gm;
+        bv += gm * 1.8;
+      }
+      if (subChip > 0.92) {
+        r += 5;
+        g += 5;
+        bl += 6;
+        bv += 20;
+      } else if (subChip < 0.08) {
+        r -= 6;
+        g -= 6;
+        bl -= 6;
+        bv -= 18;
+      }
+
+      // Very gentle broken tar-blend darkening along the feathered edge (never a solid black outline)
+      const nSeam = valueNoise(x, y, 18, 63);
+      const seamBell = Math.exp(-((d / 0.06) ** 2)) * (0.45 + 0.55 * nSeam);
+      const seamMul = 1.0 - seamBell * 0.16;
+
+      data[idx] = Math.max(0, Math.min(255, Math.round(r * seamMul)));
+      data[idx + 1] = Math.max(0, Math.min(255, Math.round(g * seamMul)));
+      data[idx + 2] = Math.max(0, Math.min(255, Math.round(bl * seamMul)));
+      data[idx + 3] = a;
+
+      // Fade bump relief smoothly to neutral 128 at outer edges
+      const bumpVal = Math.round(128 + (bv - 128) * alphaNorm);
+      const bClamped = Math.max(0, Math.min(255, bumpVal));
+      bdata[idx] = bClamped;
+      bdata[idx + 1] = bClamped;
+      bdata[idx + 2] = bClamped;
+      bdata[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  bctx.putImageData(bimg, 0, 0);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+
+  const bumpTex = new THREE.CanvasTexture(b);
+  bumpTex.wrapS = THREE.ClampToEdgeWrapping;
+  bumpTex.wrapT = THREE.ClampToEdgeWrapping;
+  bumpTex.needsUpdate = true;
+
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    bumpMap: bumpTex,
+    bumpScale: 0.028,
+    roughness: 0.91,
+    metalness: 0.01,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+
+  featheredAsphaltPatchCache.set(mats, mat);
+  return mat;
+}
+
 /**
  * Builds the editable roads chunk using the exact road segments in layout + intersection decals/mirrors.
  */
 export function buildRoadsChunk(objects: MapObject[], mats: MaterialLibrary): THREE.Group {
   const group = new THREE.Group();
   const batch = new GeometryBatcher();
+  const patchBatch = new GeometryBatcher();
 
   const asphaltMat = mats.asphalt();
-  const patchMat = mats.asphaltPatch();
+  const patchMat = getFeatheredAsphaltPatchMaterial(mats);
   const curbMat = mats.detailedConcrete(PALETTE.curb, 1);
   const drainMat = mats.drainageConcrete();
   const grateMat = mats.drainGrate();
-  const vergeMat = mats.detailedConcrete('#c7c1b6', 1);
+  const vergeMat = mats.dirtGround('#616a56', false);
   const whiteLineMat = mats.roadPaint();
   const manholeMat = mats.manholeCover();
   const poleMat = mats.toon('#8a9099', 'mirrorPole');
@@ -1340,6 +2017,45 @@ export function buildRoadsChunk(objects: MapObject[], mats: MaterialLibrary): TH
     const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
     return s - Math.floor(s);
   };
+
+  // Precompute axis-aligned road extents so gutters, curbs, and concrete sidewalk verges
+  // wrap flush around every intersection corner without exposing raw green grass cutouts.
+  interface AxisRoadInfo {
+    id: string;
+    isX: boolean;
+    width: number;
+    vergeW: number;
+    hasCurb: boolean;
+    minAlong: number;
+    maxAlong: number;
+    minCross: number;
+    maxCross: number;
+  }
+  const drainW = 0.26;
+  const curbW = 0.12;
+  const getVergeW = (id: string, width: number): number =>
+    id === 'road_urayama_approach' ? 0.45 : id === 'road_shopping_x' ? 2.0 : width >= 4.4 ? 1.35 : 1.1;
+
+  const axisRoads: AxisRoadInfo[] = [];
+  for (const o of objects) {
+    if (o.kind !== 'road' || !o.road || Math.abs(o.rotY) > 0.01) continue;
+    const rIsX = o.road.axis === 'x';
+    const rLen = o.road.length * (rIsX ? o.scaleX : o.scaleZ);
+    const rWid = o.road.width * (rIsX ? o.scaleZ : o.scaleX);
+    const alongCenter = rIsX ? o.x : o.z;
+    const crossCenter = rIsX ? o.z : o.x;
+    axisRoads.push({
+      id: o.id,
+      isX: rIsX,
+      width: rWid,
+      vergeW: getVergeW(o.id, rWid),
+      hasCurb: Boolean(o.road.curbNeg || o.road.curbPos),
+      minAlong: alongCenter - rLen * 0.5,
+      maxAlong: alongCenter + rLen * 0.5,
+      minCross: crossCenter - rWid * 0.5,
+      maxCross: crossCenter + rWid * 0.5,
+    });
+  }
 
   for (let objIdx = 0; objIdx < objects.length; objIdx++) {
     const obj = objects[objIdx];
@@ -1458,17 +2174,43 @@ export function buildRoadsChunk(objects: MapObject[], mats: MaterialLibrary): TH
       const pz = isX ? obj.z + latOff : alongWorld;
       const pw = isX ? pLen : pWid;
       const pd = isX ? pWid : pLen;
-      batch.addBox(pw, 0.007, pd, patchMat, px, roadY + 0.021, pz);
+      patchBatch.add(
+        new THREE.PlaneGeometry(pw * 1.15, pd * 1.15),
+        patchMat,
+        px,
+        roadY + 0.0215,
+        pz,
+        -Math.PI / 2,
+        0,
+        0
+      );
     }
 
     // Cozy Japanese gali roadside edge:
     // asphalt -> sunken concrete drainage border (sokko, 0.26m) + slotted grates -> slim concrete curb (0.12m) -> matte concrete verge
-    const drainW = 0.26;
-    const curbW = 0.12;
-    const vergeW = obj.id === 'road_urayama_approach' ? 0.45 : width >= 4.4 ? 1.35 : 1.1;
+    const vergeW = getVergeW(obj.id, width);
     const drainOff = width * 0.5 + drainW * 0.5;
     const curbOff = width * 0.5 + drainW + curbW * 0.5;
     const vergeOff = width * 0.5 + drainW + curbW + vergeW * 0.5;
+
+    const emitLayerRuns = (
+      start: number,
+      end: number,
+      rawGaps: Array<[number, number]>,
+      emitPiece: (a: number, b: number) => void
+    ) => {
+      const sorted = [...rawGaps].sort((a, b) => a[0] - b[0]);
+      let cursor = start;
+      for (const [ga, gb] of sorted) {
+        if (ga > cursor + 0.02) {
+          emitPiece(cursor, Math.min(ga, end));
+        }
+        cursor = Math.max(cursor, gb);
+      }
+      if (end > cursor + 0.02) {
+        emitPiece(cursor, end);
+      }
+    };
 
     const emitBrokenCurb = (sideSign: -1 | 1) => {
       const start = (isX ? obj.x : obj.z) - len * 0.5;
@@ -1477,41 +2219,91 @@ export function buildRoadsChunk(objects: MapObject[], mats: MaterialLibrary): TH
       const drainCoord = baseFixed + sideSign * drainOff;
       const curbCoord = baseFixed + sideSign * curbOff;
       const vergeCoord = baseFixed + sideSign * vergeOff;
+      const sideProbe = baseFixed + sideSign * (width * 0.5 + 0.35);
 
-      const gaps: Array<[number, number]> = [...junctionGaps];
+      const baseGaps: Array<[number, number]> = [];
       // Railway crossing cutout along main_x
       if (isX && Math.abs(obj.z - -11.0) < 1.2) {
-        gaps.push([-44.5, -36.5]);
+        baseGaps.push([-44.5, -36.5]);
       }
       // Keep Empty Lot's open south dirt entrance flush with road_mid_x
       if (isX && obj.id === 'road_mid_x' && sideSign === -1) {
-        gaps.push([-7.6, 6.2]);
+        baseGaps.push([-7.6, 6.2]);
       }
       // Keep Urayama approach open on north side of north_x
       if (isX && obj.id === 'road_north_x' && sideSign === -1) {
-        gaps.push([-2.7, 1.1]);
+        baseGaps.push([-2.7, 1.1]);
       }
-      gaps.sort((a, b) => a[0] - b[0]);
 
-      const emitRun = (a: number, b: number) => {
+      const drainGaps: Array<[number, number]> = [...baseGaps];
+      const curbGaps: Array<[number, number]> = [...baseGaps];
+      const vergeGaps: Array<[number, number]> = [...baseGaps];
+      const grateGaps: Array<[number, number]> = [...junctionGaps, ...baseGaps];
+
+      // Build exact non-overlapping L-wrap corner cutouts against every perpendicular road
+      // that actually reaches this side (handles 4-way crossings and T-junctions cleanly).
+      for (const cr of axisRoads) {
+        if (cr.isX === isX) continue;
+        if (cr.maxCross < start - 0.5 || cr.minCross > end + 0.5) continue;
+        if (sideProbe < cr.minAlong || sideProbe > cr.maxAlong) continue;
+
+        if (!cr.hasCurb) {
+          drainGaps.push([cr.minCross, cr.maxCross]);
+          curbGaps.push([cr.minCross, cr.maxCross]);
+          vergeGaps.push([cr.minCross, cr.maxCross]);
+        } else if (isX) {
+          // X-road gutter meets Z-road asphalt; curb meets Z-road gutter; verge meets Z-road curb
+          drainGaps.push([cr.minCross, cr.maxCross]);
+          curbGaps.push([cr.minCross - drainW, cr.maxCross + drainW]);
+          vergeGaps.push([cr.minCross - drainW - curbW, cr.maxCross + drainW + curbW]);
+        } else {
+          // Z-road gutter meets X-road gutter; curb meets X-road curb; verge meets X-road verge
+          drainGaps.push([cr.minCross - drainW, cr.maxCross + drainW]);
+          curbGaps.push([cr.minCross - drainW - curbW, cr.maxCross + drainW + curbW]);
+          vergeGaps.push([
+            cr.minCross - drainW - curbW - cr.vergeW,
+            cr.maxCross + drainW + curbW + cr.vergeW,
+          ]);
+        }
+        grateGaps.push([cr.minCross - 0.75, cr.maxCross + 0.75]);
+      }
+
+      // 1. Concrete drainage channel border (sokko) with meter-scaled slab joints
+      emitLayerRuns(start, end, drainGaps, (a, b) => {
         const pieceLen = b - a;
-        if (pieceLen <= 0.35) return;
         const mid = a + pieceLen * 0.5;
-
         if (isX) {
-          // 1. Concrete drainage channel border (sokko) with meter-scaled slab joints
           batch.add(createMeterUvBox(pieceLen, 0.032, drainW, drainW, 1.8, false), drainMat, mid, 0.028, drainCoord);
-          // 2. Slim concrete curb (patla concrete curb) with meter-scaled concrete pores
-          batch.add(createMeterUvBox(pieceLen, 0.088, curbW, 1.6, 1.6, false), curbMat, mid, 0.044, curbCoord);
-          // 3. Matte concrete verge erasing bright-green grass strip between curb & compound walls
-          batch.add(createMeterUvBox(pieceLen, 0.024, vergeW, 2.2, 2.2, false), vergeMat, mid, 0.017, vergeCoord);
         } else {
           batch.add(createMeterUvBox(drainW, 0.032, pieceLen, drainW, 1.8, true), drainMat, drainCoord, 0.028, mid);
-          batch.add(createMeterUvBox(curbW, 0.088, pieceLen, 1.6, 1.6, true), curbMat, curbCoord, 0.044, mid);
-          batch.add(createMeterUvBox(vergeW, 0.024, pieceLen, 2.2, 2.2, true), vergeMat, vergeCoord, 0.017, mid);
         }
+      });
 
-        // Periodic slotted metal/slate drainage grates nestled inside the drainage border
+      // 2. Slim concrete curb (patla concrete curb) with meter-scaled concrete pores
+      emitLayerRuns(start, end, curbGaps, (a, b) => {
+        const pieceLen = b - a;
+        const mid = a + pieceLen * 0.5;
+        if (isX) {
+          batch.add(createMeterUvBox(pieceLen, 0.088, curbW, 1.6, 1.6, false), curbMat, mid, 0.044, curbCoord);
+        } else {
+          batch.add(createMeterUvBox(curbW, 0.088, pieceLen, 1.6, 1.6, true), curbMat, curbCoord, 0.044, mid);
+        }
+      });
+
+      // 3. Weathered grey-olive mossy-earth street shoulder verge erasing bright green grass strips between curb, corners & compound walls
+      emitLayerRuns(start, end, vergeGaps, (a, b) => {
+        const pieceLen = b - a;
+        const mid = a + pieceLen * 0.5;
+        if (isX) {
+          batch.add(createMeterUvBox(pieceLen, 0.024, vergeW, 7.7, 7.7, false), vergeMat, mid, 0.017, vergeCoord);
+        } else {
+          batch.add(createMeterUvBox(vergeW, 0.024, pieceLen, 7.7, 7.7, true), vergeMat, vergeCoord, 0.017, mid);
+        }
+      });
+
+      // Periodic slotted metal/slate drainage grates nestled inside the drainage border (clear of corners)
+      emitLayerRuns(start, end, grateGaps, (a, b) => {
+        if (b - a <= 2.6) return;
         const grateStep = 3.4;
         for (let g = a + 1.4; g <= b - 1.2; g += grateStep) {
           if (isX) {
@@ -1520,18 +2312,7 @@ export function buildRoadsChunk(objects: MapObject[], mats: MaterialLibrary): TH
             batch.addBox(drainW - 0.05, 0.014, 0.52, grateMat, drainCoord, 0.046, g);
           }
         }
-      };
-
-      let cursor = start;
-      for (const [ga, gb] of gaps) {
-        if (ga > cursor + 0.35) {
-          emitRun(cursor, Math.min(ga, end));
-        }
-        cursor = Math.max(cursor, gb);
-      }
-      if (end > cursor + 0.35) {
-        emitRun(cursor, end);
-      }
+      });
     };
 
     if (seg.curbNeg) emitBrokenCurb(-1);
@@ -1599,6 +2380,7 @@ export function buildRoadsChunk(objects: MapObject[], mats: MaterialLibrary): TH
   }
 
   group.add(batch.build(mats, false, true));
+  group.add(stripBatchOutlines(patchBatch.build(mats, false, true)));
   return group;
 }
 
