@@ -11,6 +11,12 @@ import {
 import { ColliderBox } from '../tsukimidai/config';
 import { audioEngine } from './audioEngine';
 import {
+  createDefaultBtDecision,
+  createMonsterChaseBehaviorTree,
+  MonsterBtContext,
+  MonsterBtDecision,
+} from './behaviorTree/monsterChaseTree';
+import {
   createBehaviorForArchetype,
   createEmptyFrameEffect,
   CreatureArchetypeFrameEffect,
@@ -456,6 +462,19 @@ export class Creature {
   private stairTargetWpIndex = -1;
   private lastVisitedRoomId = '';
 
+  // H-IAAC BehaviorTree runtime (velocity lead-intercept chasing + stair/stuck recovery)
+  private readonly btRunner = createMonsterChaseBehaviorTree(
+    GAME_CONFIG.creature.behaviorTree.selectionMethod,
+    GAME_CONFIG.creature.behaviorTree.unstuckCooldownSec
+  );
+  private readonly btDecision: MonsterBtDecision = createDefaultBtDecision('Sleeping');
+  private readonly prevPlayerPosForBt = new THREE.Vector3();
+  private readonly estPlayerVel = new THREE.Vector3();
+  private hasPrevPlayerPosForBt = false;
+  private btSightLostSec = 0;
+  private btStuckFlag = false;
+  private btActiveNode = 'DormantSleep';
+
   // Per-frame archetype effect output (vocal tells, Crooner blur/shake/stamina, Collector red alert)
   private frameEffect: CreatureArchetypeFrameEffect = createEmptyFrameEffect();
 
@@ -798,9 +817,19 @@ export class Creature {
     this.stuckTimer = 0;
     this.isTraversingStairs = false;
     this.stairTargetWpIndex = -1;
+    this.btRunner.reset();
+    this.btSightLostSec = 0;
+    this.btStuckFlag = false;
+    this.hasPrevPlayerPosForBt = false;
+    this.estPlayerVel.set(0, 0, 0);
+    this.btActiveNode = (initialState ?? 'Sleeping') === 'Sleeping' ? 'DormantSleep' : (initialState ?? 'Sleeping');
     this.frameEffect = createEmptyFrameEffect();
     this.behavior.onReset?.();
     this.syncTransform();
+  }
+
+  public getBehaviorTreeTrace(): string {
+    return this.btActiveNode;
   }
 
   public teleportTo(pos: Vec3Like, yaw?: number): void {
@@ -812,6 +841,7 @@ export class Creature {
     this.pathIndex = 0;
     this.isTraversingStairs = false;
     this.stairTargetWpIndex = -1;
+    this.btStuckFlag = false;
     this.stuckCheckPos.copy(this.position);
     this.stuckTimer = 0;
     this.syncTransform();
@@ -1455,6 +1485,76 @@ export class Creature {
     this.lastHopOffsetY = 0;
     this.lastHopPhase01 = 0;
 
+    // Tick H-IAAC BehaviorTree for predictive chase steering & stuck/stair recovery
+    const btCfg = GAME_CONFIG.creature.behaviorTree;
+    if (this.hasPrevPlayerPosForBt && dt > 1e-4) {
+      const ivx = (ctx.playerPos.x - this.prevPlayerPosForBt.x) / dt;
+      const ivz = (ctx.playerPos.z - this.prevPlayerPosForBt.z) / dt;
+      const mag = Math.hypot(ivx, ivz);
+      const clampScale = mag > 8.0 ? 8.0 / mag : 1.0;
+      const blend = Math.min(1, dt * 8.0);
+      this.estPlayerVel.x = THREE.MathUtils.lerp(this.estPlayerVel.x, ivx * clampScale, blend);
+      this.estPlayerVel.z = THREE.MathUtils.lerp(this.estPlayerVel.z, ivz * clampScale, blend);
+    }
+    this.prevPlayerPosForBt.set(ctx.playerPos.x, ctx.playerPos.y, ctx.playerPos.z);
+    this.hasPrevPlayerPosForBt = true;
+
+    if (this.canSeePlayerNow) {
+      this.btSightLostSec = 0;
+    } else if (this.state === 'Chasing') {
+      this.btSightLostSec += dt;
+    } else {
+      this.btSightLostSec = 0;
+    }
+
+    if (btCfg.enabled) {
+      const btCtx: MonsterBtContext = {
+        dt,
+        elapsed: ctx.elapsed,
+        state: this.state,
+        role: this.role,
+        indoor: this.indoor,
+        canSeePlayer: this.canSeePlayerNow,
+        playerHidden: Boolean(ctx.playerHiding.active && !ctx.playerHiding.transitioning),
+        playerInSafeZone: ctx.playerInSafeZone,
+        hasNoise: this.hasLastKnownPos && this.state === 'Investigating',
+        noiseUrgency: this.alertMeter,
+        noiseDist: this.hasLastKnownPos ? this.position.distanceTo(this.lastKnownPos) : 99,
+        hasLastKnown: this.hasLastKnownPos,
+        lastKnownPos: this.lastKnownPos,
+        playerPos: ctx.playerPos,
+        playerVel: this.estPlayerVel,
+        creaturePos: this.position,
+        homePos: this.homePos,
+        distToHome: this.position.distanceTo(this.homePos),
+        isTraversingStairs: this.isTraversingStairs,
+        isStuck: this.btStuckFlag,
+        searchRemaining: this.state === 'Searching' ? this.stateTimer : 0,
+        alertPct: this.alertMeter,
+        chaseLeadSec: btCfg.chaseLeadSec,
+        chaseLeadMaxDist: btCfg.chaseLeadMaxDist,
+        sightLostSec: this.btSightLostSec,
+        maxSightLostChaseSec: Math.max(3.0, this.loseSightTimer + this.btSightLostSec),
+        out: this.btDecision,
+      };
+      this.btRunner.tick(btCtx, dt);
+      this.btActiveNode = this.btDecision.activeNode;
+      if (this.btDecision.unstuckAction !== 'none') {
+        if (this.btDecision.unstuckAction === 'open_door' && this.indoor && ctx.openDoorNear) {
+          ctx.openDoorNear(this.position, GAME_CONFIG.creature.doorOpenRange + 0.55);
+        } else if (this.btDecision.unstuckAction === 'sidestep' && !this.isTraversingStairs) {
+          const sx = this.position.x + Math.cos(this.yaw) * 0.35;
+          const sz = this.position.z - Math.sin(this.yaw) * 0.35;
+          if (!this.indoor || !ctx.navGrid || ctx.navGrid.isWalkable(sx, this.position.y, sz)) {
+            this.position.x = sx;
+            this.position.z = sz;
+          }
+        }
+        this.repathTimer = 0;
+        this.btStuckFlag = false;
+      }
+    }
+
     switch (this.state) {
       case 'Sleeping': {
         // State 1: 100% Dormant Normal Furniture — zero movement, zero sound, even if player walks right past!
@@ -1579,7 +1679,14 @@ export class Creature {
         this.repathTimer -= dt;
         if (this.repathTimer <= 0) {
           this.repathTimer = GAME_CONFIG.creature.repathIntervalSec;
-          this.computePathTo(this.lastKnownPos, ctx);
+          const btTarget =
+            btCfg.enabled && this.canSeePlayerNow ? this.btDecision.interceptTarget : null;
+          const useLead =
+            btTarget !== null &&
+            (!this.indoor ||
+              !ctx.navGrid ||
+              ctx.navGrid.isWalkable(btTarget.x, btTarget.y, btTarget.z));
+          this.computePathTo(useLead && btTarget ? btTarget : this.lastKnownPos, ctx);
         }
 
         const arrivedLastSeen = this.followPath(chaseSpd, ctx, true);
@@ -1953,7 +2060,7 @@ export class Creature {
     }
 
     const reachRadius = this.isTraversingStairs
-      ? 0.42
+      ? GAME_CONFIG.creature.behaviorTree.stairArriveRadius
       : this.pathIndex === this.path.length - 1
         ? 0.36
         : 0.28;
@@ -2073,12 +2180,16 @@ export class Creature {
       this.stuckCheckPos.copy(this.position);
       this.stuckTimer = 0;
       if (moved < GAME_CONFIG.creature.stuckMinMoveM) {
+        this.btStuckFlag = true;
         const isFloorStep =
           this.isTraversingStairs || Math.abs(wp.y - this.position.y) > 0.55;
         if (!isFloorStep) {
           this.pathIndex++;
           this.repathTimer = 0;
         } else {
+          // Finish stair step onto destination floor instead of freezing or snapping back down
+          this.position.set(wp.x, wp.y, wp.z);
+          this.pathIndex++;
           this.isTraversingStairs = false;
           this.stairTargetWpIndex = -1;
           this.repathTimer = 0;

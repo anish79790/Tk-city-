@@ -422,15 +422,15 @@ export class SmartHouseInteriorScene {
     this.aquariumHatchOpen = Boolean(unlocked.h5_aquarium_hatch);
     this.kitchenCabinetOpen = Boolean(this.panelUnlocked || unlocked.h5_kitchen_smart_cabinet);
 
-    this.scene.background = new THREE.Color('#dfe8f4');
+    this.scene.background = new THREE.Color('#d6e2f0');
 
-    // Lighting setup (crisp modern daylight + skylight ambience + 4-light pool)
+    // Lighting setup (crisp modern-architectural PBR contrast + 4-light pool)
     const preset = VISTA_LIGHTING_PRESETS[this.timeOfDay];
-    this.ambientLight = new THREE.AmbientLight(preset.ambientHex, preset.ambientIntensity * 0.92);
+    this.ambientLight = new THREE.AmbientLight(0xedf2f8, 0.1);
     this.scene.add(this.ambientLight);
-    this.hemiLight = new THREE.HemisphereLight(0xf0f6ff, 0x9aa8b8, 0.36);
+    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x646e78, 0.28);
     this.scene.add(this.hemiLight);
-    this.sunLight = new THREE.DirectionalLight(preset.sunHex, preset.sunIntensity * 0.9);
+    this.sunLight = new THREE.DirectionalLight(preset.sunHex, preset.sunIntensity * 0.96);
     this.sunLight.position.set(...preset.sunPos);
     this.scene.add(this.sunLight);
 
@@ -550,7 +550,7 @@ export class SmartHouseInteriorScene {
       excludeRoots: Array.from(this.dynamicObjects),
       trackGeo: (g) => this.ownedGeos.push(g),
     });
-    applyAnimeCelShadingToSubtree(this.scene);
+    applyAnimeCelShadingToSubtree(this.scene, undefined, { addOutlines: false });
     this.setTimeOfDay(this.timeOfDay);
     this.validateWallSwitches();
     this.markCollidersDirty();
@@ -720,7 +720,7 @@ export class SmartHouseInteriorScene {
         roughness: 0.4,
       })
     );
-    const ceilingMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.82 }));
+    const ceilingMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0xeaeef3, roughness: 0.86 }));
     const glassMat = this.trackMat(
       new THREE.MeshStandardMaterial({
         color: 0xaad8f5,
@@ -1114,10 +1114,10 @@ export class SmartHouseInteriorScene {
     }) => {
       const bulbMat = this.trackMat(
         new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          emissive: 0xeef7ff,
-          emissiveIntensity: cfg.defaultOn ? 0.65 : 0,
-          roughness: 0.3,
+          color: 0xe8eff6,
+          emissive: 0xd9e8f6,
+          emissiveIntensity: cfg.defaultOn ? 0.38 : 0,
+          roughness: 0.42,
         })
       );
       const fixture = new THREE.Mesh(this.trackGeo(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 12)), bulbMat);
@@ -1127,9 +1127,9 @@ export class SmartHouseInteriorScene {
 
       const poolMat = this.trackMat(
         new THREE.MeshBasicMaterial({
-          color: 0xf4f9ff,
+          color: 0xe4eef8,
           transparent: true,
-          opacity: cfg.defaultOn ? 0.06 : 0,
+          opacity: cfg.defaultOn ? 0.045 : 0,
           depthWrite: false,
         })
       );
@@ -1147,9 +1147,9 @@ export class SmartHouseInteriorScene {
         floor: cfg.floor,
         pos: new THREE.Vector3(cfg.x, cfg.y - 0.15, cfg.z),
         bounds: cfg.bounds,
-        color: 0xf4faff,
-        dayIntensity: 1.55,
-        nightIntensity: 2.3,
+        color: 0xecf3fb,
+        dayIntensity: 1.38,
+        nightIntensity: 2.05,
         distance: 9.2,
         isOn: Boolean(cfg.defaultOn),
         isMotionControlled: Boolean(cfg.isMotionControlled),
@@ -1915,9 +1915,21 @@ export class SmartHouseInteriorScene {
   }
 
   private refreshLampVisual(l: RoomLightAnchor): void {
-    l.bulbMat.color.setHex(l.isOn ? 0xffffff : 0x64748b);
-    l.bulbMat.emissiveIntensity = l.isOn ? (this.timeOfDay === 'day' ? 0.48 : 0.82) : 0;
-    l.poolMat.opacity = l.isOn ? (this.timeOfDay === 'day' ? 0.045 : 0.1) : 0;
+    l.bulbMat.color.setHex(l.isOn ? 0xe8eff6 : 0x526072);
+    l.bulbMat.emissiveIntensity = l.isOn
+      ? this.timeOfDay === 'day'
+        ? 0.32
+        : this.timeOfDay === 'dusk'
+          ? 0.52
+          : 0.62
+      : 0;
+    l.poolMat.opacity = l.isOn
+      ? this.timeOfDay === 'day'
+        ? 0.032
+        : this.timeOfDay === 'dusk'
+          ? 0.062
+          : 0.08
+      : 0;
   }
 
   private refreshDoorLed(d: SmartDoorEntry): void {
@@ -3039,10 +3051,34 @@ export class SmartHouseInteriorScene {
   public setTimeOfDay(phase: TimeOfDayPhase): void {
     this.timeOfDay = phase;
     const preset = VISTA_LIGHTING_PRESETS[phase];
-    this.ambientLight.color.setHex(preset.ambientHex);
-    this.ambientLight.intensity = preset.ambientIntensity * 0.92;
-    this.sunLight.color.setHex(preset.sunHex);
-    this.sunLight.intensity = preset.sunIntensity * 0.9;
+    if (phase === 'night') {
+      this.scene.background = new THREE.Color('#0e1624');
+      this.ambientLight.color.setHex(0x6b82a8);
+      this.ambientLight.intensity = 0.08;
+      this.hemiLight.color.setHex(0x3b5278);
+      this.hemiLight.groundColor.setHex(0x1c212c);
+      this.hemiLight.intensity = 0.15;
+      this.sunLight.color.setHex(0x7ea0d8);
+      this.sunLight.intensity = preset.sunIntensity * 0.42;
+    } else if (phase === 'dusk') {
+      this.scene.background = new THREE.Color('#322636');
+      this.ambientLight.color.setHex(0xd9b8a0);
+      this.ambientLight.intensity = 0.09;
+      this.hemiLight.color.setHex(0xf0a680);
+      this.hemiLight.groundColor.setHex(0x3a3238);
+      this.hemiLight.intensity = 0.2;
+      this.sunLight.color.setHex(preset.sunHex);
+      this.sunLight.intensity = preset.sunIntensity * 0.72;
+    } else {
+      this.scene.background = new THREE.Color('#d6e2f0');
+      this.ambientLight.color.setHex(0xedf2f8);
+      this.ambientLight.intensity = 0.1;
+      this.hemiLight.color.setHex(0xdbeafe);
+      this.hemiLight.groundColor.setHex(0x646e78);
+      this.hemiLight.intensity = 0.28;
+      this.sunLight.color.setHex(preset.sunHex);
+      this.sunLight.intensity = preset.sunIntensity * 0.96;
+    }
     this.sunLight.position.set(...preset.sunPos);
     this.exteriorVista.setTimeOfDay(phase);
     for (const l of this.roomLights) this.refreshLampVisual(l);
@@ -3170,7 +3206,12 @@ export class SmartHouseInteriorScene {
         pl.position.copy(l.pos);
         pl.color.setHex(l.color);
         pl.distance = l.distance;
-        pl.intensity = this.timeOfDay === 'day' ? l.dayIntensity : l.nightIntensity;
+        pl.intensity =
+          this.timeOfDay === 'day'
+            ? l.dayIntensity
+            : this.timeOfDay === 'dusk'
+              ? (l.dayIntensity + l.nightIntensity) * 0.5
+              : l.nightIntensity;
       } else {
         pl.intensity = 0;
       }

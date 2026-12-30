@@ -304,8 +304,8 @@ export class NobitaInteriorScene {
     this.quality = quality;
     this.tex = new NobitaTextureLibrary(quality, maxAniso);
 
-    this.scene.background = new THREE.Color('#9ed0f5');
-    this.scene.fog = new THREE.Fog('#c8e4f7', 26, 78);
+    this.scene.background = new THREE.Color('#a8cde8');
+    this.scene.fog = new THREE.Fog('#d9c9b4', 18, 62);
     this.scene.add(this.root);
     this.scene.add(this.backdropGroup);
     this.root.add(this.ceil1Group);
@@ -356,7 +356,7 @@ export class NobitaInteriorScene {
     this.buildWindowLightShaftsAndDust();
     this.applySavedLayout(loadSavedInteriorLayout());
     this.validateAndSnapSwitches();
-    applyAnimeCelShadingToSubtree(this.root);
+    applyAnimeCelShadingToSubtree(this.root, undefined, { addOutlines: false });
     this.applyShadowFlags();
     this.setTimeOfDay(nightMode ? 'night' : 'day');
   }
@@ -398,12 +398,15 @@ export class NobitaInteriorScene {
   }
 
   private setupLighting(): void {
-    // Atmospheric low indoor ambient (0.28 day, 0.18 night — never fully black!)
-    this.hemiLight = new THREE.HemisphereLight('#eef5ff', '#b8a58e', GAME_CONFIG.lighting.indoorAmbientDay);
+    // Keep interior IBL grounded so ceilings and matte wood/tatami don't wash out
+    this.scene.environmentIntensity = 0.28;
+
+    // Grounded indoor hemisphere bounce (day: cool sky / warm timber ground, dusk/night tuned in setTimeOfDay)
+    this.hemiLight = new THREE.HemisphereLight('#dce8f5', '#7d6a54', 0.42);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight('#fff2d4', 0.58);
-    this.sunLight.position.set(-14, 18, -10);
+    this.sunLight = new THREE.DirectionalLight('#ffdfb0', 0.68);
+    this.sunLight.position.set(-14, 14, -10);
     this.sunLight.castShadow = this.quality !== 'low';
     this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.left = -16;
@@ -414,13 +417,13 @@ export class NobitaInteriorScene {
     this.sunLight.shadow.normalBias = 0.025;
     this.scene.add(this.sunLight);
 
-    this.fillLight = new THREE.DirectionalLight('#d8ecff', 0.22);
+    this.fillLight = new THREE.DirectionalLight('#c2d6ec', 0.14);
     this.fillLight.position.set(14, 11, 14);
     this.scene.add(this.fillLight);
 
     // Pool of 4 real PointLights (capped per quality tier: Low 2, Medium 3, High 4)
     for (let i = 0; i < 4; i++) {
-      const pl = new THREE.PointLight('#ffe8be', 0, 10.5, 1.45);
+      const pl = new THREE.PointLight('#ffdaa6', 0, 10.0, 1.55);
       pl.castShadow = false;
       this.scene.add(pl);
       this.pointLights.push(pl);
@@ -1396,7 +1399,7 @@ export class NobitaInteriorScene {
 
     // === 1F CEILINGS (strictly at y = 3.00, 0.06m thick -> 2.97..3.03, WITH CENTRAL STAIRWELL CUTOUT!) ===
     const ceilWood = (w: number, d: number) => this.tex.getMaterial('ceilingWood', w, d);
-    const ceilWhite = this.tex.solid('#f5f1e6', 0.9);
+    const ceilWhite = this.tex.solid('#e8e1d2', 0.94);
     // West block: Parlor + Tatami Living (x: 0..4.92, z: 0..7.60)
     addBox(this.ceil1Group, 4.92, 0.06, Z_KITCHEN_S, ceilWood(4.92, Z_KITCHEN_S), 2.46, Y_CEIL_1F, Z_KITCHEN_S * 0.5, false, false);
     // Front Genkan/Hall block BEFORE Central Stairwell (x: 4.92..7.30, z: 0..3.55)
@@ -1522,15 +1525,15 @@ export class NobitaInteriorScene {
     const cordMat = this.tex.solid('#52463a', 0.7);
     const shadeMat = new THREE.MeshStandardMaterial({
       color: shadeColor,
-      roughness: 0.52,
-      emissive: new THREE.Color('#ffdf9c'),
-      emissiveIntensity: 0.22,
+      roughness: 0.72,
+      emissive: new THREE.Color('#ffcf86'),
+      emissiveIntensity: 0.16,
     });
     const bulbMat = new THREE.MeshStandardMaterial({
-      color: '#fff8e6',
-      roughness: 0.25,
-      emissive: new THREE.Color('#ffdf9a'),
-      emissiveIntensity: 1.0,
+      color: '#fff0d2',
+      roughness: 0.48,
+      emissive: new THREE.Color('#ffcf82'),
+      emissiveIntensity: 0.72,
     });
     this.lampGlowMats.push(bulbMat);
 
@@ -1550,9 +1553,9 @@ export class NobitaInteriorScene {
     // Soft radial floor light-pool decal (illuminates rooms beyond the real PointLight cap!)
     const poolMat = new THREE.MeshBasicMaterial({
       map: this.radialPoolTex,
-      color: 0xffefc8,
+      color: 0xffd79a,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.24,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       polygonOffset: true,
@@ -1568,10 +1571,10 @@ export class NobitaInteriorScene {
       id,
       label: name,
       pos: new THREE.Vector3(x, ceilY - 0.65, z),
-      color: 0xffe9c2,
-      dayIntensity: dayI * 1.15,
-      nightIntensity: nightI * 1.2,
-      distance: 10.5,
+      color: 0xffdaa6,
+      dayIntensity: dayI * 0.92,
+      nightIntensity: nightI * 1.08,
+      distance: 10.0,
       isOn: true,
       bulbMat,
       shadeMat,
@@ -1751,7 +1754,7 @@ export class NobitaInteriorScene {
         }
       });
     });
-    this.addCeilingLamp(4.9, Y_CEIL_1F, 9.2, '#ffffff', 1.4, 2.45, 'lamp_kitchen', 'Kitchen-Dining Lamp');
+    this.addCeilingLamp(4.9, Y_CEIL_1F, 9.2, '#f0eadc', 1.4, 2.45, 'lamp_kitchen', 'Kitchen-Dining Lamp');
 
     // --- 5. EAST WET-ROOM WING: TOILET + BATHROOM + WASHROOM (x 7.30..9.55, z 2.95..7.60) ---
     // 5A. TOILET (z 2.95..4.35) — Sculpted Lathe porcelain commode facing West (-X) with cistern flush to East wall
@@ -2566,11 +2569,11 @@ export class NobitaInteriorScene {
   }
 
   private syncRoomLightVisuals(anchor: RoomLightAnchor): void {
-    const nightBoost = this.timeOfDay === 'night' ? 1.35 : this.timeOfDay === 'dusk' ? 1.15 : 0.85;
+    const nightBoost = this.timeOfDay === 'night' ? 1.15 : this.timeOfDay === 'dusk' ? 1.0 : 0.72;
     if (anchor.isOn) {
-      anchor.bulbMat.emissiveIntensity = 1.45 * nightBoost;
-      anchor.shadeMat.emissiveIntensity = 0.42 * nightBoost;
-      anchor.poolMat.opacity = this.timeOfDay === 'night' ? 0.55 : 0.36;
+      anchor.bulbMat.emissiveIntensity = 0.82 * nightBoost;
+      anchor.shadeMat.emissiveIntensity = 0.24 * nightBoost;
+      anchor.poolMat.opacity = this.timeOfDay === 'night' ? 0.38 : this.timeOfDay === 'dusk' ? 0.3 : 0.22;
     } else {
       anchor.bulbMat.emissiveIntensity = 0.0;
       anchor.shadeMat.emissiveIntensity = 0.0;
@@ -3607,55 +3610,73 @@ export class NobitaInteriorScene {
     this.nightMode = phase === 'night';
 
     if (phase === 'night') {
-      this.scene.background = new THREE.Color('#152036');
-      if (this.scene.fog instanceof THREE.Fog) this.scene.fog.color.set('#1b2944');
-      this.hemiLight.intensity = GAME_CONFIG.lighting.indoorAmbientNight;
-      this.hemiLight.color.set('#6d8bc4');
-      this.hemiLight.groundColor.set('#2b2c38');
-      this.sunLight.intensity = 0.16;
-      this.sunLight.color.set('#7fa4e0');
-      this.fillLight.intensity = 0.12;
+      this.scene.background = new THREE.Color('#121c30');
+      if (this.scene.fog instanceof THREE.Fog) {
+        this.scene.fog.color.set('#162138');
+        this.scene.fog.near = 14;
+        this.scene.fog.far = 52;
+      }
+      this.scene.environmentIntensity = 0.16;
+      this.hemiLight.intensity = 0.18;
+      this.hemiLight.color.set('#5c77a8');
+      this.hemiLight.groundColor.set('#222530');
+      this.sunLight.intensity = 0.18;
+      this.sunLight.color.set('#7496d4');
+      this.fillLight.intensity = 0.09;
+      this.fillLight.color.set('#3c4e75');
       for (const m of this.shaftMats) {
         m.color.set('#7ca6f0');
-        m.opacity = 0.18;
+        m.opacity = 0.16;
       }
       if (this.dustPoints && this.dustPoints.material instanceof THREE.PointsMaterial) {
         this.dustPoints.material.color.set('#a8c4f5');
-        this.dustPoints.material.opacity = 0.3;
+        this.dustPoints.material.opacity = 0.28;
       }
     } else if (phase === 'dusk') {
-      this.scene.background = new THREE.Color('#d97c54');
-      if (this.scene.fog instanceof THREE.Fog) this.scene.fog.color.set('#e08e62');
-      this.hemiLight.intensity = GAME_CONFIG.lighting.indoorAmbientDusk;
-      this.hemiLight.color.set('#ffd0a6');
-      this.hemiLight.groundColor.set('#6e4e44');
-      this.sunLight.intensity = 0.42;
-      this.sunLight.color.set('#ff9955');
-      this.fillLight.intensity = 0.18;
+      this.scene.background = new THREE.Color('#cc734c');
+      if (this.scene.fog instanceof THREE.Fog) {
+        this.scene.fog.color.set('#b87654');
+        this.scene.fog.near = 16;
+        this.scene.fog.far = 58;
+      }
+      this.scene.environmentIntensity = 0.22;
+      this.hemiLight.intensity = 0.26;
+      this.hemiLight.color.set('#f5bc86');
+      this.hemiLight.groundColor.set('#523b30');
+      this.sunLight.intensity = 0.48;
+      this.sunLight.color.set('#ff9650');
+      this.fillLight.intensity = 0.12;
+      this.fillLight.color.set('#7b88b0');
       for (const m of this.shaftMats) {
         m.color.set('#ff9f58');
-        m.opacity = 0.42;
+        m.opacity = 0.38;
       }
       if (this.dustPoints && this.dustPoints.material instanceof THREE.PointsMaterial) {
         this.dustPoints.material.color.set('#ffc594');
-        this.dustPoints.material.opacity = 0.54;
+        this.dustPoints.material.opacity = 0.48;
       }
     } else {
-      this.scene.background = new THREE.Color('#9ed0f5');
-      if (this.scene.fog instanceof THREE.Fog) this.scene.fog.color.set('#c8e4f7');
-      this.hemiLight.intensity = GAME_CONFIG.lighting.indoorAmbientDay;
-      this.hemiLight.color.set('#eef5ff');
-      this.hemiLight.groundColor.set('#b8a58e');
-      this.sunLight.intensity = 0.58;
-      this.sunLight.color.set('#fff2d4');
-      this.fillLight.intensity = 0.22;
+      this.scene.background = new THREE.Color('#a8cde8');
+      if (this.scene.fog instanceof THREE.Fog) {
+        this.scene.fog.color.set('#d9c9b4');
+        this.scene.fog.near = 18;
+        this.scene.fog.far = 62;
+      }
+      this.scene.environmentIntensity = 0.28;
+      this.hemiLight.intensity = 0.42;
+      this.hemiLight.color.set('#dce8f5');
+      this.hemiLight.groundColor.set('#7d6a54');
+      this.sunLight.intensity = 0.68;
+      this.sunLight.color.set('#ffdfb0');
+      this.fillLight.intensity = 0.14;
+      this.fillLight.color.set('#c2d6ec');
       for (const m of this.shaftMats) {
-        m.color.set('#fff1cc');
-        m.opacity = 0.34;
+        m.color.set('#ffe7b8');
+        m.opacity = 0.28;
       }
       if (this.dustPoints && this.dustPoints.material instanceof THREE.PointsMaterial) {
-        this.dustPoints.material.color.set('#fff5d8');
-        this.dustPoints.material.opacity = 0.52;
+        this.dustPoints.material.color.set('#ffeed0');
+        this.dustPoints.material.opacity = 0.46;
       }
     }
 
@@ -4082,8 +4103,8 @@ export class NobitaInteriorScene {
       if (!a.isOn) {
         a.poolMat.opacity = 0;
       } else {
-        const basePool = this.timeOfDay === 'night' ? 0.52 : 0.34;
-        a.poolMat.opacity = litSet.has(a) ? basePool : Math.min(0.72, basePool + 0.18);
+        const basePool = this.timeOfDay === 'night' ? 0.38 : this.timeOfDay === 'dusk' ? 0.3 : 0.22;
+        a.poolMat.opacity = litSet.has(a) ? basePool : Math.min(0.52, basePool + 0.14);
       }
     }
   }

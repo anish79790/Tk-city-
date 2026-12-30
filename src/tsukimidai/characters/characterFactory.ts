@@ -2426,15 +2426,21 @@ export class StylizedHumanCharacter {
       color: '#ffffff',
       map: this.atlasTex ?? undefined,
       roughnessMap: roughMap ?? undefined,
-      roughness: roughMap ? 1.0 : 0.72,
+      roughness: roughMap ? 1.0 : 0.78,
       metalness: 0.04,
+      envMapIntensity: 0.55,
       emissive: new THREE.Color('#fff5ea'),
       emissiveMap: this.atlasTex ?? undefined,
-      emissiveIntensity: 0.16,
+      emissiveIntensity: 0.04,
     });
     this.outlineMat = new THREE.MeshBasicMaterial({
       color: '#2c242c',
       side: THREE.BackSide,
+      visible: false,
+      transparent: true,
+      opacity: 0,
+      colorWrite: false,
+      depthWrite: false,
     });
 
     // 3. Shared Skeleton

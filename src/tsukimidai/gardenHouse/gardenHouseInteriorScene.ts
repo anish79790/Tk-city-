@@ -347,8 +347,8 @@ export class GardenHouseInteriorScene {
     this.loreNotes = new House2LoreNotesPropSet();
     this.root.add(this.loreNotes.root);
 
-    // Apply crisp, sunlit Doraemon 3D anime cel-shading + 3D ink outlines across all interior architecture & props
-    applyAnimeCelShadingToSubtree(this.root);
+    // Apply grounded warm Japanese residence PBR shading without comic ink outlines
+    applyAnimeCelShadingToSubtree(this.root, undefined, { addOutlines: false });
 
     this.defineAuditMetadata();
     this.applyComfortRoomScale();
@@ -419,13 +419,13 @@ export class GardenHouseInteriorScene {
   }
 
   private setupLighting(): void {
-    this.hemiLight = new THREE.HemisphereLight(0xdff3ff, 0xc9b498, 0.44);
+    this.hemiLight = new THREE.HemisphereLight(0xdce8f5, 0x7d6a54, 0.46);
     this.scene.add(this.hemiLight);
 
-    this.ambientLight = new THREE.AmbientLight(0xfff5e4, 0.14);
+    this.ambientLight = new THREE.AmbientLight(0xfff4e0, 0.12);
     this.scene.add(this.ambientLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff1cf, 0.94);
+    this.sunLight = new THREE.DirectionalLight(0xffeec8, 1.02);
     this.sunLight.position.set(14, 24, -12);
     this.scene.add(this.sunLight);
 
@@ -2554,11 +2554,11 @@ export class GardenHouseInteriorScene {
       { id: 'h2_lamp_hall', label: '1F Hall Lamp', x: 4.85, y: Y_CEIL_1F - 0.14, z: 3.3, floorY: Y_1F, color: 0xffe4b0, dayInt: 0.36, nightInt: 1.95 },
       { id: 'h2_lamp_music', label: 'Living Room Lamp', x: 8.35, y: Y_CEIL_1F - 0.16, z: 2.5, floorY: Y_1F, color: 0xfff0cc, dayInt: 0.44, nightInt: 2.3 },
       { id: 'h2_lamp_tea', label: 'Tatami Room Lamp', x: 1.9, y: Y_CEIL_1F - 0.16, z: 2.8, floorY: Y_1F, color: 0xffdfaa, dayInt: 0.4, nightInt: 2.15 },
-      { id: 'h2_lamp_kitchen', label: 'Kitchen Lamp', x: 8.35, y: Y_CEIL_1F - 0.16, z: 7.2, floorY: Y_1F, color: 0xf4f8ff, dayInt: 0.44, nightInt: 2.3 },
+      { id: 'h2_lamp_kitchen', label: 'Kitchen Lamp', x: 8.35, y: Y_CEIL_1F - 0.16, z: 7.2, floorY: Y_1F, color: 0xfff0d4, dayInt: 0.44, nightInt: 2.3 },
       { id: 'h2_lamp_annex', label: 'Stair Hall Lamp', x: 4.4, y: Y_CEIL_1F - 0.16, z: 5.1, floorY: Y_1F, color: 0xffe8c2, dayInt: 0.34, nightInt: 1.85 },
-      { id: 'h2_lamp_toilet', label: 'Toilet Lamp', x: 3.12, y: Y_CEIL_1F - 0.16, z: 6.56, floorY: Y_1F, color: 0xf4f9ff, dayInt: 0.34, nightInt: 1.8 },
-      { id: 'h2_lamp_wash', label: 'Washroom Lamp', x: 3.68, y: Y_CEIL_1F - 0.16, z: 8.32, floorY: Y_1F, color: 0xeef7ff, dayInt: 0.38, nightInt: 2.0 },
-      { id: 'h2_lamp_bath', label: 'Bathroom Lamp', x: 1.18, y: Y_CEIL_1F - 0.16, z: 7.55, floorY: Y_1F, color: 0xe5f5ff, dayInt: 0.38, nightInt: 2.0 },
+      { id: 'h2_lamp_toilet', label: 'Toilet Lamp', x: 3.12, y: Y_CEIL_1F - 0.16, z: 6.56, floorY: Y_1F, color: 0xfff3de, dayInt: 0.34, nightInt: 1.8 },
+      { id: 'h2_lamp_wash', label: 'Washroom Lamp', x: 3.68, y: Y_CEIL_1F - 0.16, z: 8.32, floorY: Y_1F, color: 0xf5f2e6, dayInt: 0.38, nightInt: 2.0 },
+      { id: 'h2_lamp_bath', label: 'Bathroom Lamp', x: 1.18, y: Y_CEIL_1F - 0.16, z: 7.55, floorY: Y_1F, color: 0xedf3f5, dayInt: 0.38, nightInt: 2.0 },
       { id: 'h2_lamp_landing', label: '2F Landing Lamp', x: 4.85, y: Y_CEIL_2F - 0.16, z: 8.65, floorY: Y_2F, color: 0xffe4b0, dayInt: 0.36, nightInt: 1.95 },
       { id: 'h2_lamp_girl', label: "Shizuka's Room Lamp", x: 4.05, y: Y_CEIL_2F - 0.16, z: 3.0, floorY: Y_2F, color: 0xffe8d2, dayInt: 0.42, nightInt: 2.2 },
       { id: 'h2_lamp_parents', label: "Parents' Room Lamp", x: 8.35, y: Y_CEIL_2F - 0.16, z: 7.0, floorY: Y_2F, color: 0xffe0ad, dayInt: 0.4, nightInt: 2.1 },
@@ -2568,21 +2568,22 @@ export class GardenHouseInteriorScene {
     const lampMap = new Map<string, RoomLightAnchor>();
     for (const d of lampDefs) {
       const shadeMat = new THREE.MeshStandardMaterial({
-        color: '#f4ebd8',
-        roughness: 0.5,
+        color: '#efe3ca',
+        roughness: 0.58,
         emissive: new THREE.Color(d.color),
-        emissiveIntensity: 0.45,
+        emissiveIntensity: 0.28,
       });
       const bulbMat = new THREE.MeshStandardMaterial({
-        color: '#fffdf2',
+        color: '#fff3d6',
+        roughness: 0.32,
         emissive: new THREE.Color(d.color),
-        emissiveIntensity: 1.3,
+        emissiveIntensity: 0.85,
       });
       const poolMat = new THREE.MeshBasicMaterial({
         map: this.radialPoolTex ?? undefined,
         color: d.color,
         transparent: true,
-        opacity: 0.25,
+        opacity: 0.16,
         depthWrite: false,
       });
 
@@ -3233,11 +3234,12 @@ export class GardenHouseInteriorScene {
   // LIGHTING, TIME OF DAY & PER-FRAME UPDATE
   // ============================================================================
   private refreshLightMaterials(): void {
+    const isDay = this.timeOfDay === 'day';
     for (const l of this.roomLights) {
       const lit = !this.powerOut && l.isOn;
-      l.bulbMat.emissiveIntensity = lit ? 1.35 : 0.0;
-      l.shadeMat.emissiveIntensity = lit ? 0.45 : 0.0;
-      l.poolMat.opacity = lit ? (this.timeOfDay === 'day' ? 0.22 : 0.34) : 0.0;
+      l.bulbMat.emissiveIntensity = lit ? (isDay ? 0.58 : 0.85) : 0.0;
+      l.shadeMat.emissiveIntensity = lit ? (isDay ? 0.18 : 0.28) : 0.0;
+      l.poolMat.opacity = lit ? (isDay ? 0.14 : 0.28) : 0.0;
       if (l.switchRocker) {
         l.switchRocker.rotation.x = l.isOn ? -0.18 : 0.18;
       }
@@ -3250,30 +3252,29 @@ export class GardenHouseInteriorScene {
     const preset = this.exteriorVista.setTimeOfDay(this.timeOfDay);
 
     if (this.powerOut) {
-      this.hemiLight.color.setHex(preset.hemiSky);
-      this.hemiLight.groundColor.setHex(0x3a322c);
-      this.hemiLight.intensity = isDay ? 0.56 : isDusk ? 0.24 : 0.12;
-      this.ambientLight.color.setHex(preset.ambientHex);
-      this.ambientLight.intensity = isDay ? 0.24 : isDusk ? 0.1 : 0.06;
-      this.sunLight.color.setHex(preset.sunHex);
-      this.sunLight.intensity = isDay ? 0.45 : isDusk ? 0.18 : 0.06;
-      this.scene.background = new THREE.Color(preset.bgHex);
-      (this.scene.fog as THREE.Fog).color.setHex(preset.fogHex);
+      this.hemiLight.color.setHex(isDay ? 0xdce8f5 : isDusk ? 0xdc9a74 : 0x3e567d);
+      this.hemiLight.groundColor.setHex(isDay ? 0x3a322c : isDusk ? 0x2b221e : 0x1c1816);
+      this.hemiLight.intensity = isDay ? 0.34 : isDusk ? 0.2 : 0.12;
+      this.ambientLight.color.setHex(isDay ? 0xeae3d5 : isDusk ? 0xd9aa88 : 0x6b82ab);
+      this.ambientLight.intensity = isDay ? 0.09 : isDusk ? 0.07 : 0.05;
+      this.sunLight.color.setHex(isDay ? 0xffebd0 : isDusk ? 0xff8f4a : 0x8eaad9);
+      this.sunLight.intensity = isDay ? 0.48 : isDusk ? 0.22 : 0.08;
     } else {
-      this.hemiLight.color.setHex(preset.hemiSky);
-      this.hemiLight.groundColor.setHex(preset.hemiGround);
-      this.hemiLight.intensity = preset.hemiIntensity;
-      this.ambientLight.color.setHex(preset.ambientHex);
-      this.ambientLight.intensity = preset.ambientIntensity;
-      this.sunLight.color.setHex(preset.sunHex);
-      this.sunLight.intensity = preset.sunIntensity;
-      this.sunLight.position.set(preset.sunPos[0], preset.sunPos[1], preset.sunPos[2]);
-      this.scene.background = new THREE.Color(preset.bgHex);
-      const fog = this.scene.fog as THREE.Fog;
-      fog.color.setHex(preset.fogHex);
-      fog.near = preset.fogNear;
-      fog.far = preset.fogFar;
+      this.hemiLight.color.setHex(isDay ? 0xdce8f5 : isDusk ? 0xf2ad82 : 0x466391);
+      this.hemiLight.groundColor.setHex(isDay ? 0x7d6a54 : isDusk ? 0x594235 : 0x241f1b);
+      this.hemiLight.intensity = isDay ? 0.46 : isDusk ? 0.34 : 0.28;
+      this.ambientLight.color.setHex(isDay ? 0xfff4e0 : isDusk ? 0xffcaa0 : 0x7f98c2);
+      this.ambientLight.intensity = isDay ? 0.12 : isDusk ? 0.11 : 0.1;
+      this.sunLight.color.setHex(isDay ? 0xffeec8 : isDusk ? 0xff9652 : 0x9bb8e8);
+      this.sunLight.intensity = isDay ? 1.02 : isDusk ? 0.92 : 0.36;
     }
+
+    this.sunLight.position.set(preset.sunPos[0], preset.sunPos[1], preset.sunPos[2]);
+    this.scene.background = new THREE.Color(preset.bgHex);
+    const fog = this.scene.fog as THREE.Fog;
+    fog.color.setHex(preset.fogHex);
+    fog.near = preset.fogNear;
+    fog.far = preset.fogFar;
 
     const winColor = isDay ? '#d8eef8' : isDusk ? '#f0a672' : '#1a2740';
     const winOpacity = isDay ? (this.powerOut ? 0.72 : 0.58) : isDusk ? 0.52 : 0.32;

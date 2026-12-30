@@ -2835,24 +2835,72 @@ export function buildSingleEntityObject(
     const platH = 0.88;
     const batch = new GeometryBatcher();
 
-    const concMat = mats.toon('#cfcdc6', 'stationConcrete');
-    const concDarkMat = mats.toon('#96989c', 'stationConcreteEdge');
-    const yellowTenjiMat = mats.toon('#f0c83b', 'stationTenji');
-    const steelBlueMat = mats.toon('#4c6a88', 'stationSteel');
-    const darkSteelMat = mats.toon('#3d4650', 'stationDarkSteel');
-    const chromeMat = mats.toon('#d8e0e8', 'stationChrome');
-    const woodBenchMat = mats.woodSlats('#a97848');
-    const plasterMat = mats.plasterWall('#f2efe6');
-    const wainscotMat = mats.woodSlats('#8a6544');
-    const canopyRoofMat = mats.roofTiles(PALETTE.stationCanopy);
-    const glassMat = mats.windowGlass('#8fb8d6');
-    const lampMat = mats.toon('#fff6dc', 'stationLamp');
-    const gateGreenMat = mats.toon('#38c468', 'stationGateArrow');
-    const shelterRoofMat = mats.windowGlass('#a9cde4');
+    const concMat = mats.detailedConcrete('#a6a39c', 3);
+    const concDarkMat = mats.detailedConcrete('#7d7b76', 3);
+    const yellowTenjiMat = new THREE.MeshStandardMaterial({
+      color: '#b8952e',
+      roughness: 0.88,
+      metalness: 0.03,
+    });
+    const steelBlueMat = new THREE.MeshStandardMaterial({
+      color: '#4e5864',
+      metalness: 0.48,
+      roughness: 0.50,
+    });
+    const darkSteelMat = new THREE.MeshStandardMaterial({
+      color: '#343b43',
+      metalness: 0.54,
+      roughness: 0.54,
+    });
+    const chromeMat = new THREE.MeshStandardMaterial({
+      color: '#b7c0c9',
+      metalness: 0.72,
+      roughness: 0.36,
+    });
+    const woodBenchMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      map: mats.woodSlats('#725a43').map ?? undefined,
+      roughness: 0.88,
+      metalness: 0.02,
+    });
+    const plasterMat = mats.plasterWall('#dedad0');
+    const wainscotMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      map: mats.woodSlats('#6e553e').map ?? undefined,
+      roughness: 0.86,
+      metalness: 0.02,
+    });
+    const canopyRoofMat = new THREE.MeshStandardMaterial({
+      color: '#667887',
+      roughness: 0.46,
+      metalness: 0.14,
+    });
+    const glassMat = mats.windowGlass('#7f9fb3');
+    const lampMat = new THREE.MeshStandardMaterial({
+      color: '#f2ead4',
+      emissive: new THREE.Color('#ffe5b0'),
+      emissiveIntensity: 0.45,
+      roughness: 0.28,
+      metalness: 0.04,
+    });
+    const gateGreenMat = new THREE.MeshStandardMaterial({
+      color: '#3ca363',
+      emissive: new THREE.Color('#2d9654'),
+      emissiveIntensity: 0.35,
+      roughness: 0.38,
+      metalness: 0.08,
+    });
+    const shelterRoofMat = new THREE.MeshStandardMaterial({
+      color: '#667887',
+      roughness: 0.46,
+      metalness: 0.10,
+      transparent: true,
+      opacity: 0.80,
+    });
 
     // 1. Walkable Concrete Platform (local x: -3.32..+1.35 -> world -37.82..-33.15, flush beside track1X train doors!)
     batch.addBox(4.67, platH, rail.platformLen, concMat, -0.985, platH * 0.5, 0, 0, 0, 0, true);
-    // Track-side dark concrete coping lip + bright yellow tactile Braille safety strip (tenji blocks!)
+    // Track-side dark concrete coping lip + weathered ochre tactile Braille safety strip (tenji blocks!)
     batch.addBox(0.22, 0.14, rail.platformLen + 0.04, concDarkMat, -3.28, platH - 0.05, 0);
     batch.addBox(0.30, 0.03, rail.platformLen - 0.8, yellowTenjiMat, -2.90, platH + 0.015, 0);
     // Subtle dark concrete base plinth along east platform edge
@@ -2868,10 +2916,18 @@ export function buildSingleEntityObject(
     const eastStepRise = platH / eastSteps;
     const eastSlope = Math.atan2(platH, eastRunTotal);
     const eastRampLen = Math.hypot(eastRunTotal, platH);
-    const brassStripMat = mats.toon('#cfa84b', 'stationStairBrass');
-    const grateMat = mats.toon('#4a5058', 'stationDrainGrate');
-    const plazaTileMat = mats.detailedConcrete('#c7c3b8', 6);
-    const curbCapMat = mats.toon('#b4b2aa', 'stationCurbCap');
+    const brassStripMat = new THREE.MeshStandardMaterial({
+      color: '#a88a3c',
+      metalness: 0.62,
+      roughness: 0.44,
+    });
+    const grateMat = new THREE.MeshStandardMaterial({
+      color: '#3d4248',
+      metalness: 0.62,
+      roughness: 0.58,
+    });
+    const plazaTileMat = mats.detailedConcrete('#b4b0a7', 6);
+    const curbCapMat = mats.detailedConcrete('#918e87', 2);
 
     // East Staircase: local x from +1.34 (y=0.88) down to +3.56 (y=0.0), width z: -2.70..+2.70
     for (let s = 0; s < eastSteps; s++) {
@@ -3070,11 +3126,33 @@ export function buildSingleEntityObject(
     batch.addBox(3.85, 0.32, 6.45, canopyRoofMat, 3.22, 3.48, -5.85, 0, 0, -0.08, true);
 
     // Warm Lit Clerk Interior Booth Details inside Alcove (z = -3.35..-2.96)
-    batch.addBox(1.88, 1.24, 0.06, mats.toon('#f3ead6', 'ticketBoothInnerWall'), 3.68, 1.64, -3.34);
+    batch.addBox(
+      1.88,
+      1.24,
+      0.06,
+      new THREE.MeshStandardMaterial({ color: '#dfd6c2', roughness: 0.88, metalness: 0.02 }),
+      3.68,
+      1.64,
+      -3.34
+    );
     batch.addBox(1.88, 0.06, 0.32, woodBenchMat, 3.68, 0.99, -3.16);
     // Clerk POS ticket terminal + CRT monitor + desk pass-rack + warm brass task lamp
     batch.addBox(0.34, 0.28, 0.24, darkSteelMat, 3.18, 1.16, -3.16);
-    batch.addBox(0.30, 0.22, 0.03, mats.toon('#5ab0e6', 'ticketMonitorGlow'), 3.18, 1.18, -3.03);
+    batch.addBox(
+      0.30,
+      0.22,
+      0.03,
+      new THREE.MeshStandardMaterial({
+        color: '#4d91bd',
+        emissive: new THREE.Color('#3b7da8'),
+        emissiveIntensity: 0.35,
+        roughness: 0.28,
+        metalness: 0.08,
+      }),
+      3.18,
+      1.18,
+      -3.03
+    );
     batch.addBox(0.24, 0.16, 0.18, chromeMat, 3.55, 1.10, -3.14);
     batch.addCylinder(0.025, 0.025, 0.26, 8, chromeMat, 4.24, 1.15, -3.15);
     batch.addCylinder(0.08, 0.12, 0.09, 10, lampMat, 4.24, 1.30, -3.12);
@@ -3101,17 +3179,51 @@ export function buildSingleEntityObject(
     }
 
     // Illuminated Ticket Office Fascia Signboard above Counter (`きっぷうりば · TICKETS`)
-    batch.addBox(2.95, 0.44, 0.09, mats.signboard('きっぷうりば · TICKETS & INFO', '#1b3858', '#ffffff', '#f0c83b'), 3.22, 2.58, -2.84, 0, 0, 0, true);
+    batch.addBox(2.95, 0.44, 0.09, mats.signboard('きっぷうりば · TICKETS & INFO', '#1b3858', '#ffffff', '#b8952e'), 3.22, 2.58, -2.84, 0, 0, 0, true);
     batch.addBox(3.04, 0.05, 0.22, darkSteelMat, 3.22, 2.82, -2.80);
 
     // Automated IC Card / Ticket Vending Kiosk + Framed Route & Fare Map on Left Bay (x = 2.13)
     batch.addBox(1.06, 0.56, 0.06, darkSteelMat, 2.13, 2.18, -2.84);
     batch.addBox(0.98, 0.48, 0.07, fareChartMat, 2.13, 2.18, -2.83);
     // IC Ticket Machine casing & touchscreen
-    batch.addBox(0.76, 1.56, 0.24, mats.toon('#2e5c8a', 'stationTicketVending'), 2.13, 0.78, -2.84, 0, 0, 0, true);
-    batch.addBox(0.68, 0.20, 0.25, mats.signboard('IC · きっぷ', '#183754', '#ffffff', '#38c468'), 2.13, 1.44, -2.83);
-    batch.addBox(0.42, 0.32, 0.03, mats.toon('#63b8ec', 'ticketVendingScreen'), 2.04, 1.08, -2.71);
-    batch.addBox(0.16, 0.14, 0.03, mats.toon('#2d8659', 'icReaderPad'), 2.36, 0.94, -2.71);
+    batch.addBox(
+      0.76,
+      1.56,
+      0.24,
+      new THREE.MeshStandardMaterial({ color: '#365470', metalness: 0.36, roughness: 0.52 }),
+      2.13,
+      0.78,
+      -2.84,
+      0,
+      0,
+      0,
+      true
+    );
+    batch.addBox(0.68, 0.20, 0.25, mats.signboard('IC · きっぷ', '#183754', '#ffffff', '#3ca363'), 2.13, 1.44, -2.83);
+    batch.addBox(
+      0.42,
+      0.32,
+      0.03,
+      new THREE.MeshStandardMaterial({
+        color: '#5399c4',
+        emissive: new THREE.Color('#4184ad'),
+        emissiveIntensity: 0.35,
+        roughness: 0.26,
+        metalness: 0.08,
+      }),
+      2.04,
+      1.08,
+      -2.71
+    );
+    batch.addBox(
+      0.16,
+      0.14,
+      0.03,
+      new THREE.MeshStandardMaterial({ color: '#2b6e4d', roughness: 0.44, metalness: 0.12 }),
+      2.36,
+      0.94,
+      -2.71
+    );
     batch.addBox(0.54, 0.12, 0.08, chromeMat, 2.13, 0.66, -2.70);
 
     // Street-facing office window on East facade (x = +4.91)
@@ -3129,7 +3241,7 @@ export function buildSingleEntityObject(
     // 7. Center Walk-Through Concourse Canopy, Overhead LED Departure Display & Kaisatsu Gates (z: -2.72..+2.85)
     // Elevated entrance portico roof overhead (y = 3.55..4.10) + Station Signboard facing plaza!
     batch.addBox(3.85, 0.28, 6.2, canopyRoofMat, 3.28, 3.72, 0, 0, 0, -0.06, true);
-    batch.addBox(0.16, 0.86, 4.4, mats.signboard('月見台駅  TSUKIMIDAI STA.', '#2d5c8e', '#ffffff', '#f0c83b'), 5.15, 3.32, 0, 0, Math.PI / 2, 0, true);
+    batch.addBox(0.16, 0.86, 4.4, mats.signboard('月見台駅  TSUKIMIDAI STA.', '#2d5c8e', '#ffffff', '#b8952e'), 5.15, 3.32, 0, 0, Math.PI / 2, 0, true);
     // Dual-Sided Overhead Concourse LED Departure Signboard above walkway (y = 2.94 — well above player height!)
     batch.addBox(1.88, 0.60, 0.14, darkSteelMat, 3.35, 2.94, -0.95, 0, 0, 0, true);
     batch.addBox(1.78, 0.52, 0.02, ledMat, 3.35, 2.94, -0.875);
@@ -3157,7 +3269,7 @@ export function buildSingleEntityObject(
       });
     }
     // Overhead illuminated yellow/dark EXIT sign pointing straight out toward Tsukimidai Town plaza!
-    batch.addBox(0.08, 0.40, 1.48, mats.signboard('出口  EXIT  →', '#f2c83b', '#1b2028', '#1b2028'), 3.92, 2.74, 0.0, 0, -Math.PI / 2, 0, true);
+    batch.addBox(0.08, 0.40, 1.48, mats.signboard('出口  EXIT  →', '#b8952e', '#1b2028', '#1b2028'), 3.92, 2.74, 0.0, 0, -Math.PI / 2, 0, true);
     batch.addCylinder(0.016, 0.016, 0.66, 6, chromeMat, 3.92, 3.24, -0.52);
     batch.addCylinder(0.016, 0.016, 0.66, 6, chromeMat, 3.92, 3.24, 0.52);
 
@@ -3203,7 +3315,7 @@ export function buildSingleEntityObject(
       batch.addBox(1.65, 0.012, 0.06, yellowTenjiMat, 8.28, 0.045, szStripe, 0, 0, 0, false);
     }
     batch.addBox(0.08, 0.16, 3.9, chromeMat, 9.02, 0.10, 2.75, 0, 0, 0, true);
-    batch.addBox(0.68, 0.24, 0.05, mats.signboard('駐輪場  BIKE', '#2e5c8a', '#ffffff', '#f0c83b'), 8.35, 2.60, 0.56, 0, 0, 0, true);
+    batch.addBox(0.68, 0.24, 0.05, mats.signboard('駐輪場  BIKE', '#2e5c8a', '#ffffff', '#b8952e'), 8.35, 2.60, 0.56, 0, 0, 0, true);
 
     // 10. West Track-Edge Safety Guard split around the parked train's open center doorway (z: -0.86..+0.86 wide open!)
     localColliders.push(
@@ -3228,7 +3340,7 @@ export function buildSingleEntityObject(
     batch.addBox(0.56, 0.04, 1.66, yellowTenjiMat, -3.26, platH + 0.015, 0, 0, 0, 0, true);
     batch.addBox(0.46, 0.025, 1.54, darkSteelMat, -3.26, platH + 0.022, 0, 0, 0, 0, false);
 
-    group.add(batch.build(mats, true, true));
+    group.add(stripBatchOutlines(batch.build(mats, true, true)));
   } else if (subtype === 'baseball') {
     const batch = new GeometryBatcher();
     batch.addBox(17.5, 0.08, 17.5, mats.dirtGround(PALETTE.sand, false), 0, 0.03, 4.5, 0, Math.PI / 4, 0);

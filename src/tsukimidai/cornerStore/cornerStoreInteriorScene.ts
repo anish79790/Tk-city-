@@ -425,8 +425,8 @@ export class CornerStoreInteriorScene {
     this.applyComfortRoomScale();
     this.registerAttractors();
 
-    // Apply crisp, sunlit 3D anime cel-shading + 3D ink outlines across all interior architecture & props
-    applyAnimeCelShadingToSubtree(this.scene, (m) => this.ownedMats.push(m));
+    // Apply grounded semi-realistic PBR shading without anime ink outlines
+    applyAnimeCelShadingToSubtree(this.scene, (m) => this.ownedMats.push(m), { addOutlines: false });
 
     // Build 3-floor NavGrid (1F + 2F + Attic 3F) in widened world space
     this.navGrid = this.buildNavGrid();
@@ -550,10 +550,10 @@ export class CornerStoreInteriorScene {
   }
 
   private setupLighting(): void {
-    this.ambientLight = new THREE.AmbientLight('#fff4e2', 0.62);
+    this.ambientLight = new THREE.AmbientLight('#fff4e2', 0.18);
     this.scene.add(this.ambientLight);
 
-    this.hemiLight = new THREE.HemisphereLight('#b8e2ff', '#d2b48c', 0.92);
+    this.hemiLight = new THREE.HemisphereLight('#dce8f5', '#7d6a54', 0.48);
     this.scene.add(this.hemiLight);
 
     this.sunLight = new THREE.DirectionalLight('#fff2d2', 1.15);
@@ -607,7 +607,7 @@ export class CornerStoreInteriorScene {
     const toiletFloorMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#edf4f8', roughness: 0.56 }));
     const genkanTileMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#b8b2a6', roughness: 0.84 }));
     const balconyFloorMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#cccbc4', roughness: 0.86 }));
-    const ceilingMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#fffcf5', roughness: 0.9 }));
+    const ceilingMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#efe7d8', roughness: 0.92 }));
     const doorWoodMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#b47f4d', roughness: 0.7 }));
     const doorPanelMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#9a683b', roughness: 0.72 }));
     const brassMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#d8b454', roughness: 0.32, metalness: 0.75 }));
@@ -2288,34 +2288,34 @@ export class CornerStoreInteriorScene {
       dayInt: number;
       nightInt: number;
     }> = [
-      { id: 'h3_lamp_shop', label: 'Shop Floor Lamp', x: 4.5, y: Y_CEIL_1F - 0.14, z: 1.7, floorY: Y_1F, color: 0xfff6dc, dayInt: 0.44, nightInt: 2.1 },
-      { id: 'h3_lamp_storeroom', label: 'Stock Bay Lamp', x: 9.8, y: Y_CEIL_1F - 0.14, z: 1.7, floorY: Y_1F, color: 0xffecc4, dayInt: 0.36, nightInt: 1.85 },
-      { id: 'h3_lamp_kitchen', label: 'Kitchen Lamp', x: 8.45, y: Y_CEIL_1F - 0.14, z: 8.4, floorY: Y_1F, color: 0xf4f8ff, dayInt: 0.42, nightInt: 2.0 },
-      { id: 'h3_lamp_tatami', label: 'Living Room Lamp', x: 3.1, y: Y_CEIL_1F - 0.14, z: 5.3, floorY: Y_1F, color: 0xffe4b2, dayInt: 0.38, nightInt: 1.9 },
-      { id: 'h3_lamp_genkan', label: 'Family Hall Lamp', x: 9.2, y: Y_CEIL_1F - 0.14, z: 4.8, floorY: Y_1F, color: 0xffe8be, dayInt: 0.38, nightInt: 1.85 },
-      { id: 'h3_lamp_bath', label: 'Bath & Toilet Lamp', x: 2.6, y: Y_CEIL_1F - 0.14, z: 8.6, floorY: Y_1F, color: 0xe6f6ff, dayInt: 0.38, nightInt: 1.9 },
-      { id: 'h3_lamp_landing', label: '2F Hall Lamp', x: 4.5, y: Y_CEIL_2F - 0.14, z: 5.1, floorY: Y_2F, color: 0xffe6b6, dayInt: 0.36, nightInt: 1.85 },
-      { id: 'h3_lamp_gian', label: "Gian's Room Lamp", x: 2.6, y: Y_CEIL_2F - 0.14, z: 8.1, floorY: Y_2F, color: 0xfff0cc, dayInt: 0.40, nightInt: 1.95 },
-      { id: 'h3_lamp_sibling', label: "Jaiko's Room Lamp", x: 8.2, y: Y_CEIL_2F - 0.14, z: 8.1, floorY: Y_2F, color: 0xffe8da, dayInt: 0.40, nightInt: 1.95 },
-      { id: 'h3_lamp_parents', label: "Parents' Room Lamp", x: 5.6, y: Y_CEIL_2F - 0.14, z: 2.9, floorY: Y_2F, color: 0xffe2b0, dayInt: 0.40, nightInt: 1.95 },
-      { id: 'h3_lamp_attic', label: 'Attic Bare Bulb', x: 5.6, y: Y_ATTIC + 2.25, z: 5.2, floorY: Y_ATTIC, color: 0xffd284, dayInt: 0.42, nightInt: 1.8 },
+      { id: 'h3_lamp_shop', label: 'Shop Floor Lamp', x: 4.5, y: Y_CEIL_1F - 0.14, z: 1.7, floorY: Y_1F, color: 0xfff6dc, dayInt: 0.78, nightInt: 2.1 },
+      { id: 'h3_lamp_storeroom', label: 'Stock Bay Lamp', x: 9.8, y: Y_CEIL_1F - 0.14, z: 1.7, floorY: Y_1F, color: 0xffecc4, dayInt: 0.62, nightInt: 1.85 },
+      { id: 'h3_lamp_kitchen', label: 'Kitchen Lamp', x: 8.45, y: Y_CEIL_1F - 0.14, z: 8.4, floorY: Y_1F, color: 0xf4f8ff, dayInt: 0.76, nightInt: 2.0 },
+      { id: 'h3_lamp_tatami', label: 'Living Room Lamp', x: 3.1, y: Y_CEIL_1F - 0.14, z: 5.3, floorY: Y_1F, color: 0xffe4b2, dayInt: 0.68, nightInt: 1.9 },
+      { id: 'h3_lamp_genkan', label: 'Family Hall Lamp', x: 9.2, y: Y_CEIL_1F - 0.14, z: 4.8, floorY: Y_1F, color: 0xffe8be, dayInt: 0.64, nightInt: 1.85 },
+      { id: 'h3_lamp_bath', label: 'Bath & Toilet Lamp', x: 2.6, y: Y_CEIL_1F - 0.14, z: 8.6, floorY: Y_1F, color: 0xe6f6ff, dayInt: 0.68, nightInt: 1.9 },
+      { id: 'h3_lamp_landing', label: '2F Hall Lamp', x: 4.5, y: Y_CEIL_2F - 0.14, z: 5.1, floorY: Y_2F, color: 0xffe6b6, dayInt: 0.62, nightInt: 1.85 },
+      { id: 'h3_lamp_gian', label: "Gian's Room Lamp", x: 2.6, y: Y_CEIL_2F - 0.14, z: 8.1, floorY: Y_2F, color: 0xfff0cc, dayInt: 0.72, nightInt: 1.95 },
+      { id: 'h3_lamp_sibling', label: "Jaiko's Room Lamp", x: 8.2, y: Y_CEIL_2F - 0.14, z: 8.1, floorY: Y_2F, color: 0xffe8da, dayInt: 0.72, nightInt: 1.95 },
+      { id: 'h3_lamp_parents', label: "Parents' Room Lamp", x: 5.6, y: Y_CEIL_2F - 0.14, z: 2.9, floorY: Y_2F, color: 0xffe2b0, dayInt: 0.70, nightInt: 1.95 },
+      { id: 'h3_lamp_attic', label: 'Attic Bare Bulb', x: 5.6, y: Y_ATTIC + 2.25, z: 5.2, floorY: Y_ATTIC, color: 0xffd284, dayInt: 0.68, nightInt: 1.8 },
     ];
 
     const lampMap = new Map<string, RoomLightAnchor>();
     for (const d of lampDefs) {
       const shadeMat = this.trackMat(
         new THREE.MeshStandardMaterial({
-          color: '#f5ecd8',
-          roughness: 0.48,
+          color: '#efe4cf',
+          roughness: 0.54,
           emissive: new THREE.Color(d.color),
-          emissiveIntensity: 0.52,
+          emissiveIntensity: 0.34,
         })
       );
       const bulbMat = this.trackMat(
         new THREE.MeshStandardMaterial({
-          color: '#fffef2',
+          color: '#f4eedc',
           emissive: new THREE.Color(d.color),
-          emissiveIntensity: 1.4,
+          emissiveIntensity: 0.92,
         })
       );
       const poolMat = this.trackMat(
@@ -3042,8 +3042,8 @@ export class CornerStoreInteriorScene {
         onInteract: () => {
           if (!lamp) return '';
           lamp.isOn = !lamp.isOn;
-          lamp.bulbMat.emissiveIntensity = lamp.isOn ? 1.4 : 0.02;
-          lamp.shadeMat.emissiveIntensity = lamp.isOn ? 0.55 : 0.04;
+          lamp.bulbMat.emissiveIntensity = lamp.isOn ? 0.92 : 0.02;
+          lamp.shadeMat.emissiveIntensity = lamp.isOn ? 0.34 : 0.04;
           lamp.poolMat.opacity = lamp.isOn ? 0.08 : 0.0;
           sw.rocker.rotation.x = lamp.isOn ? -0.18 : 0.18;
           audioEngine.playSfx('light_switch', sw.worldPos, 0.72, GAME_CONFIG.noiseRadii.lightSwitch);
@@ -3351,14 +3351,30 @@ export class CornerStoreInteriorScene {
     if (this.scene.fog instanceof THREE.Fog) {
       this.scene.fog.color.set(vistaPreset.fogHex);
     }
-    this.hemiLight.color.set(vistaPreset.hemiSky);
-    this.hemiLight.groundColor.set(vistaPreset.hemiGround);
-    this.hemiLight.intensity = vistaPreset.hemiIntensity;
+    // Grounded Japanese shop interior lighting presets across day/dusk/night
+    // so fluorescent shop tubes, warm 2F bulbs, and cool freezer light carve depth & contrast.
+    if (phase === 'day') {
+      this.hemiLight.color.set('#dce8f5');
+      this.hemiLight.groundColor.set('#7d6a54');
+      this.hemiLight.intensity = 0.48;
+      this.ambientLight.color.set('#fff4e2');
+      this.ambientLight.intensity = 0.18;
+    } else if (phase === 'dusk') {
+      this.hemiLight.color.set('#e8a882');
+      this.hemiLight.groundColor.set('#4d3b32');
+      this.hemiLight.intensity = 0.36;
+      this.ambientLight.color.set('#ffd1ad');
+      this.ambientLight.intensity = 0.14;
+    } else {
+      this.hemiLight.color.set('#4a6894');
+      this.hemiLight.groundColor.set('#26211c');
+      this.hemiLight.intensity = 0.26;
+      this.ambientLight.color.set('#7c98be');
+      this.ambientLight.intensity = 0.11;
+    }
     this.sunLight.color.set(vistaPreset.sunHex);
     this.sunLight.intensity = vistaPreset.sunIntensity;
     this.sunLight.position.set(...vistaPreset.sunPos);
-    this.ambientLight.color.set(vistaPreset.ambientHex);
-    this.ambientLight.intensity = vistaPreset.ambientIntensity;
 
     // Show golden anime window sunbeams only during daytime
     const showSunbeams = phase === 'day';
@@ -3506,7 +3522,12 @@ export class CornerStoreInteriorScene {
         pl.position.copy(l.pos);
         pl.color.setHex(l.color);
         pl.distance = l.distance;
-        pl.intensity = this.timeOfDay === 'night' ? l.nightIntensity : l.dayIntensity;
+        pl.intensity =
+          this.timeOfDay === 'night'
+            ? l.nightIntensity
+            : this.timeOfDay === 'dusk'
+              ? THREE.MathUtils.lerp(l.dayIntensity, l.nightIntensity, 0.58)
+              : l.dayIntensity;
       } else {
         pl.visible = false;
       }

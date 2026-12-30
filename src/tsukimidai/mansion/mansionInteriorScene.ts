@@ -79,6 +79,59 @@ const STAIR_BASE_MAX_X = 16.3;
 const STAIR_BASE_TOP_Z = 8.15;
 const STAIR_BASE_BOT_Z = 11.65;
 
+const MANSION_LIGHTING_MOOD: Record<
+  TimeOfDayPhase,
+  {
+    hemiSky: number;
+    hemiGround: number;
+    hemiIntensity: number;
+    ambientHex: number;
+    ambientIntensity: number;
+    sunHex: number;
+    sunIntensity: number;
+    bulbEmissive: number;
+    poolOpacity: number;
+    lampBlend: number;
+  }
+> = {
+  day: {
+    hemiSky: 0xd8e8f8,
+    hemiGround: 0xa67c52,
+    hemiIntensity: 0.36,
+    ambientHex: 0xf5e2c4,
+    ambientIntensity: 0.09,
+    sunHex: 0xffe5b8,
+    sunIntensity: 1.04,
+    bulbEmissive: 0.34,
+    poolOpacity: 0.06,
+    lampBlend: 0,
+  },
+  dusk: {
+    hemiSky: 0xd99472,
+    hemiGround: 0x5e402c,
+    hemiIntensity: 0.30,
+    ambientHex: 0xe3a87e,
+    ambientIntensity: 0.10,
+    sunHex: 0xff8f4d,
+    sunIntensity: 0.78,
+    bulbEmissive: 0.52,
+    poolOpacity: 0.10,
+    lampBlend: 0.72,
+  },
+  night: {
+    hemiSky: 0x3b5882,
+    hemiGround: 0x2b2016,
+    hemiIntensity: 0.26,
+    ambientHex: 0x5e7294,
+    ambientIntensity: 0.12,
+    sunHex: 0x8fb2e6,
+    sunIntensity: 0.32,
+    bulbEmissive: 0.58,
+    poolOpacity: 0.125,
+    lampBlend: 1,
+  },
+};
+
 interface RoomLightAnchor {
   id: string;
   label: string;
@@ -388,7 +441,7 @@ export class MansionInteriorScene {
       trackGeo: (g) => this.ownedGeos.push(g),
     });
 
-    applyAnimeCelShadingToSubtree(this.scene, (m) => this.ownedMats.push(m));
+    applyAnimeCelShadingToSubtree(this.scene, (m) => this.ownedMats.push(m), { addOutlines: false });
 
     // Build 3-floor BuildingNavGrid covering the full 24.0 m x 16.0 m mansion footprint
     const floorRects: NavFloorRect[] = [
@@ -738,13 +791,14 @@ export class MansionInteriorScene {
   }
 
   private buildLighting(): void {
-    this.hemiLight = new THREE.HemisphereLight('#d6ecff', '#bca280', 0.48);
+    const dayMood = MANSION_LIGHTING_MOOD.day;
+    this.hemiLight = new THREE.HemisphereLight(dayMood.hemiSky, dayMood.hemiGround, dayMood.hemiIntensity);
     this.scene.add(this.hemiLight);
 
-    this.ambientLight = new THREE.AmbientLight('#fff4e2', 0.22);
+    this.ambientLight = new THREE.AmbientLight(dayMood.ambientHex, dayMood.ambientIntensity);
     this.scene.add(this.ambientLight);
 
-    this.sunLight = new THREE.DirectionalLight('#fff0cc', 0.92);
+    this.sunLight = new THREE.DirectionalLight(dayMood.sunHex, dayMood.sunIntensity);
     this.sunLight.position.set(16, 24, 18);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(1024, 1024);
@@ -752,7 +806,7 @@ export class MansionInteriorScene {
     this.scene.add(this.sunLight);
 
     for (let i = 0; i < 4; i++) {
-      const pl = new THREE.PointLight('#ffe8be', 0, 12, 1.7);
+      const pl = new THREE.PointLight('#ffd9a6', 0, 10.5, 1.85);
       this.scene.add(pl);
       this.pointLightPool.push(pl);
     }
@@ -1180,19 +1234,19 @@ export class MansionInteriorScene {
     // =========================================================================
     // ROOM CEILING LAMPS (12 Lights Matching HOUSE4_WALL_SWITCH_CONFIGS!)
     // =========================================================================
-    this.addRoomLamp('h4_lamp_hall', NAMES.rooms.grandHall, 11.7, 3.15, 13.0, 0xffe6ba, 0.52, 1.55, true);
-    this.addRoomLamp('h4_lamp_living', NAMES.rooms.mansionLiving, 4.4, 3.15, 8.0, 0xffe3b3, 0.48, 1.5, true);
-    this.addRoomLamp('h4_lamp_dining', NAMES.rooms.mansionDining, 11.6, 3.15, 7.8, 0xffe0a8, 0.48, 1.48, true);
-    this.addRoomLamp('h4_lamp_kitchen', NAMES.rooms.mansionKitchen, 11.6, 3.15, 2.6, 0xf2f7ff, 0.46, 1.4, true);
-    this.addRoomLamp('h4_lamp_study', NAMES.rooms.mansionStudy, 16.6, 3.15, 6.2, 0xffd89e, 0.45, 1.38, true);
-    this.addRoomLamp('h4_lamp_garage', NAMES.rooms.mansionGarage, 21.4, 3.15, 10.4, 0xe8f2ff, 0.46, 1.35, true);
-    this.addRoomLamp('h4_lamp_toilet', NAMES.rooms.mansionToilet1F, 18.8, 3.15, 2.4, 0xf2f7ff, 0.44, 1.32, true);
+    this.addRoomLamp('h4_lamp_hall', NAMES.rooms.grandHall, 11.7, 3.15, 13.0, 0xffd9a0, 0.48, 1.38, true);
+    this.addRoomLamp('h4_lamp_living', NAMES.rooms.mansionLiving, 4.4, 3.15, 8.0, 0xffd699, 0.44, 1.32, true);
+    this.addRoomLamp('h4_lamp_dining', NAMES.rooms.mansionDining, 11.6, 3.15, 7.8, 0xffd28f, 0.44, 1.3, true);
+    this.addRoomLamp('h4_lamp_kitchen', NAMES.rooms.mansionKitchen, 11.6, 3.15, 2.6, 0xf3e8d6, 0.42, 1.22, true);
+    this.addRoomLamp('h4_lamp_study', NAMES.rooms.mansionStudy, 16.6, 3.15, 6.2, 0xffcb85, 0.42, 1.25, true);
+    this.addRoomLamp('h4_lamp_garage', NAMES.rooms.mansionGarage, 21.4, 3.15, 10.4, 0xdce5ec, 0.4, 1.18, true);
+    this.addRoomLamp('h4_lamp_toilet', NAMES.rooms.mansionToilet1F, 18.8, 3.15, 2.4, 0xf4e8d4, 0.38, 1.15, true);
 
-    this.addRoomLamp('h4_lamp_gallery', NAMES.rooms.trophyGallery, 21.6, 6.25, 8.0, 0xffe0aa, 0.46, 1.45, true);
-    this.addRoomLamp('h4_lamp_heir', NAMES.rooms.heirRoom, 3.4, 6.25, 2.7, 0xffe6bd, 0.46, 1.42, true);
-    this.addRoomLamp('h4_lamp_parents', NAMES.rooms.parentsSuite, 11.0, 6.25, 2.6, 0xffdcae, 0.46, 1.42, true);
-    this.addRoomLamp('h4_lamp_guest', NAMES.rooms.guestRoom, 19.6, 6.25, 2.6, 0xffebd1, 0.44, 1.36, true);
-    this.addRoomLamp('h4_lamp_cellar', NAMES.rooms.wineCellar, 9.6, -0.15, 5.2, 0xffcf94, 0.85, 1.45, true);
+    this.addRoomLamp('h4_lamp_gallery', NAMES.rooms.trophyGallery, 21.6, 6.25, 8.0, 0xffd292, 0.42, 1.28, true);
+    this.addRoomLamp('h4_lamp_heir', NAMES.rooms.heirRoom, 3.4, 6.25, 2.7, 0xffd9a4, 0.42, 1.24, true);
+    this.addRoomLamp('h4_lamp_parents', NAMES.rooms.parentsSuite, 11.0, 6.25, 2.6, 0xffcf96, 0.42, 1.25, true);
+    this.addRoomLamp('h4_lamp_guest', NAMES.rooms.guestRoom, 19.6, 6.25, 2.6, 0xffdfb8, 0.4, 1.2, true);
+    this.addRoomLamp('h4_lamp_cellar', NAMES.rooms.wineCellar, 9.6, -0.15, 5.2, 0xffc078, 0.78, 1.32, true);
 
     // =========================================================================
     // REGISTER ALL 16 NAVAUDIT ROOMS
@@ -1230,13 +1284,13 @@ export class MansionInteriorScene {
     nightIntensity: number,
     defaultOn = true
   ): void {
-    const shadeMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#f8f0dc', roughness: 0.45 }));
+    const shadeMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#efe2c8', roughness: 0.58 }));
     const bulbMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: defaultOn ? '#fff7dc' : '#55524b',
+        color: defaultOn ? '#f7e4bc' : '#4a4640',
         emissive: defaultOn ? color : 0x000000,
-        emissiveIntensity: defaultOn ? 0.55 : 0,
-        roughness: 0.25,
+        emissiveIntensity: defaultOn ? 0.36 : 0,
+        roughness: 0.32,
       })
     );
     const shade = new THREE.Mesh(this.trackGeo(new THREE.CylinderGeometry(0.14, 0.3, 0.16, 12)), shadeMat);
@@ -1248,7 +1302,7 @@ export class MansionInteriorScene {
       new THREE.MeshBasicMaterial({
         color,
         transparent: true,
-        opacity: defaultOn ? 0.08 : 0,
+        opacity: defaultOn ? 0.075 : 0,
         depthWrite: false,
       })
     );
@@ -1266,7 +1320,7 @@ export class MansionInteriorScene {
       color,
       dayIntensity,
       nightIntensity,
-      distance: 11.5,
+      distance: 10.5,
       isOn: defaultOn,
       bulbMat,
       shadeMat,
@@ -1305,7 +1359,15 @@ export class MansionInteriorScene {
       const a = (i / 8) * Math.PI * 2;
       const crys = new THREE.Mesh(
         this.trackGeo(new THREE.OctahedronGeometry(0.09, 0)),
-        this.trackMat(new THREE.MeshStandardMaterial({ color: '#fff8db', emissive: '#fde68a', emissiveIntensity: 0.45 }))
+        this.trackMat(
+          new THREE.MeshStandardMaterial({
+            color: '#f5e2ba',
+            emissive: '#f5c76e',
+            emissiveIntensity: 0.34,
+            roughness: 0.18,
+            metalness: 0.15,
+          })
+        )
       );
       crys.position.set(11.5 + Math.cos(a) * 0.86, 4.98, 12.0 + Math.sin(a) * 0.86);
       this.scene.add(crys);
@@ -2079,7 +2141,14 @@ export class MansionInteriorScene {
     this.staticColliders.push({ minX: 10.15, maxX: 11.85, minY: Y_2F, maxY: Y_2F + 0.72, minZ: 0.35, maxZ: 2.38 });
 
     // Bedside tables + pleated warm lamps + Oak Vanity & Oval Mirror + Vanity Stool (x=13.8, z=0.55)
-    const lampShadeMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#fdf5df', emissive: '#fcd34d', emissiveIntensity: 0.25, roughness: 0.5 }));
+    const lampShadeMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#f0e0c0',
+        emissive: '#e8b458',
+        emissiveIntensity: 0.22,
+        roughness: 0.62,
+      })
+    );
     for (const bx of [9.6, 12.4]) {
       this.addStaticBox(0.5, 0.54, 0.48, oakMat, bx, Y_2F + 0.27, 0.45, true);
       const lBase = new THREE.Mesh(this.trackGeo(new THREE.CylinderGeometry(0.05, 0.08, 0.16, 10)), goldMat);
@@ -3212,15 +3281,16 @@ export class MansionInteriorScene {
   public applyTimeOfDay(phase: TimeOfDayPhase): void {
     this.timeOfDay = phase;
     const preset = VISTA_LIGHTING_PRESETS[phase];
+    const mood = MANSION_LIGHTING_MOOD[phase];
     this.scene.background = new THREE.Color(preset.bgHex);
     this.scene.fog = new THREE.Fog(preset.fogHex, preset.fogNear, preset.fogFar);
-    this.hemiLight.color.setHex(preset.hemiSky);
-    this.hemiLight.groundColor.setHex(preset.hemiGround);
-    this.hemiLight.intensity = preset.hemiIntensity;
-    this.ambientLight.color.setHex(preset.ambientHex);
-    this.ambientLight.intensity = preset.ambientIntensity;
-    this.sunLight.color.setHex(preset.sunHex);
-    this.sunLight.intensity = preset.sunIntensity;
+    this.hemiLight.color.setHex(mood.hemiSky);
+    this.hemiLight.groundColor.setHex(mood.hemiGround);
+    this.hemiLight.intensity = mood.hemiIntensity;
+    this.ambientLight.color.setHex(mood.ambientHex);
+    this.ambientLight.intensity = mood.ambientIntensity;
+    this.sunLight.color.setHex(mood.sunHex);
+    this.sunLight.intensity = mood.sunIntensity;
     this.sunLight.position.set(...preset.sunPos);
     this.exteriorVista.setTimeOfDay(phase);
 
@@ -3238,19 +3308,20 @@ export class MansionInteriorScene {
     if (intensity01 > 0.05) {
       this.ambientLight.color.setRGB(
         1.0,
-        THREE.MathUtils.lerp(0.95, 0.36, intensity01),
-        THREE.MathUtils.lerp(0.88, 0.36, intensity01)
+        THREE.MathUtils.lerp(0.92, 0.34, intensity01),
+        THREE.MathUtils.lerp(0.84, 0.34, intensity01)
       );
     } else {
-      this.ambientLight.color.setHex(VISTA_LIGHTING_PRESETS[this.timeOfDay].ambientHex);
+      this.ambientLight.color.setHex(MANSION_LIGHTING_MOOD[this.timeOfDay].ambientHex);
     }
   }
 
   private refreshLampVisual(l: RoomLightAnchor): void {
-    l.bulbMat.color.set(l.isOn ? '#fff7dc' : '#55524b');
+    const mood = MANSION_LIGHTING_MOOD[this.timeOfDay];
+    l.bulbMat.color.set(l.isOn ? '#f7e4bc' : '#4a4640');
     l.bulbMat.emissive.setHex(l.isOn ? l.color : 0x000000);
-    l.bulbMat.emissiveIntensity = l.isOn ? (this.timeOfDay === 'day' ? 0.42 : 0.72) : 0;
-    l.poolMat.opacity = l.isOn ? (this.timeOfDay === 'day' ? 0.045 : 0.1) : 0;
+    l.bulbMat.emissiveIntensity = l.isOn ? mood.bulbEmissive : 0;
+    l.poolMat.opacity = l.isOn ? mood.poolOpacity : 0;
   }
 
   private refreshSecurityMonitors(): void {
@@ -3432,6 +3503,7 @@ export class MansionInteriorScene {
       buf[j + 1].dist2 = curD;
     }
 
+    const lampBlend = MANSION_LIGHTING_MOOD[this.timeOfDay].lampBlend;
     for (let i = 0; i < this.pointLightPool.length; i++) {
       const pl = this.pointLightPool[i];
       if (i < count) {
@@ -3439,7 +3511,7 @@ export class MansionInteriorScene {
         pl.position.copy(l.pos);
         pl.color.setHex(l.color);
         pl.distance = l.distance;
-        pl.intensity = this.timeOfDay === 'day' ? l.dayIntensity : l.nightIntensity;
+        pl.intensity = THREE.MathUtils.lerp(l.dayIntensity, l.nightIntensity, lampBlend);
       } else {
         pl.intensity = 0;
       }

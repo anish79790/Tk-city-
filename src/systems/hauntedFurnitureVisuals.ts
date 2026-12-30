@@ -115,16 +115,92 @@ function createCursedMascotSkinTexture(): THREE.CanvasTexture | null {
   const ctx = c.getContext('2d');
   if (!ctx) return null;
 
-  ctx.fillStyle = '#2c6d92';
+  ctx.fillStyle = '#285a76';
   ctx.fillRect(0, 0, 256, 256);
 
-  // Grime, water stains & faded patches
-  for (let i = 0; i < 75; i++) {
+  // Subtle aged plush/porcelain surface grain
+  for (let i = 0; i < 1100; i++) {
+    const x = (i * 73) % 256;
+    const y = (i * 137) % 256;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(14, 24, 34, 0.16)' : 'rgba(182, 200, 210, 0.08)';
+    ctx.fillRect(x, y, 2, 1.5);
+  }
+
+  // Grime, water stains, mildew & faded chalky patches
+  for (let i = 0; i < 85; i++) {
     const x = (Math.sin(i * 31.7) * 0.5 + 0.5) * 256;
     const y = (Math.cos(i * 59.3) * 0.5 + 0.5) * 256;
     const r = 10 + (i % 6) * 9;
     const g = ctx.createRadialGradient(x, y, 1, x, y, r);
-    g.addColorStop(0, i % 2 === 0 ? 'rgba(22, 34, 46, 0.34)' : 'rgba(130, 165, 182, 0.18)');
+    if (i % 3 === 0) {
+      g.addColorStop(0, 'rgba(14, 20, 26, 0.44)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+    } else if (i % 3 === 1) {
+      g.addColorStop(0, 'rgba(58, 50, 38, 0.28)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+    } else {
+      g.addColorStop(0, 'rgba(146, 172, 186, 0.20)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Branching hairline porcelain cracks with faint chipped-glaze edge highlight
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 24; k++) {
+    let x = ((k * 43) % 240) + 8;
+    let y = ((k * 71) % 240) + 8;
+    const pts: Array<[number, number]> = [[x, y]];
+    for (let s = 0; s < 5; s++) {
+      x += Math.sin(k * 3 + s * 2.1) * 18;
+      y += Math.cos(k * 2 + s * 1.9) * 16;
+      pts.push([x, y]);
+    }
+    // Faint pale chipped porcelain highlight adjacent to fissure
+    ctx.strokeStyle = 'rgba(182, 198, 204, 0.28)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    pts.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px + 1.2, py + 1.0) : ctx.lineTo(px + 1.2, py + 1.0)));
+    ctx.stroke();
+
+    // Deep dark grime-filled crack
+    ctx.strokeStyle = 'rgba(9, 12, 16, 0.82)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    pts.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Aged yellowed stained plush/felt texture for Cursed Blue Mascot belly & dormant paws */
+function createStainedPlushTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#c2b6a0';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Damp mildew, tea-stain & dust patches
+  for (let i = 0; i < 60; i++) {
+    const x = (Math.sin(i * 29.3) * 0.5 + 0.5) * 256;
+    const y = (Math.cos(i * 53.7) * 0.5 + 0.5) * 256;
+    const r = 12 + (i % 6) * 10;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, i % 2 === 0 ? 'rgba(84, 70, 52, 0.30)' : 'rgba(42, 34, 28, 0.24)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -132,20 +208,12 @@ function createCursedMascotSkinTexture(): THREE.CanvasTexture | null {
     ctx.fill();
   }
 
-  // Fine hairline porcelain cracks
-  ctx.strokeStyle = 'rgba(14, 18, 24, 0.55)';
-  ctx.lineWidth = 1.4;
-  for (let k = 0; k < 18; k++) {
-    let x = ((k * 43) % 240) + 8;
-    let y = ((k * 71) % 240) + 8;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    for (let s = 0; s < 5; s++) {
-      x += Math.sin(k * 3 + s * 2.1) * 18;
-      y += Math.cos(k * 2 + s * 1.9) * 16;
-      ctx.lineTo(x, y);
-    }
-    ctx.stroke();
+  // Fine worn fabric/plush fiber stipple
+  for (let i = 0; i < 1800; i++) {
+    const x = (i * 61) % 256;
+    const y = (i * 113) % 256;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(48, 40, 30, 0.14)' : 'rgba(232, 224, 206, 0.10)';
+    ctx.fillRect(x, y, 2, 1);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -165,25 +233,48 @@ function createHorrorMascotFaceTexture(awake: boolean): THREE.CanvasTexture | nu
   const ctx = c.getContext('2d');
   if (!ctx) return null;
 
-  // Stained dirty ivory porcelain muzzle
-  const bg = ctx.createRadialGradient(256, 250, 30, 256, 256, 280);
-  bg.addColorStop(0, awake ? '#dbd4c6' : '#ddd8ce');
-  bg.addColorStop(0.68, awake ? '#afa493' : '#beb8ac');
-  bg.addColorStop(1, '#585046');
+  // Stained dirty ivory porcelain muzzle with aged vignette patina
+  const bg = ctx.createRadialGradient(256, 248, 28, 256, 256, 276);
+  bg.addColorStop(0, awake ? '#d4cbb8' : '#d6cfc0');
+  bg.addColorStop(0.64, awake ? '#9e927f' : '#aba292');
+  bg.addColorStop(1, '#3e372f');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Grime & crack lines across porcelain mask
-  ctx.strokeStyle = 'rgba(26, 20, 18, 0.62)';
-  ctx.lineWidth = 2.4;
+  // Subtle grime mottling & crazing patina across porcelain mask
+  for (let i = 0; i < 55; i++) {
+    const x = (Math.sin(i * 47.1) * 0.5 + 0.5) * 512;
+    const y = (Math.cos(i * 73.9) * 0.5 + 0.5) * 512;
+    const r = 18 + (i % 6) * 14;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, i % 2 === 0 ? 'rgba(42, 34, 24, 0.16)' : 'rgba(20, 16, 14, 0.12)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Deep porcelain cracks with chipped glaze highlights
+  ctx.lineCap = 'round';
   const cracks = [
     [[148, 86], [174, 140], [160, 198], [186, 244]],
     [[370, 96], [344, 154], [362, 212], [336, 268]],
     [[256, 260], [254, 330]],
     [[82, 310], [134, 336], [172, 326]],
     [[430, 294], [382, 322], [344, 314]],
+    [[208, 70], [218, 128], [202, 162]],
+    [[310, 82], [296, 134], [312, 166]],
   ];
   for (const line of cracks) {
+    ctx.strokeStyle = 'rgba(232, 224, 208, 0.34)';
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    line.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x + 1.5, y + 1.2) : ctx.lineTo(x + 1.5, y + 1.2)));
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(18, 13, 12, 0.86)';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     line.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
     ctx.stroke();
@@ -195,9 +286,9 @@ function createHorrorMascotFaceTexture(awake: boolean): THREE.CanvasTexture | nu
     const ey = 174;
     // Bruised dark orbital rim
     const rim = ctx.createRadialGradient(ex, ey, 28, ex, ey, 72);
-    rim.addColorStop(0, 'rgba(8, 6, 10, 0.98)');
-    rim.addColorStop(0.65, 'rgba(28, 16, 18, 0.72)');
-    rim.addColorStop(1, 'rgba(28, 16, 18, 0)');
+    rim.addColorStop(0, 'rgba(6, 4, 8, 0.99)');
+    rim.addColorStop(0.65, 'rgba(22, 12, 14, 0.78)');
+    rim.addColorStop(1, 'rgba(22, 12, 14, 0)');
     ctx.fillStyle = rim;
     ctx.beginPath();
     ctx.ellipse(ex, ey, 68, 82, side * 0.08, 0, Math.PI * 2);
@@ -251,14 +342,18 @@ function createHorrorMascotFaceTexture(awake: boolean): THREE.CanvasTexture | nu
       ctx.arc(ex - 4, ey - 1, 2.8, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Dormant: dead dull glassy eyes staring blankly
-      ctx.fillStyle = '#b9b4aa';
+      // Dormant: dead dull glassy porcelain doll eyes staring blankly
+      ctx.fillStyle = '#9e978b';
       ctx.beginPath();
       ctx.ellipse(ex, ey, 34, 44, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#1b191d';
+      ctx.fillStyle = '#0d0c10';
       ctx.beginPath();
-      ctx.arc(ex, ey + 6, 12, 0, Math.PI * 2);
+      ctx.arc(ex, ey + 6, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(235, 232, 224, 0.55)';
+      ctx.beginPath();
+      ctx.arc(ex - 4, ey + 1, 3.2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -954,7 +1049,11 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
   private awakenedShellTex: THREE.CanvasTexture | null = null;
   private shellDormantColor: string | null = null;
   private shellAwakeColor: string | null = null;
+  private shellDoorDormantColor: string | null = null;
+  private shellDormantRoughness: number | null = null;
+  private shellAwakeRoughness: number | null = null;
   private emissiveMats: THREE.MeshStandardMaterial[] = [];
+  private emissiveTargets: number[] = [];
 
   // Shared horror flesh materials per instance
   private fleshMat!: THREE.MeshStandardMaterial;
@@ -1002,45 +1101,53 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
     const fleshTex = this.trackTex(createCorpseFleshTexture());
     this.fleshMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#d4c3b6',
+        color: '#c6b3a5',
         map: fleshTex ?? undefined,
-        roughness: 0.72,
-        metalness: 0.04,
+        bumpMap: fleshTex ?? undefined,
+        bumpScale: 0.008,
+        roughness: 0.66,
+        metalness: 0.02,
+        envMapIntensity: 0.42,
       })
     );
     this.nailMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#1e1112',
-        roughness: 0.34,
-        metalness: 0.14,
+        color: '#190e0f',
+        roughness: 0.22,
+        metalness: 0.08,
+        envMapIntensity: 0.65,
       })
     );
     this.bloodTipMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#52090d',
-        roughness: 0.25,
-        metalness: 0.08,
+        color: '#450609',
+        roughness: 0.12,
+        metalness: 0.06,
+        envMapIntensity: 0.78,
       })
     );
     this.rotCuffMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#2c1114',
-        roughness: 0.85,
-        metalness: 0.05,
+        color: '#260e10',
+        roughness: 0.78,
+        metalness: 0.03,
+        envMapIntensity: 0.32,
       })
     );
     this.bloodToothMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#d9cfa8',
-        roughness: 0.42,
-        metalness: 0.05,
+        color: '#cfc398',
+        roughness: 0.32,
+        metalness: 0.03,
+        envMapIntensity: 0.55,
       })
     );
     this.darkHairMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#111014',
-        roughness: 0.92,
+        color: '#0e0d11',
+        roughness: 0.84,
         metalness: 0.04,
+        envMapIntensity: 0.28,
       })
     );
 
@@ -1467,56 +1574,85 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
   // ==========================================================================
   private buildDoraemonMascot(): void {
     const blueTex = this.trackTex(createCursedMascotSkinTexture());
+    const plushTex = this.trackTex(createStainedPlushTexture());
     const blueBodyMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#2e7ba6',
+        color: '#c2cdd4',
         map: blueTex ?? undefined,
-        roughness: 0.72,
+        bumpMap: blueTex ?? undefined,
+        bumpScale: 0.016,
+        roughness: 0.62,
         metalness: 0.04,
+        envMapIntensity: 0.46,
       })
     );
     const stainedWhiteMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#cfc7b8',
-        roughness: 0.78,
+        color: '#c6bca8',
+        map: plushTex ?? undefined,
+        bumpMap: plushTex ?? undefined,
+        bumpScale: 0.008,
+        roughness: 0.88,
+        metalness: 0.0,
+        envMapIntensity: 0.28,
       })
     );
     const frayedRedMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#7c181d',
-        roughness: 0.82,
+        color: '#631418',
+        roughness: 0.90,
+        metalness: 0.0,
+        envMapIntensity: 0.26,
+      })
+    );
+    const noseMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#6e1217',
+        roughness: 0.28,
+        metalness: 0.06,
+        envMapIntensity: 0.58,
       })
     );
     const rustedBellMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#9c7b2e',
-        roughness: 0.52,
-        metalness: 0.58,
+        color: '#9b7b38',
+        roughness: 0.38,
+        metalness: 0.72,
+        envMapIntensity: 0.75,
       })
     );
     const abyssMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#060305',
+        color: '#050304',
         roughness: 0.98,
+        metalness: 0.0,
+        envMapIntensity: 0.05,
       })
     );
     const bloodEyeGlow = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#ff2b2b',
-        emissive: new THREE.Color('#ff1e1e'),
+        color: '#1e0406',
+        emissive: new THREE.Color('#cc1c1c'),
         emissiveIntensity: 0,
-        roughness: 0.2,
+        roughness: 0.06,
+        metalness: 0.12,
+        envMapIntensity: 0.95,
       })
     );
     this.emissiveMats.push(bloodEyeGlow);
+    this.emissiveTargets.push(0.95);
 
     this.mascotDormantTex = this.trackTex(createHorrorMascotFaceTexture(false));
     this.mascotAwakeTex = this.trackTex(createHorrorMascotFaceTexture(true));
     this.mascotFaceMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#ffffff',
+        color: '#d8d2c6',
         map: this.mascotDormantTex ?? undefined,
-        roughness: 0.65,
+        bumpMap: this.mascotDormantTex ?? undefined,
+        bumpScale: 0.015,
+        roughness: 0.42,
+        metalness: 0.03,
+        envMapIntensity: 0.56,
       })
     );
 
@@ -1610,7 +1746,7 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
     faceSphere.rotation.y = Math.PI / 2;
 
     // Cracked dark-crimson bulb nose
-    this.addMesh(this.headPivot, new THREE.SphereGeometry(0.056, 12, 10), frayedRedMat, 0, 0.34, 0.39);
+    this.addMesh(this.headPivot, new THREE.SphereGeometry(0.056, 12, 10), noseMat, 0, 0.34, 0.39);
 
     // AWAKENED HORROR PARTS (Erupt out of the mascot on awakening!)
     // 1. Glowing crimson pinpoint retinas deep inside the hollow eye sockets
@@ -1731,45 +1867,78 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
   // ==========================================================================
   private buildWashingMachine(): void {
     const enamelMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#e4e7ea', roughness: 0.44, metalness: 0.12 })
+      new THREE.MeshStandardMaterial({
+        color: '#d2d5d6',
+        roughness: 0.36,
+        metalness: 0.14,
+        envMapIntensity: 0.52,
+      })
     );
     this.shellMat = enamelMat;
     this.awakenedShellTex = this.trackTex(createWeatheredEnamelTexture());
-    this.shellDormantColor = '#e4e7ea';
-    this.shellAwakeColor = '#b4aba4';
+    this.shellDormantColor = '#d2d5d6';
+    this.shellAwakeColor = '#9a918a';
+    this.shellDormantRoughness = 0.36;
+    this.shellAwakeRoughness = 0.52;
     const trimMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#8f98a0', roughness: 0.38, metalness: 0.48 })
+      new THREE.MeshStandardMaterial({
+        color: '#828b92',
+        roughness: 0.34,
+        metalness: 0.72,
+        envMapIntensity: 0.78,
+      })
     );
     const panelMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#2b323b', roughness: 0.45, metalness: 0.2 })
+      new THREE.MeshStandardMaterial({
+        color: '#22272e',
+        roughness: 0.44,
+        metalness: 0.15,
+        envMapIntensity: 0.38,
+      })
     );
     const glassMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#20303a',
-        roughness: 0.14,
-        metalness: 0.3,
+        color: '#162228',
+        roughness: 0.08,
+        metalness: 0.25,
+        envMapIntensity: 0.92,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.68,
       })
     );
     const abyssMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#09060a', roughness: 0.95 })
+      new THREE.MeshStandardMaterial({
+        color: '#050406',
+        roughness: 0.98,
+        metalness: 0.0,
+        envMapIntensity: 0.05,
+      })
     );
     const steelToothMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#d6d9df', roughness: 0.3, metalness: 0.7 })
+      new THREE.MeshStandardMaterial({
+        color: '#b4bac0',
+        roughness: 0.28,
+        metalness: 0.78,
+        envMapIntensity: 0.80,
+      })
     );
     const washerFaceTex = this.trackTex(createHorrorWasherFaceTexture());
     const washerFaceMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#ffffff',
+        color: '#d8ddd8',
         map: washerFaceTex ?? undefined,
-        emissive: new THREE.Color('#88b2aa'),
+        bumpMap: washerFaceTex ?? undefined,
+        bumpScale: 0.01,
+        emissive: new THREE.Color('#4a6e68'),
         emissiveMap: washerFaceTex ?? undefined,
         emissiveIntensity: 0,
-        roughness: 0.45,
+        roughness: 0.30,
+        metalness: 0.04,
+        envMapIntensity: 0.55,
       })
     );
     this.emissiveMats.push(washerFaceMat);
+    this.emissiveTargets.push(0.38);
 
     // Main cabinet (0.72 x 0.90 x 0.64 m)
     this.addMesh(this.bodyRig, new THREE.BoxGeometry(0.72, 0.90, 0.64), enamelMat, 0, 0.46, 0);
@@ -1787,13 +1956,27 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
     );
     dial.rotation.x = Math.PI / 2;
 
-    const btnMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#c4cdd5', roughness: 0.4 }));
+    const btnMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#aeb6be',
+        roughness: 0.42,
+        metalness: 0.08,
+        envMapIntensity: 0.38,
+      })
+    );
     for (let i = 0; i < 3; i++) {
       this.addMesh(this.bodyRig, new THREE.BoxGeometry(0.032, 0.022, 0.02), btnMat, 0.16 + i * 0.055, 0.83, 0.335, false);
     }
 
     // Rubber feet (dormant only)
-    const footMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#1c2026', roughness: 0.9 }));
+    const footMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#181a1e',
+        roughness: 0.92,
+        metalness: 0.0,
+        envMapIntensity: 0.18,
+      })
+    );
     for (const fx of [-0.28, 0.28]) {
       for (const fz of [-0.24, 0.24]) {
         this.addMesh(this.dormantOnlyGroup, new THREE.CylinderGeometry(0.032, 0.036, 0.03, 8), footMat, fx, 0.015, fz, false);
@@ -1908,37 +2091,70 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
   // ==========================================================================
   private buildRefrigerator(): void {
     const bodyMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#ecefe9', roughness: 0.38, metalness: 0.14 })
+      new THREE.MeshStandardMaterial({
+        color: '#d6dad4',
+        roughness: 0.34,
+        metalness: 0.14,
+        envMapIntensity: 0.54,
+      })
     );
     const doorMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#f3f5f1', roughness: 0.34, metalness: 0.16 })
+      new THREE.MeshStandardMaterial({
+        color: '#dce0da',
+        roughness: 0.30,
+        metalness: 0.16,
+        envMapIntensity: 0.58,
+      })
     );
     this.shellMat = bodyMat;
     this.doorShellMat = doorMat;
     this.awakenedShellTex = this.trackTex(createWeatheredEnamelTexture());
-    this.shellDormantColor = '#ecefe9';
-    this.shellAwakeColor = '#aeb8b6';
+    this.shellDormantColor = '#d6dad4';
+    this.shellDoorDormantColor = '#dce0da';
+    this.shellAwakeColor = '#939e9c';
+    this.shellDormantRoughness = 0.34;
+    this.shellAwakeRoughness = 0.50;
     const handleMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#9ca5ae', roughness: 0.3, metalness: 0.68 })
+      new THREE.MeshStandardMaterial({
+        color: '#8e97a0',
+        roughness: 0.28,
+        metalness: 0.78,
+        envMapIntensity: 0.82,
+      })
     );
     const chasmMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#080e16', roughness: 0.92 })
+      new THREE.MeshStandardMaterial({
+        color: '#05090f',
+        roughness: 0.96,
+        metalness: 0.0,
+        envMapIntensity: 0.06,
+      })
     );
     const hornMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#2b1b1c', roughness: 0.52, metalness: 0.12 })
+      new THREE.MeshStandardMaterial({
+        color: '#241718',
+        roughness: 0.56,
+        metalness: 0.06,
+        envMapIntensity: 0.38,
+      })
     );
     const frostFaceTex = this.trackTex(createHorrorFridgeDemonFaceTexture());
     const frostFaceMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#ffffff',
+        color: '#dce6ec',
         map: frostFaceTex ?? undefined,
-        emissive: new THREE.Color('#ff5544'),
+        bumpMap: frostFaceTex ?? undefined,
+        bumpScale: 0.01,
+        emissive: new THREE.Color('#b03830'),
         emissiveMap: frostFaceTex ?? undefined,
         emissiveIntensity: 0,
-        roughness: 0.42,
+        roughness: 0.32,
+        metalness: 0.06,
+        envMapIntensity: 0.56,
       })
     );
     this.emissiveMats.push(frostFaceMat);
+    this.emissiveTargets.push(0.42);
 
     // Tall Japanese 2-door fridge cabinet (0.76 x 1.72 x 0.68 m)
     this.addMesh(this.bodyRig, new THREE.BoxGeometry(0.76, 1.72, 0.64), bodyMat, 0, 0.88, -0.02);
@@ -1959,7 +2175,14 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
     this.addMesh(this.doorPivotB, new THREE.BoxGeometry(0.032, 0.38, 0.045), handleMat, 0.68, 0.22, 0.068);
 
     // Base plinth (dormant only)
-    const plinthMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#2b3036', roughness: 0.85 }));
+    const plinthMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#22262b',
+        roughness: 0.88,
+        metalness: 0.04,
+        envMapIntensity: 0.22,
+      })
+    );
     this.addMesh(this.dormantOnlyGroup, new THREE.BoxGeometry(0.72, 0.04, 0.60), plinthMat, 0, 0.02, -0.01, false);
 
     // AWAKENED HORROR PARTS:
@@ -1986,7 +2209,12 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
 
     // 3. Exposed frosty ribcage bones & jagged icicle fangs lining the lower fridge belly chasm
     const icicleMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#c4e4f2', roughness: 0.22, metalness: 0.18 })
+      new THREE.MeshStandardMaterial({
+        color: '#b4d4e4',
+        roughness: 0.12,
+        metalness: 0.10,
+        envMapIntensity: 0.92,
+      })
     );
     for (let r = 0; r < 5; r++) {
       for (const side of [-1, 1] as const) {
@@ -2042,23 +2270,41 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
   // ==========================================================================
   private buildVacuumCleaner(): void {
     const shellMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#b42d2d', roughness: 0.34, metalness: 0.22 })
+      new THREE.MeshStandardMaterial({
+        color: '#8e2224',
+        roughness: 0.32,
+        metalness: 0.22,
+        envMapIntensity: 0.58,
+      })
     );
     const darkPlasticMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#22262b', roughness: 0.65, metalness: 0.15 })
+      new THREE.MeshStandardMaterial({
+        color: '#1b1e23',
+        roughness: 0.62,
+        metalness: 0.08,
+        envMapIntensity: 0.30,
+      })
     );
     const hoseMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#2c3138', roughness: 0.78, metalness: 0.1 })
+      new THREE.MeshStandardMaterial({
+        color: '#23272c',
+        roughness: 0.82,
+        metalness: 0.04,
+        envMapIntensity: 0.24,
+      })
     );
     const bloodEyeMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#ff3b30',
-        emissive: new THREE.Color('#ff1e1e'),
+        color: '#220304',
+        emissive: new THREE.Color('#d41c1c'),
         emissiveIntensity: 0,
-        roughness: 0.18,
+        roughness: 0.06,
+        metalness: 0.12,
+        envMapIntensity: 0.95,
       })
     );
     this.emissiveMats.push(bloodEyeMat);
+    this.emissiveTargets.push(0.95);
 
     // Sleek canister body
     const body = this.addMesh(this.bodyRig, new THREE.SphereGeometry(0.24, 16, 12), shellMat, 0, 0.21, 0);
@@ -2194,17 +2440,34 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
   // ==========================================================================
   private buildOldBoxTv(): void {
     const woodMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#6b472b', roughness: 0.62, metalness: 0.05 })
+      new THREE.MeshStandardMaterial({
+        color: '#5e3d24',
+        roughness: 0.52,
+        metalness: 0.04,
+        envMapIntensity: 0.42,
+      })
     );
     this.shellMat = woodMat;
     this.awakenedShellTex = this.trackTex(createCrackedWoodTexture());
-    this.shellDormantColor = '#6b472b';
-    this.shellAwakeColor = '#4a2e1b';
+    this.shellDormantColor = '#5e3d24';
+    this.shellAwakeColor = '#9c8674';
+    this.shellDormantRoughness = 0.52;
+    this.shellAwakeRoughness = 0.72;
     const bezelMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#27292e', roughness: 0.52, metalness: 0.25 })
+      new THREE.MeshStandardMaterial({
+        color: '#1e2024',
+        roughness: 0.46,
+        metalness: 0.12,
+        envMapIntensity: 0.36,
+      })
     );
     const chromeMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#b4bcc4', roughness: 0.26, metalness: 0.78 })
+      new THREE.MeshStandardMaterial({
+        color: '#9aa2aa',
+        roughness: 0.28,
+        metalness: 0.82,
+        envMapIntensity: 0.84,
+      })
     );
 
     this.tvOffTex = this.trackTex(createTvOffTexture());
@@ -2213,12 +2476,13 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
 
     this.tvScreenMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#ffffff',
+        color: '#e8ece8',
         map: this.tvOffTex ?? undefined,
         emissive: new THREE.Color('#000000'),
         emissiveIntensity: 0,
-        roughness: 0.16,
-        metalness: 0.1,
+        roughness: 0.08,
+        metalness: 0.14,
+        envMapIntensity: 0.92,
       })
     );
 
@@ -2327,47 +2591,92 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
   //    5 gnarled fingers, and a bare pale human leg & 5-toed foot in wooden clog!)
   // ==========================================================================
   private buildHauntedUmbrella(): void {
+    const tatteredTex = this.trackTex(createTatteredPaperTexture());
     const paperRedMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#9c2222', roughness: 0.72, side: THREE.DoubleSide })
+      new THREE.MeshStandardMaterial({
+        color: '#801c1d',
+        roughness: 0.72,
+        metalness: 0.02,
+        envMapIntensity: 0.28,
+        side: THREE.DoubleSide,
+      })
     );
     const paperTornAwakeMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#8e1b1d',
-        map: this.trackTex(createTatteredPaperTexture()) ?? undefined,
+        color: '#baa29c',
+        map: tatteredTex ?? undefined,
+        bumpMap: tatteredTex ?? undefined,
+        bumpScale: 0.012,
         roughness: 0.78,
+        metalness: 0.02,
+        envMapIntensity: 0.28,
         side: THREE.DoubleSide,
       })
     );
     const paperCreamMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#d8ceb2', roughness: 0.76, side: THREE.DoubleSide })
+      new THREE.MeshStandardMaterial({
+        color: '#bfb59a',
+        roughness: 0.82,
+        metalness: 0.0,
+        envMapIntensity: 0.25,
+        side: THREE.DoubleSide,
+      })
     );
     const bambooMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#6b4d2e', roughness: 0.68 })
+      new THREE.MeshStandardMaterial({
+        color: '#5c4125',
+        roughness: 0.56,
+        metalness: 0.03,
+        envMapIntensity: 0.36,
+      })
     );
     const getaWoodMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#8f6940', roughness: 0.72 })
+      new THREE.MeshStandardMaterial({
+        color: '#7a5835',
+        roughness: 0.76,
+        metalness: 0.0,
+        envMapIntensity: 0.24,
+      })
     );
     const strapMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#5c1414', roughness: 0.82 })
+      new THREE.MeshStandardMaterial({
+        color: '#4e1212',
+        roughness: 0.90,
+        metalness: 0.0,
+        envMapIntensity: 0.20,
+      })
     );
     const tongueMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#9e1322', roughness: 0.16, metalness: 0.08 })
+      new THREE.MeshStandardMaterial({
+        color: '#7e0f1c',
+        roughness: 0.12,
+        metalness: 0.06,
+        envMapIntensity: 0.82,
+      })
     );
     const abyssMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#140305', roughness: 0.95 })
+      new THREE.MeshStandardMaterial({
+        color: '#0e0204',
+        roughness: 0.98,
+        metalness: 0.0,
+        envMapIntensity: 0.05,
+      })
     );
     const eyeTex = this.trackTex(createUmbrellaEyeTexture());
     const eyeMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#ffffff',
+        color: '#ebe4d6',
         map: eyeTex ?? undefined,
-        emissive: new THREE.Color('#ffaa88'),
+        emissive: new THREE.Color('#9a5c48'),
         emissiveMap: eyeTex ?? undefined,
         emissiveIntensity: 0,
-        roughness: 0.14,
+        roughness: 0.06,
+        metalness: 0.08,
+        envMapIntensity: 0.96,
       })
     );
     this.emissiveMats.push(eyeMat);
+    this.emissiveTargets.push(0.28);
 
     // DORMANT: 100% normal closed traditional wagasa umbrella leaning silently in corner
     const closedCanopy = this.addMesh(
@@ -2620,6 +2929,7 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
       const nextTex = t > 0.32 ? this.mascotAwakeTex : this.mascotDormantTex;
       if (this.mascotFaceMat.map !== nextTex) {
         this.mascotFaceMat.map = nextTex;
+        this.mascotFaceMat.bumpMap = nextTex;
         this.mascotFaceMat.needsUpdate = true;
       }
     }
@@ -2630,8 +2940,8 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
         this.tvScreenMat.map = this.tvAltFrame
           ? (this.tvZombieAltTex ?? this.tvZombieTex)
           : this.tvZombieTex;
-        this.tvScreenMat.emissive.set('#82d4be');
-        this.tvScreenMat.emissiveIntensity = 1.05 * t;
+        this.tvScreenMat.emissive.set('#589e8c');
+        this.tvScreenMat.emissiveIntensity = 0.62 * t;
       } else {
         this.tvScreenMat.map = this.tvOffTex;
         this.tvScreenMat.emissive.set('#000000');
@@ -2646,6 +2956,11 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
       const nextMap = wantWeathered ? this.awakenedShellTex : null;
       if (this.shellMat.map !== nextMap) {
         this.shellMat.map = nextMap;
+        this.shellMat.bumpMap = nextMap;
+        this.shellMat.bumpScale = wantWeathered ? 0.015 : 0;
+        if (this.shellDormantRoughness !== null && this.shellAwakeRoughness !== null) {
+          this.shellMat.roughness = wantWeathered ? this.shellAwakeRoughness : this.shellDormantRoughness;
+        }
         if (this.shellDormantColor && this.shellAwakeColor) {
           this.shellMat.color.set(wantWeathered ? this.shellAwakeColor : this.shellDormantColor);
         }
@@ -2653,15 +2968,21 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
       }
       if (this.doorShellMat && this.doorShellMat.map !== nextMap) {
         this.doorShellMat.map = nextMap;
+        this.doorShellMat.bumpMap = nextMap;
+        this.doorShellMat.bumpScale = wantWeathered ? 0.014 : 0;
+        if (this.shellDormantRoughness !== null && this.shellAwakeRoughness !== null) {
+          this.doorShellMat.roughness = wantWeathered ? this.shellAwakeRoughness : Math.max(0.28, this.shellDormantRoughness - 0.04);
+        }
         if (this.shellAwakeColor) {
-          this.doorShellMat.color.set(wantWeathered ? this.shellAwakeColor : '#f3f5f1');
+          this.doorShellMat.color.set(wantWeathered ? this.shellAwakeColor : (this.shellDoorDormantColor ?? '#dce0da'));
         }
         this.doorShellMat.needsUpdate = true;
       }
     }
 
     for (let i = 0; i < this.emissiveMats.length; i++) {
-      this.emissiveMats[i].emissiveIntensity = (i === 0 ? 1.85 : 1.35) * t;
+      const target = this.emissiveTargets[i] ?? (i === 0 ? 0.95 : 0.7);
+      this.emissiveMats[i].emissiveIntensity = target * t;
     }
   }
 
@@ -2759,8 +3080,8 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
       if (this.tvScreenMat) {
         const flick = Math.sin(this.phase * 2.1) > 0.1;
         this.tvScreenMat.map = flick ? this.tvZombieTex : this.tvOffTex;
-        this.tvScreenMat.emissive.set(flick ? '#82d4be' : '#000000');
-        this.tvScreenMat.emissiveIntensity = flick ? 0.65 : 0;
+        this.tvScreenMat.emissive.set(flick ? '#589e8c' : '#000000');
+        this.tvScreenMat.emissiveIntensity = flick ? 0.45 : 0;
         this.tvScreenMat.needsUpdate = true;
       }
       return;
@@ -2922,7 +3243,7 @@ export class HauntedFurnitureVisual implements ICreatureVisual {
         this.tvAltFrame = !this.tvAltFrame;
         if (this.tvScreenMat) {
           this.tvScreenMat.map = this.tvAltFrame ? this.tvZombieAltTex : this.tvZombieTex;
-          this.tvScreenMat.emissiveIntensity = (this.tvAltFrame ? 1.4 : 0.95) * this.transform01;
+          this.tvScreenMat.emissiveIntensity = (this.tvAltFrame ? 0.85 : 0.58) * this.transform01;
           this.tvScreenMat.needsUpdate = true;
         }
       }

@@ -81,6 +81,532 @@ export interface WorldBuildResult {
 }
 
 /**
+ * Procedural weathered Japanese suburban transit PBR materials (steel rails, creosote
+ * sleepers, granite ballast, catenary masts, level crossing hardware, commuter train,
+ * and plate-girder rail bridge) built locally for world.ts so outdoor golden-hour
+ * sunlight reads with believable metal, painted steel, concrete, wood, and glass response.
+ */
+function createTransitMaterials() {
+  const hash2 = (ix: number, iy: number, seed: number): number => {
+    let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+
+  const makeTex = (
+    w: number,
+    h: number,
+    draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
+    repeatX = 1,
+    repeatY = 1,
+    isData = false,
+    clamp = false
+  ): THREE.CanvasTexture | null => {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    draw(ctx, w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = isData ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+    tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  // Crushed granite/basalt railway ballast gravel with subtle rust/oil tie-bed staining
+  const ballastMap = makeTex(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#5c554c';
+      ctx.fillRect(0, 0, w, h);
+      const tones = ['#4a433b', '#635c52', '#70685d', '#544c43', '#7a7266', '#433d36'];
+      for (let i = 0; i < 6400; i++) {
+        const x = Math.floor(hash2(i, 1, 17) * w);
+        const y = Math.floor(hash2(i, 2, 29) * h);
+        const sw = 2 + Math.floor(hash2(i, 3, 41) * 5);
+        const sh = 2 + Math.floor(hash2(i, 4, 53) * 5);
+        ctx.fillStyle = tones[Math.floor(hash2(i, 5, 71) * tones.length)];
+        ctx.fillRect(x, y, sw, sh);
+        if (i % 5 === 0) {
+          ctx.fillStyle = 'rgba(28,24,20,0.28)';
+          ctx.fillRect(x + 1, y + sh - 1, sw, 1);
+        }
+      }
+      // Subtle iron-dust/brake-shoe rust bands along the two running track zones
+      for (const cx of [w * 0.30, w * 0.70]) {
+        const g = ctx.createLinearGradient(cx - 56, 0, cx + 56, 0);
+        g.addColorStop(0, 'rgba(66,44,28,0)');
+        g.addColorStop(0.5, 'rgba(72,46,28,0.24)');
+        g.addColorStop(1, 'rgba(66,44,28,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(cx - 56, 0, 112, h);
+      }
+    },
+    1,
+    24
+  );
+  const ballastBump = makeTex(
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#787878';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 3600; i++) {
+        const x = Math.floor(hash2(i, 1, 101) * w);
+        const y = Math.floor(hash2(i, 2, 113) * h);
+        const v = 56 + Math.floor(hash2(i, 3, 127) * 145);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(x, y, 2 + (i % 3), 2 + ((i >> 1) % 3));
+      }
+    },
+    1,
+    24,
+    true
+  );
+  const ballastMat = new THREE.MeshStandardMaterial({
+    color: '#d8d4ce',
+    map: ballastMap ?? undefined,
+    bumpMap: ballastBump ?? undefined,
+    bumpScale: 0.045,
+    roughness: 0.94,
+    metalness: 0.02,
+  });
+
+  // Steel running head (polished top sheen) + dark rust-tinted web/foot
+  const railHeadMat = new THREE.MeshStandardMaterial({
+    color: '#a2a8b0',
+    metalness: 0.85,
+    roughness: 0.34,
+    envMapIntensity: 1.25,
+  });
+  const railWebMat = new THREE.MeshStandardMaterial({
+    color: '#4e443d',
+    metalness: 0.72,
+    roughness: 0.58,
+    envMapIntensity: 0.85,
+  });
+
+  // Weathered creosote-brown railway timber sleepers (#47382b)
+  const sleeperMap = makeTex(
+    256,
+    64,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#47382b';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 2) {
+        const shade = Math.floor((hash2(y, 3, 211) - 0.5) * 24);
+        ctx.fillStyle = `rgba(${71 + shade},${56 + shade},${43 + shade},0.65)`;
+        ctx.fillRect(0, y, w, 2);
+      }
+      // Checking splits & dark creosote oil patches
+      for (let i = 0; i < 42; i++) {
+        const x = Math.floor(hash2(i, 1, 223) * w);
+        const y = Math.floor(hash2(i, 2, 227) * h);
+        const len = 14 + Math.floor(hash2(i, 3, 229) * 44);
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(24,18,14,0.42)' : 'rgba(92,74,58,0.28)';
+        ctx.fillRect(x, y, len, 1 + (i % 2));
+      }
+      // Rail-seat dark oil staining
+      for (const sx of [w * 0.22, w * 0.78]) {
+        const sg = ctx.createRadialGradient(sx, h * 0.5, 4, sx, h * 0.5, 34);
+        sg.addColorStop(0, 'rgba(24,20,16,0.45)');
+        sg.addColorStop(1, 'rgba(24,20,16,0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(sx - 34, 0, 68, h);
+      }
+    },
+    1,
+    1
+  );
+  const sleeperBump = makeTex(
+    256,
+    64,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y++) {
+        const v = 104 + Math.floor(hash2(y, 7, 251) * 48);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(0, y, w, 1);
+      }
+    },
+    1,
+    1,
+    true
+  );
+  const sleeperMat = new THREE.MeshStandardMaterial({
+    color: sleeperMap ? '#ffffff' : '#47382b',
+    map: sleeperMap ?? undefined,
+    bumpMap: sleeperBump ?? undefined,
+    bumpScale: 0.02,
+    roughness: 0.90,
+    metalness: 0.02,
+  });
+
+  const tiePlateMat = new THREE.MeshStandardMaterial({
+    color: '#2d2b29',
+    metalness: 0.68,
+    roughness: 0.60,
+  });
+
+  // Catenary galvanized steel masts & fittings
+  const catenaryMat = new THREE.MeshStandardMaterial({
+    color: '#7a8086',
+    metalness: 0.55,
+    roughness: 0.48,
+    envMapIntensity: 1.0,
+  });
+  const catenaryDarkMat = new THREE.MeshStandardMaterial({
+    color: '#3f444a',
+    metalness: 0.60,
+    roughness: 0.56,
+  });
+  const insulatorMat = new THREE.MeshStandardMaterial({
+    color: '#c8c3b8',
+    metalness: 0.08,
+    roughness: 0.28,
+  });
+  const fencePostMat = new THREE.MeshStandardMaterial({
+    color: '#6e767f',
+    metalness: 0.60,
+    roughness: 0.46,
+  });
+
+  // Level crossing concrete/rubberized deck & cabinet materials
+  const crossingDeckMap = makeTex(
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#5c5e61';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2400; i++) {
+        const x = Math.floor(hash2(i, 1, 307) * w);
+        const y = Math.floor(hash2(i, 2, 311) * h);
+        const v = 76 + Math.floor(hash2(i, 3, 313) * 34);
+        ctx.fillStyle = `rgba(${v},${v},${v + 2},0.45)`;
+        ctx.fillRect(x, y, 2, 2);
+      }
+      // Anti-slip panel seams
+      ctx.strokeStyle = 'rgba(32,34,36,0.55)';
+      ctx.lineWidth = 3;
+      for (let x = 64; x < w; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 16) {
+        ctx.fillStyle = 'rgba(36,38,40,0.22)';
+        ctx.fillRect(0, y, w, 2);
+      }
+      // Subtle tire wear darkening across center lanes
+      const tw = ctx.createLinearGradient(0, h * 0.2, 0, h * 0.8);
+      tw.addColorStop(0, 'rgba(28,28,28,0)');
+      tw.addColorStop(0.5, 'rgba(24,24,24,0.18)');
+      tw.addColorStop(1, 'rgba(28,28,28,0)');
+      ctx.fillStyle = tw;
+      ctx.fillRect(0, h * 0.2, w, h * 0.6);
+    },
+    2,
+    1
+  );
+  const crossingDeckMat = new THREE.MeshStandardMaterial({
+    color: crossingDeckMap ? '#ffffff' : '#5c5e61',
+    map: crossingDeckMap ?? undefined,
+    roughness: 0.88,
+    metalness: 0.06,
+  });
+  const crossingIronMat = new THREE.MeshStandardMaterial({
+    color: '#2b2e33',
+    metalness: 0.62,
+    roughness: 0.48,
+  });
+  const crossingOchreMat = new THREE.MeshStandardMaterial({
+    color: '#b8952e',
+    metalness: 0.26,
+    roughness: 0.52,
+  });
+  const crossingCabinetMat = new THREE.MeshStandardMaterial({
+    color: '#b2aea4',
+    metalness: 0.30,
+    roughness: 0.56,
+  });
+  const crossingRedCapMat = new THREE.MeshStandardMaterial({
+    color: '#912a2a',
+    metalness: 0.22,
+    roughness: 0.38,
+  });
+
+  // Commuter train brushed-aluminum/painted steel body (#d8d6cf)
+  const trainBodyMap = makeTex(
+    512,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#d8d6cf';
+      ctx.fillRect(0, 0, w, h);
+      // Very subtle horizontal brushed-metal sheen lines
+      for (let y = 0; y < h; y++) {
+        const d = Math.floor((hash2(y, 1, 401) - 0.5) * 9);
+        ctx.fillStyle = `rgba(${216 + d},${214 + d},${207 + d},0.45)`;
+        ctx.fillRect(0, y, w, 1);
+      }
+      // Subtle vertical body-panel seams
+      ctx.strokeStyle = 'rgba(92,90,84,0.22)';
+      ctx.lineWidth = 2;
+      for (let x = 64; x < w; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      // Gentle upper roofline soot & lower skirt road-grime gradient
+      const topG = ctx.createLinearGradient(0, 0, 0, 36);
+      topG.addColorStop(0, 'rgba(68,66,62,0.22)');
+      topG.addColorStop(1, 'rgba(68,66,62,0)');
+      ctx.fillStyle = topG;
+      ctx.fillRect(0, 0, w, 36);
+
+      const botG = ctx.createLinearGradient(0, h - 42, 0, h);
+      botG.addColorStop(0, 'rgba(72,66,58,0)');
+      botG.addColorStop(1, 'rgba(62,56,48,0.26)');
+      ctx.fillStyle = botG;
+      ctx.fillRect(0, h - 42, w, 42);
+
+      // Faint vertical rain-runoff streaks below roofline
+      for (let i = 0; i < 28; i++) {
+        const sx = Math.floor(hash2(i, 2, 419) * w);
+        const sh = 18 + Math.floor(hash2(i, 3, 421) * 52);
+        ctx.fillStyle = 'rgba(84,82,76,0.065)';
+        ctx.fillRect(sx, 0, 2, sh);
+      }
+    },
+    2,
+    1
+  );
+  const trainBodyMat = new THREE.MeshStandardMaterial({
+    color: trainBodyMap ? '#ffffff' : '#d8d6cf',
+    map: trainBodyMap ?? undefined,
+    metalness: 0.28,
+    roughness: 0.44,
+    envMapIntensity: 1.05,
+  });
+  const trainStripeMat = new THREE.MeshStandardMaterial({
+    color: '#274f7d',
+    metalness: 0.24,
+    roughness: 0.38,
+    envMapIntensity: 1.05,
+  });
+  const trainTrimMat = new THREE.MeshStandardMaterial({
+    color: '#c29b38',
+    metalness: 0.20,
+    roughness: 0.40,
+    envMapIntensity: 0.95,
+  });
+  const trainStainlessMat = new THREE.MeshStandardMaterial({
+    color: '#b4b8bd',
+    metalness: 0.68,
+    roughness: 0.34,
+    envMapIntensity: 1.2,
+  });
+
+  // Deeper reflective tinted commuter train glass with sky-horizon band & dark rubber gasket
+  const trainGlassMap = makeTex(
+    256,
+    256,
+    (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#0f1c29');
+      g.addColorStop(0.32, '#1d3247');
+      g.addColorStop(0.54, '#29435c');
+      g.addColorStop(0.62, '#13212e');
+      g.addColorStop(1, '#0b1219');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle diagonal golden-hour glass sheen
+      ctx.fillStyle = 'rgba(220,234,248,0.12)';
+      ctx.beginPath();
+      ctx.moveTo(32, 0);
+      ctx.lineTo(86, 0);
+      ctx.lineTo(0, 118);
+      ctx.lineTo(0, 58);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle dark interior pillar/seat silhouette behind tint
+      ctx.fillStyle = 'rgba(6,10,14,0.34)';
+      ctx.fillRect(0, h * 0.68, w, h * 0.32);
+
+      // Crisp dark rubber weatherstrip gasket around glazing perimeter
+      ctx.strokeStyle = '#1b1d20';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(9, 9, w - 18, h - 18);
+      ctx.strokeStyle = 'rgba(170,185,198,0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(19, 19, w - 38, h - 38);
+    },
+    1,
+    1,
+    false,
+    true
+  );
+  const trainGlassMat = new THREE.MeshStandardMaterial({
+    color: trainGlassMap ? '#ffffff' : '#1b2b3a',
+    map: trainGlassMap ?? undefined,
+    roughness: 0.08,
+    metalness: 0.44,
+    envMapIntensity: 1.45,
+  });
+
+  // Weathered matte roof shell (#5d6268) and dark-grey AC pods (#787d84) with vent slats
+  const trainRoofMat = new THREE.MeshStandardMaterial({
+    color: '#5d6268',
+    metalness: 0.28,
+    roughness: 0.74,
+  });
+  const trainAcMap = makeTex(
+    256,
+    128,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#787d84';
+      ctx.fillRect(0, 0, w, h);
+      // Grime border & panel seam
+      ctx.strokeStyle = 'rgba(38,40,44,0.45)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, w - 6, h - 6);
+      // Subtle horizontal louver vent slats across unit face
+      for (let y = 16; y < h - 16; y += 10) {
+        ctx.fillStyle = 'rgba(34,37,42,0.55)';
+        ctx.fillRect(14, y, w - 28, 4);
+        ctx.fillStyle = 'rgba(168,174,182,0.22)';
+        ctx.fillRect(14, y + 4, w - 28, 2);
+      }
+      // Faint twin top fan shroud rings
+      for (const fx of [w * 0.28, w * 0.72]) {
+        ctx.fillStyle = 'rgba(30,33,38,0.22)';
+        ctx.beginPath();
+        ctx.arc(fx, h * 0.5, 28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    },
+    1,
+    1,
+    false,
+    true
+  );
+  const trainAcBump = makeTex(
+    256,
+    128,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#909090';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 16; y < h - 16; y += 10) {
+        ctx.fillStyle = '#3c3c3c';
+        ctx.fillRect(14, y, w - 28, 4);
+      }
+    },
+    1,
+    1,
+    true,
+    true
+  );
+  const trainAcMat = new THREE.MeshStandardMaterial({
+    color: trainAcMap ? '#ffffff' : '#787d84',
+    map: trainAcMap ?? undefined,
+    bumpMap: trainAcBump ?? undefined,
+    bumpScale: 0.025,
+    metalness: 0.38,
+    roughness: 0.56,
+  });
+
+  // Dark matte iron bogies (#2b2e33), wheel treads, bellows, cab lights
+  const trainBogieMat = new THREE.MeshStandardMaterial({
+    color: '#2b2e33',
+    metalness: 0.62,
+    roughness: 0.62,
+  });
+  const trainWheelRimMat = new THREE.MeshStandardMaterial({
+    color: '#8e959d',
+    metalness: 0.84,
+    roughness: 0.32,
+  });
+  const trainRubberMat = new THREE.MeshStandardMaterial({
+    color: '#222428',
+    metalness: 0.04,
+    roughness: 0.88,
+  });
+  const trainLedMat = new THREE.MeshStandardMaterial({
+    color: '#b8842a',
+    emissive: '#b8842a',
+    emissiveIntensity: 0.45,
+    roughness: 0.35,
+  });
+  const trainHeadlightMat = new THREE.MeshStandardMaterial({
+    color: '#efe5c8',
+    emissive: '#ffe8b8',
+    emissiveIntensity: 0.72,
+    roughness: 0.22,
+  });
+  const trainTaillightMat = new THREE.MeshStandardMaterial({
+    color: '#8c2424',
+    emissive: '#a82828',
+    emissiveIntensity: 0.52,
+    roughness: 0.25,
+  });
+
+  // Weathered plate-girder railway bridge steel
+  const railBridgeDeckMat = new THREE.MeshStandardMaterial({
+    color: '#595f66',
+    metalness: 0.42,
+    roughness: 0.68,
+  });
+  const railBridgeTrussMat = new THREE.MeshStandardMaterial({
+    color: '#4c6173',
+    metalness: 0.58,
+    roughness: 0.50,
+  });
+
+  return {
+    ballastMat,
+    railHeadMat,
+    railWebMat,
+    sleeperMat,
+    tiePlateMat,
+    catenaryMat,
+    catenaryDarkMat,
+    insulatorMat,
+    fencePostMat,
+    crossingDeckMat,
+    crossingIronMat,
+    crossingOchreMat,
+    crossingCabinetMat,
+    crossingRedCapMat,
+    trainBodyMat,
+    trainStripeMat,
+    trainTrimMat,
+    trainStainlessMat,
+    trainGlassMat,
+    trainRoofMat,
+    trainAcMat,
+    trainBogieMat,
+    trainWheelRimMat,
+    trainRubberMat,
+    trainLedMat,
+    trainHeadlightMat,
+    trainTaillightMat,
+    railBridgeDeckMat,
+    railBridgeTrussMat,
+  };
+}
+
+/**
  * Builds the static scenic backdrop elements (Urayama hill/moat/trail/summit tree/steps,
  * Railway tracks/sleepers/catenary/crossing/train, River/bank/bridges/far meadow)
  * pixel-for-pixel identical to the original Tsukimidai world.
@@ -188,23 +714,35 @@ function buildStaticTerrainAndTransit(mats: MaterialLibrary): {
   // are built by UrayamaHillSystem in buildTsukimidaiWorld.
 
   // --- RAILWAY, LEVEL CROSSING, COMMUTER TRAIN ---
+  const tMats = createTransitMaterials();
   const rail = LANDMARKS.railway;
   const railLen = rail.zMax - rail.zMin;
   const railMidZ = (rail.zMin + rail.zMax) * 0.5;
   const railCenterX = (rail.track1X + rail.track2X) * 0.5;
-  batch.addBox(6.8, 0.22, railLen, mats.gravel(), railCenterX, 0.11, railMidZ);
-  const steelMat = mats.toon('#6c727a', 'steelRail');
+  // Crushed granite/basalt ballast bed
+  batch.addBox(6.8, 0.22, railLen, tMats.ballastMat, railCenterX, 0.11, railMidZ);
+  // I-profile steel rails: wide foot flange + oxidized web + polished steel running head (top at y = 0.34)
   for (const tx of [rail.track1X, rail.track2X]) {
-    batch.addBox(0.08, 0.12, railLen, steelMat, tx - 0.52, 0.28, railMidZ);
-    batch.addBox(0.08, 0.12, railLen, steelMat, tx + 0.52, 0.28, railMidZ);
+    for (const rxOff of [-0.52, 0.52]) {
+      const rx = tx + rxOff;
+      batch.addBox(0.115, 0.022, railLen, tMats.railWebMat, rx, 0.231, railMidZ);
+      batch.addBox(0.048, 0.072, railLen, tMats.railWebMat, rx, 0.278, railMidZ);
+      batch.addBox(0.074, 0.032, railLen, tMats.railHeadMat, rx, 0.324, railMidZ);
+    }
   }
 
+  // Weathered creosote-brown sleepers + instanced dark iron tie-plates/rail clips
   const sleeperCount = Math.floor(railLen / 0.85) * 2;
   const sleeperGeo = new THREE.BoxGeometry(1.75, 0.09, 0.22);
-  const sleeperInst = new THREE.InstancedMesh(sleeperGeo, mats.toon('#5d4431', 'sleeper'), sleeperCount);
+  const sleeperInst = new THREE.InstancedMesh(sleeperGeo, tMats.sleeperMat, sleeperCount);
   sleeperInst.receiveShadow = true;
+  const tiePlateGeo = new THREE.BoxGeometry(0.20, 0.018, 0.19);
+  const tiePlateInst = new THREE.InstancedMesh(tiePlateGeo, tMats.tiePlateMat, sleeperCount * 2);
+  tiePlateInst.receiveShadow = true;
   const dummy = new THREE.Object3D();
+  const plateDummy = new THREE.Object3D();
   let sIdx = 0;
+  let pIdx = 0;
   for (const tx of [rail.track1X, rail.track2X]) {
     for (let z = rail.zMin + 0.5; z < rail.zMax - 0.5; z += 0.85) {
       if (sIdx >= sleeperCount) break;
@@ -213,28 +751,67 @@ function buildStaticTerrainAndTransit(mats: MaterialLibrary): {
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       sleeperInst.setMatrixAt(sIdx++, dummy.matrix);
+      for (const rxOff of [-0.52, 0.52]) {
+        plateDummy.position.set(tx + rxOff, 0.268, z);
+        plateDummy.rotation.set(0, 0, 0);
+        plateDummy.scale.set(1, 1, 1);
+        plateDummy.updateMatrix();
+        tiePlateInst.setMatrixAt(pIdx++, plateDummy.matrix);
+      }
     }
   }
+  sleeperInst.count = sIdx;
   sleeperInst.instanceMatrix.needsUpdate = true;
   sleeperInst.computeBoundingSphere();
   group.add(sleeperInst);
+  tiePlateInst.count = pIdx;
+  tiePlateInst.instanceMatrix.needsUpdate = true;
+  tiePlateInst.computeBoundingSphere();
+  group.add(tiePlateInst);
 
-  const catMat = mats.toon('#8c949e', 'catenary');
+  // Matte weathered steel catenary masts, concrete plinths, diagonal knee braces & porcelain insulators
+  const catMat = tMats.catenaryMat;
+  const catDarkMat = tMats.catenaryDarkMat;
+  const catFootingMat = mats.detailedConcrete('#8f8c85', 1);
   const stationPlatMinZ = rail.stationZ - rail.platformLen * 0.5 - 2.5;
   const stationPlatMaxZ = rail.stationZ + rail.platformLen * 0.5 + 2.5;
+  const dropperVerts: number[] = [];
   for (let z = rail.zMin + 8; z <= rail.zMax - 8; z += 20) {
     // West mast always sits well clear of track2X (-41.8)
-    batch.addCylinder(0.14, 0.18, 6.8, 6, catMat, railCenterX - 3.95, 3.4, z, 0, 0, 0, true);
+    const westX = railCenterX - 3.95;
+    batch.addBox(0.46, 0.42, 0.46, catFootingMat, westX, 0.21, z);
+    batch.addCylinder(0.135, 0.175, 6.7, 8, catMat, westX, 3.55, z, 0, 0, 0, true);
+    batch.addCylinder(0.16, 0.16, 0.12, 8, catDarkMat, westX, 6.2, z);
+    // Diagonal knee brace on west side
+    batch.addBeam(0.09, 0.09, catMat, westX + 0.08, 4.95, z, westX + 1.55, 6.18, z);
+
     const skipEastMast =
       (z >= stationPlatMinZ && z <= stationPlatMaxZ) ||
       Math.abs(z - rail.crossingZ) < 4.5;
     if (skipEastMast) {
       // Single-cantilever west mast reaching over both tracks — zero pole on platform or crossing!
-      batch.addBox(6.8, 0.18, 0.16, catMat, railCenterX - 0.65, 6.2, z);
+      batch.addBox(6.8, 0.16, 0.15, catMat, railCenterX - 0.65, 6.22, z);
+      batch.addBox(6.6, 0.07, 0.07, catDarkMat, railCenterX - 0.72, 6.02, z);
     } else {
       // East mast sits well clear of track1X train body (east edge -37.87 vs mast -36.05)
-      batch.addCylinder(0.14, 0.18, 6.8, 6, catMat, railCenterX + 4.45, 3.4, z, 0, 0, 0, true);
-      batch.addBox(8.6, 0.18, 0.16, catMat, railCenterX + 0.25, 6.2, z);
+      const eastX = railCenterX + 4.45;
+      batch.addBox(0.46, 0.42, 0.46, catFootingMat, eastX, 0.21, z);
+      batch.addCylinder(0.135, 0.175, 6.7, 8, catMat, eastX, 3.55, z, 0, 0, 0, true);
+      batch.addCylinder(0.16, 0.16, 0.12, 8, catDarkMat, eastX, 6.2, z);
+      batch.addBeam(0.09, 0.09, catMat, eastX - 0.08, 4.95, z, eastX - 1.55, 6.18, z);
+      batch.addBox(8.6, 0.16, 0.15, catMat, railCenterX + 0.25, 6.22, z);
+      batch.addBox(8.4, 0.07, 0.07, catDarkMat, railCenterX + 0.25, 6.02, z);
+    }
+
+    // Porcelain insulators & registration drop arms above both tracks
+    for (const tx of [rail.track1X, rail.track2X]) {
+      batch.addCylinder(0.07, 0.07, 0.22, 8, tMats.insulatorMat, tx, 6.06, z);
+      batch.addCylinder(0.025, 0.025, 0.22, 6, catDarkMat, tx, 5.89, z);
+    }
+  }
+  for (const tx of [rail.track1X, rail.track2X]) {
+    for (let z = rail.zMin + 4; z < rail.zMax - 4; z += 5) {
+      dropperVerts.push(tx, 5.8, z, tx, 6.18, z);
     }
   }
   const railWireGeo = new THREE.BufferGeometry();
@@ -244,15 +821,18 @@ function buildStaticTerrainAndTransit(mats: MaterialLibrary): {
       [
         rail.track1X, 5.8, rail.zMin, rail.track1X, 5.8, rail.zMax,
         rail.track2X, 5.8, rail.zMin, rail.track2X, 5.8, rail.zMax,
+        rail.track1X, 6.18, rail.zMin, rail.track1X, 6.18, rail.zMax,
+        rail.track2X, 6.18, rail.zMin, rail.track2X, 6.18, rail.zMax,
+        ...dropperVerts,
       ],
       3
     )
   );
-  group.add(new THREE.LineSegments(railWireGeo, new THREE.LineBasicMaterial({ color: 0x3a3d42 })));
+  group.add(new THREE.LineSegments(railWireGeo, new THREE.LineBasicMaterial({ color: 0x2e3136 })));
 
   // Authentic Japanese Railway Track Safety Fence (concrete base curb + steel posts + top/mid/bottom rails + diamond chain-link + SOLID COLLIDERS!)
-  const fencePostMat = mats.toon('#7d8792', 'railFencePost');
-  const fenceCurbMat = mats.detailedConcrete('#b8b6b0', 2);
+  const fencePostMat = tMats.fencePostMat;
+  const fenceCurbMat = mats.detailedConcrete('#a6a39c', 2);
   const fenceWarnMat = mats.hazardStripe();
   const buildRailFenceSpan = (fx: number, zStart: number, zEnd: number) => {
     const spanLen = zEnd - zStart;
@@ -312,29 +892,62 @@ function buildStaticTerrainAndTransit(mats: MaterialLibrary): {
   addRailFence(railCenterX - 3.95, false);
   addRailFence(railCenterX + 4.35, true);
 
+  // Level crossing deck (rubberized concrete panels + steel flangeway strips) & refined gates
   const cz = rail.crossingZ;
-  batch.addBox(7.8, 0.28, 4.6, mats.toon('#9e9ea6', 'crossingDeck'), railCenterX, 0.14, cz);
+  batch.addBox(7.8, 0.28, 4.6, tMats.crossingDeckMat, railCenterX, 0.14, cz);
+  for (const tx of [rail.track1X, rail.track2X]) {
+    for (const rxOff of [-0.62, -0.42, 0.42, 0.62]) {
+      batch.addBox(0.055, 0.025, 4.6, tMats.crossingIronMat, tx + rxOff, 0.292, cz);
+    }
+  }
   const hazardMat = mats.hazardStripe();
   const crossingFlashers: THREE.Mesh[] = [];
-  const lampGeo = new THREE.SphereGeometry(0.16, 10, 10);
+  const lampGeo = new THREE.SphereGeometry(0.14, 12, 12);
   for (const [cx, czOff, barDir] of [
     [railCenterX + 4.6, cz + 2.6, -1],
     [railCenterX - 4.45, cz - 2.6, 1],
   ] as Array<[number, number, number]>) {
-    batch.addCylinder(0.11, 0.13, 3.8, 8, hazardMat, cx, 1.9, czOff, 0, 0, 0, true);
-    batch.addBox(1.3, 0.18, 0.08, hazardMat, cx, 3.15, czOff, 0, Math.PI / 2, 0.65);
-    batch.addBox(1.3, 0.18, 0.08, hazardMat, cx, 3.15, czOff, 0, Math.PI / 2, -0.65);
-    batch.addBox(0.45, 0.95, 0.45, mats.toon('#e8c43c'), cx, 0.48, czOff - barDir * 0.5, 0, 0, 0, true);
-    batch.addBox(0.1, 0.12, 3.4, hazardMat, cx, 2.55, czOff - barDir * 1.1, barDir * 0.48, 0, 0, true);
+    const faceSign = barDir > 0 ? -1 : 1;
+    // Concrete footing pad
+    batch.addBox(0.76, 0.14, 1.32, catFootingMat, cx, 0.07, czOff - barDir * 0.24);
+    // Hazard-wrapped warning mast + dark iron cap & base flange
+    batch.addCylinder(0.18, 0.21, 0.10, 8, tMats.crossingIronMat, cx, 0.18, czOff);
+    batch.addCylinder(0.105, 0.125, 3.7, 10, hazardMat, cx, 1.98, czOff, 0, 0, 0, true);
+    batch.addCylinder(0.13, 0.13, 0.10, 10, tMats.crossingIronMat, cx, 3.84, czOff);
+    // Crossbuck X-sign with dark iron mounting bracket
+    batch.addBox(0.14, 0.30, 0.22, tMats.crossingIronMat, cx + faceSign * 0.06, 3.15, czOff);
+    batch.addBox(1.36, 0.19, 0.06, tMats.crossingIronMat, cx + faceSign * 0.08, 3.15, czOff, 0, Math.PI / 2, 0.65);
+    batch.addBox(1.36, 0.19, 0.06, tMats.crossingIronMat, cx + faceSign * 0.08, 3.15, czOff, 0, Math.PI / 2, -0.65);
+    batch.addBox(1.28, 0.15, 0.04, hazardMat, cx + faceSign * 0.11, 3.15, czOff, 0, Math.PI / 2, 0.65);
+    batch.addBox(1.28, 0.15, 0.04, hazardMat, cx + faceSign * 0.11, 3.15, czOff, 0, Math.PI / 2, -0.65);
+
+    // Relay control cabinet (muted grey-ivory steel with weathered #b8952e ochre warning band)
+    const boxZ = czOff - barDir * 0.5;
+    batch.addBox(0.46, 0.96, 0.46, tMats.crossingCabinetMat, cx, 0.62, boxZ, 0, 0, 0, true);
+    batch.addBox(0.48, 0.18, 0.48, tMats.crossingOchreMat, cx, 0.90, boxZ);
+    batch.addBox(0.50, 0.05, 0.50, tMats.crossingIronMat, cx, 1.11, boxZ);
+    // Gate actuator housing + pivot collar + counterweight + hazard gate bar with red end cap
+    const hingeZ = czOff - barDir * 0.22;
+    batch.addBox(0.28, 0.34, 0.34, tMats.crossingIronMat, cx, 1.24, hingeZ);
+    batch.addCylinder(0.08, 0.08, 0.36, 8, tMats.crossingIronMat, cx, 1.26, hingeZ, 0, 0, Math.PI * 0.5);
+    batch.addBox(0.095, 0.115, 3.55, hazardMat, cx, 2.52, czOff - barDir * 1.12, barDir * 0.48, 0, 0, true);
+    batch.addBox(0.11, 0.13, 0.22, tMats.crossingRedCapMat, cx, 3.30, czOff - barDir * 2.72, barDir * 0.48, 0, 0);
+
+    // Dark matte iron cross-bar & glare-shielded alternating red signal lamp housings
+    batch.addBox(0.14, 0.10, 0.92, tMats.crossingIronMat, cx + faceSign * 0.12, 2.45, czOff);
     for (const lz of [-0.32, 0.32]) {
+      batch.addCylinder(0.20, 0.20, 0.14, 12, tMats.crossingIronMat, cx + faceSign * 0.15, 2.45, czOff + lz, 0, 0, Math.PI * 0.5);
+      // Glare hood visor curving over top of red lens
+      batch.addBox(0.18, 0.04, 0.32, tMats.crossingIronMat, cx + faceSign * 0.24, 2.61, czOff + lz);
       const flashMat = new THREE.MeshBasicMaterial({ color: 0xff2b2b });
       const lamp = new THREE.Mesh(lampGeo, flashMat);
-      lamp.position.set(cx + (barDir > 0 ? -0.18 : 0.18), 2.45, czOff + lz);
+      lamp.position.set(cx + faceSign * 0.20, 2.45, czOff + lz);
       group.add(lamp);
       crossingFlashers.push(lamp);
     }
   }
 
+  // Weathered Japanese suburban 3-car commuter train on Track 2 (brushed aluminum/painted steel PBR)
   const commuterTrain = new THREE.Group();
   const trainBatch = new GeometryBatcher();
   const carLen = 11.5;
@@ -342,17 +955,83 @@ function buildStaticTerrainAndTransit(mats: MaterialLibrary): {
   const carH = 3.1;
   for (let c = 0; c < 3; c++) {
     const zOff = (c - 1) * (carLen + 0.55);
-    trainBatch.addBox(carW, carH, carLen, mats.toon('#f0efe8', 'trainBody'), 0, 0.65 + carH * 0.5, zOff, 0, 0, 0, true);
-    trainBatch.addBox(carW + 0.05, 0.55, carLen + 0.04, mats.toon('#3d7ec2', 'trainStripe'), 0, 1.55, zOff);
-    trainBatch.addBox(carW + 0.06, 0.16, carLen + 0.04, mats.toon('#f2c844', 'trainTrim'), 0, 1.9, zOff);
-    for (let w = -4; w <= 4; w += 2) {
-      trainBatch.addBox(carW + 0.06, 0.95, 1.35, mats.windowGlass('#8fb6d4'), 0, 2.55, zOff + w);
+    // Main car body shell (weathered off-white #d8d6cf brushed/painted steel)
+    trainBatch.addBox(carW, carH, carLen, tMats.trainBodyMat, 0, 0.65 + carH * 0.5, zOff, 0, 0, 0, true);
+    // Slight dark weathered roof crown & rain drip gutters
+    trainBatch.addBox(carW - 0.12, 0.10, carLen - 0.08, tMats.trainRoofMat, 0, 3.80, zOff);
+    trainBatch.addBox(carW + 0.03, 0.06, carLen + 0.01, tMats.trainStainlessMat, 0, 3.74, zOff);
+    // Deep commuter cobalt stripe (#274f7d) + muted ochre belt accent (#c29b38) + stainless bottom skirt lip
+    trainBatch.addBox(carW + 0.04, 0.52, carLen + 0.03, tMats.trainStripeMat, 0, 1.54, zOff);
+    trainBatch.addBox(carW + 0.045, 0.14, carLen + 0.03, tMats.trainTrimMat, 0, 1.88, zOff);
+    trainBatch.addBox(carW + 0.03, 0.10, carLen + 0.01, tMats.trainStainlessMat, 0, 0.72, zOff);
+    // Upper cobalt header pinstripe above windows
+    trainBatch.addBox(carW + 0.035, 0.08, carLen + 0.02, tMats.trainStripeMat, 0, 3.32, zOff);
+
+    // Three stainless sliding door pairs per side + recessed vertical seam & door glass
+    for (const dz of [-3.4, 0, 3.4]) {
+      trainBatch.addBox(carW + 0.036, 2.04, 1.16, tMats.trainStainlessMat, 0, 1.88, zOff + dz);
+      trainBatch.addBox(carW + 0.048, 2.02, 0.04, tMats.trainRubberMat, 0, 1.88, zOff + dz);
+      trainBatch.addBox(carW + 0.052, 0.72, 0.42, tMats.trainGlassMat, 0, 2.48, zOff + dz - 0.28);
+      trainBatch.addBox(carW + 0.052, 0.72, 0.42, tMats.trainGlassMat, 0, 2.48, zOff + dz + 0.28);
     }
-    trainBatch.addBox(1.4, 0.35, 2.2, mats.toon('#c2c6cc'), 0, 3.9, zOff - 2.4);
-    trainBatch.addBox(1.4, 0.35, 2.2, mats.toon('#c2c6cc'), 0, 3.9, zOff + 2.4);
-    trainBatch.addBox(1.8, 0.55, 2.2, mats.toon('#3b3f45'), 0, 0.55, zOff - 3.6);
-    trainBatch.addBox(1.8, 0.55, 2.2, mats.toon('#3b3f45'), 0, 0.55, zOff + 3.6);
+    // Deep reflective tinted passenger windows between doors & near car ends
+    for (const wz of [-4.78, -1.70, 1.70, 4.78]) {
+      const winLen = Math.abs(wz) > 4 ? 1.18 : 1.72;
+      trainBatch.addBox(carW + 0.05, 0.92, winLen, tMats.trainGlassMat, 0, 2.58, zOff + wz);
+    }
+
+    // Weathered dark-grey roof AC pods (#787d84) with louver vent slats
+    for (const az of [-2.6, 2.6]) {
+      trainBatch.addBox(1.42, 0.34, 2.35, tMats.trainAcMat, 0, 3.98, zOff + az);
+      trainBatch.addBox(1.24, 0.05, 2.15, tMats.trainBogieMat, 0, 4.16, zOff + az);
+    }
+
+    // Single-arm diamond pantograph on center car reaching up toward y=5.8 world contact wire (local 5.55)
+    if (c === 1) {
+      trainBatch.addBox(0.95, 0.12, 0.95, tMats.trainBogieMat, 0, 3.90, zOff);
+      for (const ix of [-0.34, 0.34]) {
+        for (const iz of [-0.34, 0.34]) {
+          trainBatch.addCylinder(0.05, 0.05, 0.16, 6, tMats.insulatorMat, ix, 3.98, zOff + iz);
+        }
+      }
+      trainBatch.addBeam(0.055, 0.055, tMats.trainStainlessMat, 0, 4.04, zOff - 0.18, 0, 4.78, zOff + 0.38);
+      trainBatch.addBeam(0.055, 0.055, tMats.trainStainlessMat, 0, 4.78, zOff + 0.38, 0, 5.50, zOff - 0.05);
+      trainBatch.addBeam(0.04, 0.04, tMats.trainBogieMat, 0, 4.04, zOff + 0.12, 0, 4.78, zOff + 0.38);
+      trainBatch.addBox(1.32, 0.045, 0.14, tMats.trainBogieMat, 0, 5.53, zOff - 0.05);
+      trainBatch.addBox(1.28, 0.025, 0.06, tMats.trainWheelRimMat, 0, 5.56, zOff - 0.05);
+    }
+
+    // Dark matte iron bogies (#2b2e33), wheelsets & underfloor traction equipment boxes
+    for (const bz of [-3.6, 3.6]) {
+      trainBatch.addBox(1.82, 0.44, 2.25, tMats.trainBogieMat, 0, 0.56, zOff + bz);
+      for (const wz of [-0.72, 0.72]) {
+        trainBatch.addCylinder(0.32, 0.32, 0.12, 12, tMats.trainWheelRimMat, -0.52, 0.34, zOff + bz + wz, 0, 0, Math.PI * 0.5);
+        trainBatch.addCylinder(0.32, 0.32, 0.12, 12, tMats.trainWheelRimMat, 0.52, 0.34, zOff + bz + wz, 0, 0, Math.PI * 0.5);
+      }
+    }
+    trainBatch.addBox(1.48, 0.36, 2.8, tMats.trainBogieMat, 0, 0.48, zOff);
+
+    // Rubber accordion gangway bellows connecting adjacent cars
+    if (c < 2) {
+      const gapZ = zOff + (carLen + 0.55) * 0.5;
+      trainBatch.addBox(1.52, 2.38, 0.60, tMats.trainRubberMat, 0, 1.98, gapZ);
+    }
   }
+
+  // Front (+Z) and rear (-Z) cab windshields, LED destination boards, bumpers & lights
+  const endExtent = (carLen + 0.55) + carLen * 0.5;
+  for (const dir of [1, -1]) {
+    const ez = dir * endExtent;
+    trainBatch.addBox(carW - 0.14, 1.02, 0.06, tMats.trainGlassMat, 0, 2.66, ez + dir * 0.02);
+    trainBatch.addBox(1.06, 0.18, 0.05, tMats.trainLedMat, 0, 3.30, ez + dir * 0.03);
+    trainBatch.addBox(carW - 0.06, 0.38, 0.22, tMats.trainBogieMat, 0, 0.54, ez + dir * 0.08);
+    trainBatch.addBox(0.38, 0.26, 0.36, tMats.trainBogieMat, 0, 0.52, ez + dir * 0.26);
+    const lampMat = dir > 0 ? tMats.trainHeadlightMat : tMats.trainTaillightMat;
+    for (const lx of [-0.74, 0.74]) {
+      trainBatch.addBox(0.24, 0.16, 0.05, lampMat, lx, 1.38, ez + dir * 0.03);
+    }
+  }
+
   commuterTrain.add(trainBatch.build(mats, true, true));
   // Run ambient outbound train on track2X so it never collides with arrival cutscene train on track1X
   commuterTrain.position.set(rail.track2X, 0.25, -45);
@@ -417,9 +1096,17 @@ function buildStaticTerrainAndTransit(mats: MaterialLibrary): {
   for (const pz of [riv.waterCenterZ - 4.2, riv.waterCenterZ + 4.2]) {
     batch.addBox(4.8, 2.2, 0.9, embMat, brX, -0.9, pz);
   }
-  batch.addBox(6.8, 0.55, brLen, mats.toon('#8a929b', 'railBridge'), railCenterX, 0.06, riv.waterCenterZ, 0, 0, 0, true);
-  batch.addBox(0.35, 1.45, brLen, mats.toon('#708599', 'railTruss'), railCenterX - 3.3, 0.95, riv.waterCenterZ, 0, 0, 0, true);
-  batch.addBox(0.35, 1.45, brLen, mats.toon('#708599', 'railTruss'), railCenterX + 3.3, 0.95, riv.waterCenterZ, 0, 0, 0, true);
+  batch.addBox(6.8, 0.55, brLen, tMats.railBridgeDeckMat, railCenterX, 0.06, riv.waterCenterZ, 0, 0, 0, true);
+  batch.addBox(0.35, 1.45, brLen, tMats.railBridgeTrussMat, railCenterX - 3.3, 0.95, riv.waterCenterZ, 0, 0, 0, true);
+  batch.addBox(0.35, 1.45, brLen, tMats.railBridgeTrussMat, railCenterX + 3.3, 0.95, riv.waterCenterZ, 0, 0, 0, true);
+  // Top & bottom plate-girder flange caps + vertical stiffener ribs
+  for (const gx of [railCenterX - 3.3, railCenterX + 3.3]) {
+    batch.addBox(0.46, 0.10, brLen, tMats.catenaryDarkMat, gx, 1.70, riv.waterCenterZ);
+    batch.addBox(0.46, 0.10, brLen, tMats.catenaryDarkMat, gx, 0.24, riv.waterCenterZ);
+    for (let rz = riv.waterCenterZ - brLen * 0.5 + 1.5; rz <= riv.waterCenterZ + brLen * 0.5 - 1.0; rz += 2.6) {
+      batch.addBox(0.44, 1.42, 0.11, tMats.railBridgeTrussMat, gx, 0.96, rz);
+    }
+  }
 
   batch.addBox(riverSpanX, 0.5, 290, mats.grassGround(PALETTE.grass), riverMidX, -0.25, 214.5);
 

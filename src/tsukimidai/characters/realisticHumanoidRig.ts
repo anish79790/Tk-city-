@@ -86,26 +86,20 @@ let cleanShoeTexCache: THREE.CanvasTexture | null = null;
 let hairStrandTexCache = new Map<string, THREE.CanvasTexture>();
 let cachedSkinnedNpcOutlineMat: THREE.MeshLambertMaterial | null = null;
 
-/** Shared GPU-skinned BackSide anime ink outline matching the town's cel outlines on animated GLB NPCs. */
+/** Disabled outline material retained as a no-op THREE.MeshLambertMaterial for caller compatibility in the realistic PBR daylight aesthetic. */
 export function getSkinnedNpcOutlineMaterial(width = 0.0046): THREE.MeshLambertMaterial {
   if (cachedSkinnedNpcOutlineMat && Math.abs(width - 0.0046) < 0.0002) return cachedSkinnedNpcOutlineMat;
   const mat = new THREE.MeshLambertMaterial({
     color: new THREE.Color('#000000'),
-    emissive: new THREE.Color('#130f0e'),
-    emissiveIntensity: 1.0,
+    emissive: new THREE.Color('#000000'),
+    emissiveIntensity: 0,
     side: THREE.BackSide,
-    polygonOffset: true,
-    polygonOffsetFactor: 1.5,
-    polygonOffsetUnits: 1.5,
+    visible: false,
+    transparent: true,
+    opacity: 0,
+    colorWrite: false,
+    depthWrite: false,
   });
-  mat.customProgramCacheKey = () => `npc_skinned_ink_outline_v2_${width.toFixed(4)}`;
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-      transformed += normalize(objectNormal) * ${width.toFixed(4)};`
-    );
-  };
   if (Math.abs(width - 0.0046) < 0.0002) cachedSkinnedNpcOutlineMat = mat;
   return mat;
 }
@@ -654,19 +648,17 @@ export class RealisticHumanoidInstance {
       color: new THREE.Color('#ffffff'),
       roughness: 0.62,
       metalness: 0.0,
-      emissive: new THREE.Color('#fff4ea'),
-      emissiveIntensity: 0.14,
+      emissive: new THREE.Color('#000000'),
+      emissiveMap: null,
+      emissiveIntensity: 0.0,
     });
-    if (this.headMat && this.headMat.map) {
-      this.headMat.emissiveMap = this.headMat.map;
-    }
 
     this.bodyMat = clonePbrMat(bodyMesh, {
       color: new THREE.Color(skinHex),
-      roughness: 0.66,
+      roughness: 0.62,
       metalness: 0.0,
-      emissive: new THREE.Color(skinHex),
-      emissiveIntensity: 0.10,
+      emissive: new THREE.Color('#000000'),
+      emissiveIntensity: 0.0,
     });
 
     this.topMat = clonePbrMat(topMesh, {
@@ -674,18 +666,18 @@ export class RealisticHumanoidInstance {
       normalMap: null,
       color: new THREE.Color(palette.shirtHex),
       roughness: 0.86,
-      metalness: 0.02,
-      emissive: new THREE.Color(palette.shirtHex),
-      emissiveIntensity: 0.08,
+      metalness: 0.0,
+      emissive: new THREE.Color('#000000'),
+      emissiveIntensity: 0.0,
     });
 
     this.bottomMat = clonePbrMat(bottomMesh, {
       map: cleanBottomTexCache ?? undefined,
       color: new THREE.Color(palette.bottomHex),
       roughness: 0.88,
-      metalness: 0.02,
-      emissive: new THREE.Color(palette.bottomHex),
-      emissiveIntensity: 0.06,
+      metalness: 0.0,
+      emissive: new THREE.Color('#000000'),
+      emissiveIntensity: 0.0,
     });
 
     this.shoeMat = clonePbrMat(shoeMesh, {
@@ -703,8 +695,8 @@ export class RealisticHumanoidInstance {
       color: new THREE.Color('#ffffff'),
       roughness: 0.12,
       metalness: 0.05,
-      emissive: new THREE.Color('#f4f4f8'),
-      emissiveIntensity: 0.18,
+      emissive: new THREE.Color('#000000'),
+      emissiveIntensity: 0.0,
     });
     if (eyeR && this.eyeMat) {
       (eyeR as THREE.Mesh).material = this.eyeMat;
@@ -713,7 +705,7 @@ export class RealisticHumanoidInstance {
     this.eyeLeftMesh = eyeL;
     this.eyeRightMesh = eyeR;
 
-    // Attach crisp animated GPU-skinned anime ink outlines to body, head & clothes so NPCs match the cel-shaded world!
+    // Keep disabled outline hull placeholders hidden so NPCs match the realistic PBR daylight world.
     const skinnedOutlineMat = getSkinnedNpcOutlineMaterial(0.0046);
     const headOutlineMat = getSkinnedNpcOutlineMaterial(0.0032);
     const attachSkinnedOutline = (src: THREE.SkinnedMesh | null, oMat: THREE.Material) => {
@@ -724,6 +716,7 @@ export class RealisticHumanoidInstance {
       hull.position.copy(src.position);
       hull.quaternion.copy(src.quaternion);
       hull.scale.copy(src.scale);
+      hull.visible = false;
       hull.castShadow = false;
       hull.receiveShadow = false;
       hull.frustumCulled = false;
@@ -805,14 +798,15 @@ export class RealisticHumanoidInstance {
       if (!photoTex) return;
       this.ownedTex.push(photoTex);
       this.headMat.map = photoTex;
-      this.headMat.emissiveMap = photoTex;
-      this.headMat.emissive = new THREE.Color('#fff5ea');
-      this.headMat.emissiveIntensity = 0.16;
+      this.headMat.emissiveMap = null;
+      this.headMat.emissive.set('#000000');
+      this.headMat.emissiveIntensity = 0.0;
       this.headMat.needsUpdate = true;
 
       if (this.bodyMat) {
         this.bodyMat.color.set(matchedSkin);
-        this.bodyMat.emissive.set(matchedSkin);
+        this.bodyMat.emissive.set('#000000');
+        this.bodyMat.emissiveIntensity = 0.0;
         this.bodyMat.needsUpdate = true;
       }
       if (this.eyelidBlinkGroup) {
@@ -897,6 +891,7 @@ export class RealisticHumanoidInstance {
         hull.position.set(px, py, pz);
         hull.rotation.set(rx, ry, rz);
         hull.scale.set(sx * 1.035, sy * 1.035, sz * 1.035);
+        hull.visible = false;
         hull.castShadow = false;
         hull.receiveShadow = false;
         hull.userData.__animeOutline = true;
@@ -1007,7 +1002,7 @@ export class RealisticHumanoidInstance {
         // Smooth swept-back top & subtle side-part bangs
         addRoundedSweep(0.020, 0.048, -0.038, 0.068, 0.072, 0.18, 0.30, 1.02, 1.0, 1.0, 0.62);
         addRoundedSweep(0.020, 0.048, 0.038, 0.068, 0.072, 0.18, -0.30, -1.02, 1.0, 1.0, 0.62);
-        const tieMat = new THREE.MeshStandardMaterial({ color: palette.scarfHex ?? '#c94c4c', roughness: 0.72 });
+        const tieMat = new THREE.MeshStandardMaterial({ color: palette.scarfHex ?? '#c94c4c', roughness: 0.85 });
         this.ownedMats.push(tieMat);
         const tieGeo = new THREE.TorusGeometry(0.024, 0.008, 6, 12);
         this.ownedGeos.push(tieGeo);
@@ -1087,6 +1082,7 @@ export class RealisticHumanoidInstance {
         domeHull.position.copy(dome.position);
         domeHull.rotation.copy(dome.rotation);
         domeHull.scale.set(1.055, 0.995, 1.155);
+        domeHull.visible = false;
         domeHull.userData.__animeOutline = true;
         domeHull.raycast = () => {};
         hairGroup.add(domeHull);
@@ -1106,7 +1102,7 @@ export class RealisticHumanoidInstance {
       eyelidGroup.visible = false;
       const lidMat = new THREE.MeshStandardMaterial({
         color: this.cfg.skinTone,
-        roughness: 0.64,
+        roughness: 0.62,
       });
       this.ownedMats.push(lidMat);
       const lidGeo = new THREE.SphereGeometry(0.0185, 10, 8);
@@ -1142,6 +1138,7 @@ export class RealisticHumanoidInstance {
       bagHull.position.copy(bag.position);
       bagHull.rotation.copy(bag.rotation);
       bagHull.scale.setScalar(1.06);
+      bagHull.visible = false;
       bagHull.userData.__animeOutline = true;
       bagHull.raycast = () => {};
       bagGroup.add(bagHull);
@@ -1159,12 +1156,14 @@ export class RealisticHumanoidInstance {
   public setOutfit(palette: CharacterOutfitPalette): void {
     if (this.topMat) {
       this.topMat.color.set(palette.shirtHex);
-      this.topMat.emissive.set(palette.shirtHex);
+      this.topMat.emissive.set('#000000');
+      this.topMat.emissiveIntensity = 0.0;
       this.topMat.needsUpdate = true;
     }
     if (this.bottomMat) {
       this.bottomMat.color.set(palette.bottomHex);
-      this.bottomMat.emissive.set(palette.bottomHex);
+      this.bottomMat.emissive.set('#000000');
+      this.bottomMat.emissiveIntensity = 0.0;
       this.bottomMat.needsUpdate = true;
     }
     if (this.shoeMat) {

@@ -572,16 +572,21 @@ export class StationCorpsesSystem {
         if (cFaceTex) this.ownedTex.push(cFaceTex);
         const hm = srcMat.clone();
         hm.map = cFaceTex ?? srcMat.map;
-        hm.color.set('#d8d6cf');
-        hm.roughness = 0.72;
+        hm.color.set('#b8b4ab');
+        hm.roughness = 0.82;
         hm.metalness = 0.0;
+        hm.emissive?.set('#000000');
+        hm.emissiveIntensity = 0;
         hm.needsUpdate = true;
         m.material = hm;
         this.ownedMats.push(hm);
       } else if (m.name === 'Wolf3D_Body') {
         const bm = srcMat.clone();
         bm.color.set(spec.skinHex);
-        bm.roughness = 0.74;
+        bm.roughness = 0.82;
+        bm.metalness = 0.0;
+        bm.emissive?.set('#000000');
+        bm.emissiveIntensity = 0;
         bm.needsUpdate = true;
         m.material = bm;
         this.ownedMats.push(bm);
@@ -589,28 +594,37 @@ export class StationCorpsesSystem {
         const tm = srcMat.clone();
         tm.map = topTex ?? null;
         tm.normalMap = null;
-        tm.color.set('#ffffff');
-        tm.roughness = 0.84;
+        tm.color.set('#d2cfc9');
+        tm.roughness = 0.90;
+        tm.metalness = 0.0;
+        tm.emissive?.set('#000000');
+        tm.emissiveIntensity = 0;
         tm.needsUpdate = true;
         m.material = tm;
         this.ownedMats.push(tm);
       } else if (m.name === 'Wolf3D_Outfit_Bottom') {
         const pm = srcMat.clone();
         pm.map = botTex ?? null;
-        pm.color.set('#ffffff');
-        pm.roughness = 0.86;
+        pm.color.set('#d2cfc9');
+        pm.roughness = 0.92;
+        pm.metalness = 0.0;
+        pm.emissive?.set('#000000');
+        pm.emissiveIntensity = 0;
         pm.needsUpdate = true;
         m.material = pm;
         this.ownedMats.push(pm);
       } else if (m.name === 'Wolf3D_Outfit_Footwear') {
         const sm = srcMat.clone();
         sm.color.set(spec.shoeHex);
-        sm.roughness = 0.56;
+        sm.roughness = 0.62;
+        sm.metalness = 0.04;
+        sm.emissive?.set('#000000');
+        sm.emissiveIntensity = 0;
         sm.needsUpdate = true;
         m.material = sm;
         this.ownedMats.push(sm);
       } else if (m.name === 'EyeLeft' || m.name === 'EyeRight') {
-        const em = new THREE.MeshStandardMaterial({ color: '#d4cfc5', roughness: 0.25 });
+        const em = new THREE.MeshStandardMaterial({ color: '#b8b2a6', roughness: 0.28, metalness: 0.0 });
         m.material = em;
         this.ownedMats.push(em);
       }
@@ -620,7 +634,7 @@ export class StationCorpsesSystem {
       }
     });
 
-    // Add matching GPU-skinned anime ink outlines to corpse bodies
+    // Retain hidden hull placeholders (comic BackSide outlines disabled for realistic PBR rendering)
     for (const s of skinsToOutline) {
       if (!s.parent) continue;
       const hull = new THREE.SkinnedMesh(s.geometry, s === headMesh ? headOutlineMat : outlineMat);
@@ -628,6 +642,7 @@ export class StationCorpsesSystem {
       hull.position.copy(s.position);
       hull.quaternion.copy(s.quaternion);
       hull.scale.copy(s.scale);
+      hull.visible = false;
       hull.castShadow = false;
       hull.receiveShadow = false;
       hull.frustumCulled = false;
@@ -640,15 +655,24 @@ export class StationCorpsesSystem {
     const headBone = cloned.getObjectByName('Head');
     if (headBone) {
       const hairColor = spec.id === 'loco_pilot' ? '#1c191a' : spec.id === 'ticket_worker' ? '#241c18' : '#2c1816';
-      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.65 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.78, metalness: 0.0 });
       this.ownedMats.push(hairMat);
       const hairGeo = new THREE.SphereGeometry(0.108, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.54);
       const hairOutlineGeo = new THREE.SphereGeometry(0.114, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
-      const hairOutlineMat = new THREE.MeshBasicMaterial({ color: '#110d0c', side: THREE.BackSide });
+      const hairOutlineMat = new THREE.MeshBasicMaterial({
+        color: '#110d0c',
+        side: THREE.BackSide,
+        visible: false,
+        transparent: true,
+        opacity: 0,
+        colorWrite: false,
+        depthWrite: false,
+      });
       this.ownedGeos.push(hairGeo, hairOutlineGeo);
       this.ownedMats.push(hairOutlineMat);
       const hairMesh = new THREE.Mesh(hairGeo, hairMat);
       const hairOutline = new THREE.Mesh(hairOutlineGeo, hairOutlineMat);
+      hairOutline.visible = false;
       hairOutline.userData.__animeOutline = true;
       hairOutline.raycast = () => {};
       hairMesh.add(hairOutline);

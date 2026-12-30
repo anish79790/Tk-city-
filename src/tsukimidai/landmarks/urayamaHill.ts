@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ColliderBox, LANDMARKS, PALETTE, createRng } from '../config';
+import { ColliderBox, LANDMARKS, createRng } from '../config';
 import { GAME_CONFIG, TimeOfDayPhase } from '../../config/gameConfig';
 import { MaterialLibrary } from '../materials';
 import { GeometryBatcher, createBotanicalLeafClusterGeometry, createGableRoofGeometry } from '../builders/geometryUtils';
@@ -1677,10 +1677,12 @@ export class UrayamaHillSystem {
     this.hillCenter.set(this.field.cx, 18, this.field.cz);
 
     this.lanternGlowMat = new THREE.MeshStandardMaterial({
-      color: '#fff4d2',
-      roughness: 0.35,
-      emissive: new THREE.Color('#ffbe5c'),
-      emissiveIntensity: 0.18,
+      color: '#e8d7b2',
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.18,
+      emissive: new THREE.Color('#e8be76'),
+      emissiveIntensity: 0.14,
     });
     this.vendingGlowMat = new THREE.MeshStandardMaterial({
       color: '#e8f6ff',
@@ -1909,17 +1911,129 @@ export class UrayamaHillSystem {
     this.group.add(mesh);
   }
 
+  private createBraidedStrawMaterial(name: string, repeatX: number, repeatY: number): THREE.MeshStandardMaterial {
+    if (typeof document === 'undefined') {
+      const fallback = new THREE.MeshStandardMaterial({
+        color: '#b89d65',
+        roughness: 0.95,
+        metalness: 0.0,
+        envMapIntensity: 0.12,
+      });
+      fallback.name = name;
+      return fallback;
+    }
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#b49860';
+      ctx.fillRect(0, 0, 256, 128);
+      for (let x = -64; x < 320; x += 14) {
+        ctx.strokeStyle = x % 28 === 0 ? '#876d3e' : '#cbb27b';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 56, 128);
+        ctx.stroke();
+      }
+      // Fine weathered straw/hemp fibers
+      ctx.strokeStyle = 'rgba(232,216,178,0.22)';
+      ctx.lineWidth = 1.5;
+      for (let x = -64; x < 320; x += 7) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 48, 128);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(72,56,30,0.18)';
+      ctx.lineWidth = 1.2;
+      for (let x = -60; x < 320; x += 11) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 52, 128);
+        ctx.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = 4;
+    const mat = new THREE.MeshStandardMaterial({
+      color: '#f2ead8',
+      map: tex,
+      roughness: 0.95,
+      metalness: 0.0,
+      envMapIntensity: 0.12,
+    });
+    mat.name = name;
+    return mat;
+  }
+
+  private createMossyGraniteTexture(): THREE.CanvasTexture | null {
+    if (typeof document === 'undefined') return null;
+    const size = 256;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const rng = createRng(74219);
+      // Neutral light base so per-material granite color tints cleanly
+      ctx.fillStyle = '#e6e4dd';
+      ctx.fillRect(0, 0, size, size);
+      // Fine quartz/mica/feldspar granite mineral speckle
+      for (let i = 0; i < 4200; i++) {
+        const px = rng() * size;
+        const py = rng() * size;
+        const r = 0.6 + rng() * 1.9;
+        const tone = rng();
+        if (tone < 0.42) {
+          ctx.fillStyle = `rgba(68, 66, 60, ${(0.08 + rng() * 0.18).toFixed(3)})`;
+        } else if (tone < 0.78) {
+          ctx.fillStyle = `rgba(255, 252, 244, ${(0.10 + rng() * 0.16).toFixed(3)})`;
+        } else {
+          ctx.fillStyle = `rgba(116, 114, 102, ${(0.08 + rng() * 0.14).toFixed(3)})`;
+        }
+        ctx.fillRect(px, py, r, r);
+      }
+      // Soft damp olive moss & lichen weathering blotches
+      for (let i = 0; i < 34; i++) {
+        const mx = rng() * size;
+        const my = rng() * size;
+        const mr = 10 + rng() * 28;
+        const g = ctx.createRadialGradient(mx, my, 1, mx, my, mr);
+        const olive = rng() > 0.35;
+        g.addColorStop(0, olive ? 'rgba(92, 104, 72, 0.22)' : 'rgba(72, 69, 60, 0.20)');
+        g.addColorStop(1, 'rgba(92, 104, 72, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1.5, 1.5);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
   private addToriiToBatch(
     batch: GeometryBatcher,
-    mats: MaterialLibrary,
+    redMat: THREE.Material,
+    darkMat: THREE.Material,
+    goldMat: THREE.Material,
     x: number,
     y: number,
     z: number,
     rotY: number,
     height = 5.0
   ): void {
-    const redMat = mats.toon(PALETTE.toriiRed, 'urayamaToriiRed');
-    const darkMat = mats.toon('#2d2927', 'urayamaToriiCap');
     const scale = height / 5.0;
     const span = 1.65 * scale;
     const cosR = Math.cos(rotY);
@@ -1930,7 +2044,7 @@ export class UrayamaHillSystem {
       fn(wx, y + ly, wz);
     };
 
-    // Left & right vermilion pillars + dark stone pedestals
+    // Left & right weathered vermilion pillars + dark stone pedestals
     for (const side of [-1, 1]) {
       place(side * span, height * 0.5, 0, (wx, wy, wz) => {
         batch.addCylinder(0.18 * scale, 0.22 * scale, height, 10, redMat, wx, wy, wz, 0, rotY, 0, true);
@@ -1960,10 +2074,10 @@ export class UrayamaHillSystem {
         batch.addBox(0.82 * scale, 0.14 * scale, 0.44 * scale, darkMat, wx, wy + 0.19 * scale, wz, 0, rotY, side * 0.18, true);
       });
     }
-    // Center tablet (gakuzuka) with gold trim
+    // Center tablet (gakuzuka) with antique bronze/gold trim
     place(0, height * 0.87, 0, (wx, wy, wz) => {
       batch.addBox(0.46 * scale, 0.62 * scale, 0.18 * scale, darkMat, wx, wy, wz, 0, rotY, 0, false);
-      batch.addBox(0.32 * scale, 0.46 * scale, 0.20 * scale, mats.toon('#d8b058', 'urayamaToriiGold'), wx, wy, wz, 0, rotY, 0, false);
+      batch.addBox(0.32 * scale, 0.46 * scale, 0.20 * scale, goldMat, wx, wy, wz, 0, rotY, 0, false);
     });
   }
 
@@ -1971,14 +2085,74 @@ export class UrayamaHillSystem {
     const f = this.field;
     const batch = new GeometryBatcher();
 
-    const stoneMat = mats.toon('#bdb8ad', 'urayamaStepStone');
-    const stoneLightMat = mats.toon('#e4dfd2', 'urayamaStepStoneTop');
-    const stoneDarkMat = mats.toon('#706b62', 'urayamaStoneDark');
-    const stoneCurbMat = mats.toon('#8b867b', 'urayamaStoneCurb');
-    const woodMat = mats.toon('#745134', 'urayamaWoodBarkPost');
-    const woodLightMat = mats.toon('#a67c52', 'urayamaWoodDeckBark');
-    const roofMat = mats.toon(PALETTE.shrineRoof, 'urayamaMidRoof');
-    const creamMat = mats.toon('#eee5d4', 'urayamaShrineWall');
+    const mossyGraniteTex = this.createMossyGraniteTexture();
+    const makeGraniteMat = (color: string, name: string) => {
+      const m = new THREE.MeshStandardMaterial({
+        color,
+        map: mossyGraniteTex ?? undefined,
+        roughness: 0.92,
+        metalness: 0.0,
+        envMapIntensity: 0.18,
+      });
+      m.name = name;
+      return m;
+    };
+
+    // Weathered outdoor Japanese vermilion painted timber, granite, cedar & patinated copper
+    const urayamaToriiRed = new THREE.MeshStandardMaterial({
+      color: '#9e3c2d',
+      roughness: 0.72,
+      metalness: 0.0,
+      envMapIntensity: 0.24,
+    });
+    urayamaToriiRed.name = 'urayamaToriiRed';
+    const toriiCapMat = new THREE.MeshStandardMaterial({
+      color: '#2b2725',
+      roughness: 0.86,
+      metalness: 0.04,
+      envMapIntensity: 0.18,
+    });
+    toriiCapMat.name = 'urayamaToriiCap';
+    const toriiGoldMat = new THREE.MeshStandardMaterial({
+      color: '#b89242',
+      roughness: 0.44,
+      metalness: 0.58,
+      envMapIntensity: 0.36,
+    });
+    toriiGoldMat.name = 'urayamaToriiGold';
+
+    const stoneMat = makeGraniteMat('#9e9a8f', 'urayamaStepStone');
+    const stoneLightMat = makeGraniteMat('#b8b2a5', 'urayamaStepStoneTop');
+    const stoneDarkMat = makeGraniteMat('#69695e', 'urayamaStoneDark');
+    const stoneCurbMat = makeGraniteMat('#7e7b71', 'urayamaStoneCurb');
+    const woodMat = new THREE.MeshStandardMaterial({
+      color: '#664a35',
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.16,
+    });
+    woodMat.name = 'urayamaWoodBarkPost';
+    const woodLightMat = new THREE.MeshStandardMaterial({
+      color: '#8e7052',
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.18,
+    });
+    woodLightMat.name = 'urayamaWoodDeckBark';
+    const roofMat = new THREE.MeshStandardMaterial({
+      color: '#526c5e',
+      roughness: 0.56,
+      metalness: 0.24,
+      envMapIntensity: 0.30,
+    });
+    roofMat.name = 'urayamaMidRoof';
+    const creamMat = new THREE.MeshStandardMaterial({
+      color: '#ded6c4',
+      roughness: 0.92,
+      metalness: 0.0,
+      envMapIntensity: 0.16,
+    });
+    creamMat.name = 'urayamaShrineWall';
     const vendRedMat = mats.toon('#d9453c', 'urayamaVendRed');
     const vendBlueMat = mats.toon('#3d7ec2', 'urayamaVendBlue');
 
@@ -2041,9 +2215,9 @@ export class UrayamaHillSystem {
     ribbonMesh.receiveShadow = true;
     this.group.add(ribbonMesh);
 
-    // 1. THREE SEQUENTIAL 5 m RED TORII GATES AT SOUTH FOOT
+    // 1. THREE SEQUENTIAL 5 m WEATHERED VERMILION TORII GATES AT SOUTH FOOT
     for (const tp of f.toriiPositions) {
-      this.addToriiToBatch(batch, mats, tp.x, tp.y - 0.15, tp.z, tp.rotY, 5.0);
+      this.addToriiToBatch(batch, urayamaToriiRed, toriiCapMat, toriiGoldMat, tp.x, tp.y - 0.15, tp.z, tp.rotY, 5.0);
     }
 
     // 2. HUB PLATEAU STONE APPROACH STEPS (Hub entrance Torii is provided by editable landmark_urayama_torii)
@@ -2314,17 +2488,35 @@ export class UrayamaHillSystem {
     const placeMS = (lx: number, ly: number, lz: number, fn: (wx: number, wy: number, wz: number) => void) => {
       fn(ms.x + lx * msCos + lz * msSin, msY + ly, ms.z - lx * msSin + lz * msCos);
     };
-    const vermilionMat = mats.toon('#be382b', 'midShrineVermilion');
-    const goldMat = new THREE.MeshStandardMaterial({ color: '#dfb34d', roughness: 0.34, metalness: 0.68 });
-    const bronzeDarkMat = new THREE.MeshStandardMaterial({ color: '#332d28', roughness: 0.52, metalness: 0.55 });
-    const darkInteriorMat = mats.toon('#241b16', 'midShrineInterior');
-    const plasterShrineMat = mats.plasterWall('#f0e7d6');
-    const cedarMat = mats.woodSlats('#7c5032');
-    const cedarDarkMat = mats.woodSlats('#563520');
-    const roofTileMat = mats.roofTiles(PALETTE.shrineRoof);
-    const stoneAshlarMat = mats.boundaryMasonry('ashlar_stone', '#b6b0a1');
-    const stoneCarvedMat = mats.boundaryMasonry('cobble_stone', '#a29c8f');
-    const paperWhiteMat = mats.toon('#fbf8ef', 'midShrineShide');
+    const vermilionMat = urayamaToriiRed;
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#c29b4a', roughness: 0.42, metalness: 0.62, envMapIntensity: 0.42 });
+    const bronzeDarkMat = new THREE.MeshStandardMaterial({ color: '#36332e', roughness: 0.58, metalness: 0.48, envMapIntensity: 0.32 });
+    const darkInteriorMat = new THREE.MeshStandardMaterial({ color: '#221b15', roughness: 0.92, metalness: 0.0, envMapIntensity: 0.12 });
+    const plasterShrineMat = mats.plasterWall('#dfd7c5').clone();
+    plasterShrineMat.roughness = 0.94;
+    plasterShrineMat.metalness = 0.0;
+    plasterShrineMat.envMapIntensity = 0.16;
+    const cedarMat = mats.woodSlats('#725238').clone();
+    cedarMat.roughness = 0.88;
+    cedarMat.metalness = 0.0;
+    cedarMat.envMapIntensity = 0.18;
+    const cedarDarkMat = mats.woodSlats('#4b3525').clone();
+    cedarDarkMat.roughness = 0.88;
+    cedarDarkMat.metalness = 0.0;
+    cedarDarkMat.envMapIntensity = 0.16;
+    const roofTileMat = mats.roofTiles('#526c5e').clone();
+    roofTileMat.roughness = 0.56;
+    roofTileMat.metalness = 0.24;
+    roofTileMat.envMapIntensity = 0.30;
+    const stoneAshlarMat = mats.boundaryMasonry('ashlar_stone', '#9a9689').clone();
+    stoneAshlarMat.roughness = 0.92;
+    stoneAshlarMat.metalness = 0.0;
+    stoneAshlarMat.envMapIntensity = 0.18;
+    const stoneCarvedMat = mats.boundaryMasonry('cobble_stone', '#878578').clone();
+    stoneCarvedMat.roughness = 0.92;
+    stoneCarvedMat.metalness = 0.0;
+    stoneCarvedMat.envMapIntensity = 0.18;
+    const paperWhiteMat = new THREE.MeshStandardMaterial({ color: '#ebe5d6', roughness: 0.94, metalness: 0.0, envMapIntensity: 0.14 });
 
     // Procedural calligraphic shrine nameplate (裏山神社) on lacquered woodgrain
     const hengakuFaceMat = (() => {
@@ -2350,19 +2542,19 @@ export class UrayamaHillSystem {
           ctx.stroke();
         }
         // Ornate gilded double border & corner studs
-        ctx.strokeStyle = '#d9ae4e';
+        ctx.strokeStyle = '#c49d4a';
         ctx.lineWidth = 10;
         ctx.strokeRect(14, 14, 484, 228);
         ctx.lineWidth = 3;
         ctx.strokeRect(28, 28, 456, 200);
-        ctx.fillStyle = '#efd078';
+        ctx.fillStyle = '#d8b664';
         for (const [cx, cy] of [[24, 24], [488, 24], [24, 232], [488, 232]]) {
           ctx.beginPath();
           ctx.arc(cx, cy, 7, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Gold-leaf kanji calligraphy
-        ctx.fillStyle = '#f2cc6c';
+        // Aged gold-leaf kanji calligraphy
+        ctx.fillStyle = '#dec06e';
         ctx.font = 'bold 94px "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -2373,7 +2565,7 @@ export class UrayamaHillSystem {
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
-      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42, metalness: 0.25 });
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.48, metalness: 0.22, envMapIntensity: 0.32 });
     })();
 
     // Procedural candlelit inner sanctuary + golden sacred mirror (御神鏡) behind koushi-do lattice
@@ -2391,7 +2583,7 @@ export class UrayamaHillSystem {
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, 256, 256);
         // Warm paper shoji backdrop panels
-        ctx.fillStyle = 'rgba(255, 212, 138, 0.24)';
+        ctx.fillStyle = 'rgba(232, 190, 118, 0.24)';
         ctx.fillRect(28, 24, 200, 176);
         // Wooden altar table silhouette
         ctx.fillStyle = '#2d1a10';
@@ -2400,28 +2592,28 @@ export class UrayamaHillSystem {
         ctx.fillRect(54, 168, 148, 12);
         // Golden sacred mirror (kagami) gleaming at center
         const mir = ctx.createRadialGradient(122, 118, 4, 128, 124, 34);
-        mir.addColorStop(0, '#fff7d4');
-        mir.addColorStop(0.45, '#ebc25c');
-        mir.addColorStop(0.85, '#a87d2e');
-        mir.addColorStop(1, '#5c3f14');
+        mir.addColorStop(0, '#f5e8c2');
+        mir.addColorStop(0.45, '#d5af5c');
+        mir.addColorStop(0.85, '#96722d');
+        mir.addColorStop(1, '#523915');
         ctx.fillStyle = mir;
         ctx.beginPath();
         ctx.arc(128, 124, 33, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#f8dfa0';
+        ctx.strokeStyle = '#e5cb8d';
         ctx.lineWidth = 3;
         ctx.stroke();
         // Twin warm candle flame halos
         for (const fx of [72, 184]) {
           const halo = ctx.createRadialGradient(fx, 144, 2, fx, 144, 28);
-          halo.addColorStop(0, 'rgba(255, 244, 196, 0.95)');
-          halo.addColorStop(0.4, 'rgba(255, 178, 72, 0.48)');
-          halo.addColorStop(1, 'rgba(255, 140, 40, 0.0)');
+          halo.addColorStop(0, 'rgba(248, 232, 184, 0.92)');
+          halo.addColorStop(0.4, 'rgba(232, 176, 94, 0.44)');
+          halo.addColorStop(1, 'rgba(232, 144, 62, 0.0)');
           ctx.fillStyle = halo;
           ctx.beginPath();
           ctx.arc(fx, 144, 28, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#f2e8d0';
+          ctx.fillStyle = '#e8dfc9';
           ctx.fillRect(fx - 3, 148, 6, 20);
         }
       }
@@ -2429,62 +2621,41 @@ export class UrayamaHillSystem {
       tex.colorSpace = THREE.SRGBColorSpace;
       return new THREE.MeshStandardMaterial({
         map: tex,
-        emissive: new THREE.Color('#ffbe66'),
+        emissive: new THREE.Color('#e8be76'),
         emissiveMap: tex,
-        emissiveIntensity: 0.42,
-        roughness: 0.72,
+        emissiveIntensity: 0.36,
+        roughness: 0.78,
+        envMapIntensity: 0.16,
       });
     })();
 
-    // Procedural woven rice-straw braided shimenawa rope material
-    const ropeStrawMat = (() => {
-      if (typeof document === 'undefined') return mats.toon('#dfC379', 'midShrineShimenawa');
-      const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 128;
-      const ctx = c.getContext('2d');
-      if (ctx) {
-        ctx.fillStyle = '#c8a95e';
-        ctx.fillRect(0, 0, 256, 128);
-        for (let x = -64; x < 320; x += 14) {
-          ctx.strokeStyle = x % 28 === 0 ? '#a2823d' : '#e5cb84';
-          ctx.lineWidth = 6;
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x + 56, 128);
-          ctx.stroke();
-        }
-        // Fine golden straw fibers
-        ctx.strokeStyle = 'rgba(255,242,200,0.28)';
-        ctx.lineWidth = 1.5;
-        for (let x = -64; x < 320; x += 7) {
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x + 48, 128);
-          ctx.stroke();
-        }
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 1);
-      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.0 });
-    })();
+    // Natural matte braided rice-straw/hemp shimenawa sacred rope
+    const ropeStrawMat = this.createBraidedStrawMaterial('midShrineShimenawa', 3, 1);
 
-    // Red-and-white twisted bell pull rope (suzu-o)
+    // Weathered muted vermilion & unbleached hemp twisted bell pull rope (suzu-o)
     const bellRopeMat = (() => {
-      if (typeof document === 'undefined') return mats.toon('#e8dec8', 'urayamaBellRope');
+      if (typeof document === 'undefined') {
+        return new THREE.MeshStandardMaterial({ color: '#cfc4ad', roughness: 0.95, metalness: 0.0, envMapIntensity: 0.14 });
+      }
       const c = document.createElement('canvas');
       c.width = 128;
       c.height = 256;
       const ctx = c.getContext('2d');
       if (ctx) {
-        ctx.fillStyle = '#efe7d6';
+        ctx.fillStyle = '#d4cbb6';
         ctx.fillRect(0, 0, 128, 256);
-        ctx.strokeStyle = '#ba3329';
+        ctx.strokeStyle = '#9a3b2e';
         ctx.lineWidth = 18;
         for (let y = -128; y < 384; y += 44) {
+          ctx.beginPath();
+          ctx.moveTo(-16, y);
+          ctx.lineTo(144, y + 84);
+          ctx.stroke();
+        }
+        // Subtle woven hemp strand lines for matte tactile fiber feel
+        ctx.strokeStyle = 'rgba(72, 58, 42, 0.16)';
+        ctx.lineWidth = 2;
+        for (let y = -128; y < 384; y += 11) {
           ctx.beginPath();
           ctx.moveTo(-16, y);
           ctx.lineTo(144, y + 84);
@@ -2496,7 +2667,7 @@ export class UrayamaHillSystem {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(1, 3);
-      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88 });
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.14 });
     })();
 
     // Stepped carved stone plinth (kidan) + beveled capstones + granite entrance steps & cheek walls
@@ -2665,12 +2836,14 @@ export class UrayamaHillSystem {
     placeMS(0, 1.62, 1.28, (wx, wy, wz) => batch.addCylinder(0.050, 0.062, 1.04, 10, bellRopeMat, wx, wy, wz, 0, 0, 0, false));
     placeMS(0, 1.08, 1.28, (wx, wy, wz) => batch.add(new THREE.ConeGeometry(0.072, 0.14, 8), vermilionMat, wx, wy, wz, 0, 0, 0, false));
 
-    // Flanking stone Toro lanterns with warm glowing paper lantern cores
+    // Flanking stone Toro lanterns with warm aged washi glowing cores
     const toroGlowMat = new THREE.MeshStandardMaterial({
-      color: '#ffe5a8',
-      emissive: new THREE.Color('#ffaf42'),
-      emissiveIntensity: 1.05,
-      roughness: 0.4,
+      color: '#e8d7b2',
+      emissive: new THREE.Color('#e8be76'),
+      emissiveIntensity: 0.62,
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.18,
     });
     for (const side of [-1, 1]) {
       placeMS(side * 2.38, 0, 1.52, (wx, wy, wz) => {
@@ -2963,7 +3136,13 @@ export class UrayamaHillSystem {
     const placeC = (lx: number, ly: number, lz: number, fn: (wx: number, wy: number, wz: number) => void) => {
       fn(cx + lx * cosR + lz * sinR, cy + ly, cz - lx * sinR + lz * cosR);
     };
-    const bambooMat = mats.toon('#70a84d', 'chozuyaBamboo');
+    const bambooMat = new THREE.MeshStandardMaterial({
+      color: '#5d8042',
+      roughness: 0.62,
+      metalness: 0.0,
+      envMapIntensity: 0.22,
+    });
+    bambooMat.name = 'chozuyaBamboo';
     const waterMat = new THREE.MeshPhysicalMaterial({
       color: '#7ed9e8',
       roughness: 0.12,
@@ -3025,9 +3204,27 @@ export class UrayamaHillSystem {
     const placeE = (lx: number, ly: number, lz: number, fn: (wx: number, wy: number, wz: number) => void) => {
       fn(ex + lx * eCos + lz * eSin, ey + ly, ez - lx * eSin + lz * eCos);
     };
-    const emaWoodA = mats.toon('#edd5a1', 'emaPlaqueA');
-    const emaWoodB = mats.toon('#f5e5bd', 'emaPlaqueB');
-    const emaRed = mats.toon('#d94b42', 'emaCordRed');
+    const emaWoodA = new THREE.MeshStandardMaterial({
+      color: '#cfb686',
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.18,
+    });
+    emaWoodA.name = 'emaPlaqueA';
+    const emaWoodB = new THREE.MeshStandardMaterial({
+      color: '#d8c59d',
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.18,
+    });
+    emaWoodB.name = 'emaPlaqueB';
+    const emaRed = new THREE.MeshStandardMaterial({
+      color: '#983a2d',
+      roughness: 0.90,
+      metalness: 0.0,
+      envMapIntensity: 0.16,
+    });
+    emaRed.name = 'emaCordRed';
 
     for (const px of [-0.95, 0.95]) {
       placeE(px, 1.05, 0, (wx, wy, wz) => batch.addCylinder(0.06, 0.07, 2.1, 8, woodMat, wx, wy, wz, 0, 0, 0, true));
@@ -3112,8 +3309,14 @@ export class UrayamaHillSystem {
     const sy = getUrayamaHillHeight(cx, cz); // 45.0 m
 
     const barkMat = mats.treeBark('broadleaf');
-    const ropeMat = mats.toon('#e4ca82', 'shimenawaRope');
-    const paperMat = mats.toon('#fdfbf4', 'shidePaper');
+    const ropeMat = this.createBraidedStrawMaterial('shimenawaRope', 10, 2);
+    const paperMat = new THREE.MeshStandardMaterial({
+      color: '#ebe5d6',
+      roughness: 0.94,
+      metalness: 0.0,
+      envMapIntensity: 0.14,
+    });
+    paperMat.name = 'shidePaper';
     // Muted natural cedar/olive ancient camphor foliage palette
     const leafDark = mats.toon('#283b28', 'ancientLeafDark');
     const leafMid = mats.toon('#324930', 'ancientLeafMid');
@@ -3892,7 +4095,7 @@ export class UrayamaHillSystem {
     this.timeOfDay = phase;
     const isNight = phase === 'night';
     const isDusk = phase === 'dusk';
-    this.lanternGlowMat.emissiveIntensity = isNight ? 1.85 : isDusk ? 1.1 : 0.12;
+    this.lanternGlowMat.emissiveIntensity = isNight ? 1.25 : isDusk ? 0.78 : 0.10;
     this.vendingGlowMat.emissiveIntensity = isNight ? 1.35 : isDusk ? 0.85 : 0.22;
     this.refreshAtmosphereVisibility();
   }

@@ -86,23 +86,31 @@ export class HubShrineProps {
     if (!ctx) return null;
 
     const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0, '#496573');
-    grad.addColorStop(0.5, '#3b5360');
-    grad.addColorStop(1, '#2d404b');
+    grad.addColorStop(0, '#455b66');
+    grad.addColorStop(0.5, '#374952');
+    grad.addColorStop(1, '#29373f');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 512);
 
+    // Subtle brushed steel grain
     for (let y = 0; y < 512; y += 3) {
-      ctx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.035)';
+      ctx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)';
       ctx.fillRect(0, y, 512, 1.5);
     }
 
-    ctx.strokeStyle = '#1f2c34';
+    // Subtle mountain damp/grime weathering along lower housing edge
+    const grime = ctx.createLinearGradient(0, 380, 0, 512);
+    grime.addColorStop(0, 'rgba(38, 44, 34, 0)');
+    grime.addColorStop(1, 'rgba(34, 40, 30, 0.34)');
+    ctx.fillStyle = grime;
+    ctx.fillRect(0, 380, 512, 132);
+
+    ctx.strokeStyle = '#1d282f';
     ctx.lineWidth = 4;
     ctx.strokeRect(18, 18, 476, 476);
     ctx.strokeRect(36, 42, 440, 210);
     ctx.strokeRect(36, 272, 440, 150);
-    ctx.strokeStyle = 'rgba(200,230,245,0.22)';
+    ctx.strokeStyle = 'rgba(188,214,226,0.18)';
     ctx.lineWidth = 2;
     ctx.strokeRect(39, 45, 434, 204);
 
@@ -112,31 +120,31 @@ export class HubShrineProps {
       [256, 56], [256, 238],
     ];
     for (const [rx, ry] of rivetPts) {
-      ctx.fillStyle = '#24323b';
+      ctx.fillStyle = '#202b32';
       ctx.beginPath();
       ctx.arc(rx + 1.5, ry + 1.5, 5.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#8fa7b4';
+      ctx.fillStyle = '#7e939e';
       ctx.beginPath();
       ctx.arc(rx, ry, 4.8, 0, Math.PI * 2);
       ctx.fill();
     }
 
     for (let ly = 296; ly <= 392; ly += 16) {
-      ctx.fillStyle = '#1b262d';
+      ctx.fillStyle = '#182228';
       ctx.fillRect(72, ly, 152, 8);
       ctx.fillRect(288, ly, 152, 8);
-      ctx.fillStyle = 'rgba(180,210,224,0.24)';
+      ctx.fillStyle = 'rgba(166,192,204,0.18)';
       ctx.fillRect(72, ly + 8, 152, 2);
       ctx.fillRect(288, ly + 8, 152, 2);
     }
 
-    ctx.fillStyle = '#c89a4a';
+    ctx.fillStyle = '#b68e46';
     ctx.fillRect(166, 252, 180, 28);
-    ctx.strokeStyle = '#5a3f15';
+    ctx.strokeStyle = '#4e3816';
     ctx.lineWidth = 2;
     ctx.strokeRect(166, 252, 180, 28);
-    ctx.fillStyle = '#24190a';
+    ctx.fillStyle = '#23190c';
     ctx.font = 'bold 16px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -146,9 +154,9 @@ export class HubShrineProps {
     ctx.beginPath();
     ctx.rect(20, 444, 472, 34);
     ctx.clip();
-    ctx.fillStyle = '#d9a938';
+    ctx.fillStyle = '#b99034';
     ctx.fillRect(20, 444, 472, 34);
-    ctx.fillStyle = '#20262b';
+    ctx.fillStyle = '#202427';
     for (let hx = -20; hx < 540; hx += 36) {
       ctx.beginPath();
       ctx.moveTo(hx, 444);
@@ -158,6 +166,8 @@ export class HubShrineProps {
       ctx.closePath();
       ctx.fill();
     }
+    ctx.fillStyle = 'rgba(36, 38, 30, 0.22)';
+    ctx.fillRect(20, 444, 472, 34);
     ctx.restore();
 
     const tex = new THREE.CanvasTexture(c);
@@ -286,43 +296,54 @@ export class HubShrineProps {
     mg.position.copy(this.machinePos);
     mg.rotation.y = 0.38;
 
-    const stoneMat = mats.boundaryMasonry('ashlar_stone', '#8f9296');
+    const stoneMat = mats.boundaryMasonry('ashlar_stone', '#7d8279').clone();
+    stoneMat.color.set('#c4c9be');
+    stoneMat.roughness = 0.92;
+    stoneMat.metalness = 0.0;
+    stoneMat.envMapIntensity = 0.18;
     const chassisTex = this.createChassisTexture();
     const chassisMat = new THREE.MeshStandardMaterial({
-      color: '#d8e3e8',
+      color: '#ccd6da',
       map: chassisTex ?? undefined,
-      roughness: 0.46,
-      metalness: 0.38,
+      roughness: 0.56,
+      metalness: 0.34,
+      envMapIntensity: 0.42,
     });
     const steelMat = new THREE.MeshStandardMaterial({
-      color: '#4f5d66',
-      roughness: 0.38,
-      metalness: 0.62,
-    });
-    const brassMat = new THREE.MeshStandardMaterial({
-      color: '#cf9e4a',
-      roughness: 0.30,
-      metalness: 0.72,
-    });
-    const copperMat = new THREE.MeshStandardMaterial({
-      color: '#b8683a',
-      roughness: 0.34,
-      metalness: 0.74,
-    });
-    const darkMetalMat = new THREE.MeshStandardMaterial({
-      color: '#252e34',
+      color: '#4a565e',
       roughness: 0.46,
       metalness: 0.58,
+      envMapIntensity: 0.48,
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: '#b88c42',
+      roughness: 0.38,
+      metalness: 0.68,
+      envMapIntensity: 0.55,
+    });
+    const copperMat = new THREE.MeshStandardMaterial({
+      color: '#9e5a34',
+      roughness: 0.42,
+      metalness: 0.68,
+      envMapIntensity: 0.52,
+    });
+    const darkMetalMat = new THREE.MeshStandardMaterial({
+      color: '#242b30',
+      roughness: 0.56,
+      metalness: 0.52,
+      envMapIntensity: 0.36,
     });
     const rubberConduitMat = new THREE.MeshStandardMaterial({
-      color: '#1e2428',
-      roughness: 0.82,
-      metalness: 0.1,
+      color: '#1e2326',
+      roughness: 0.90,
+      metalness: 0.04,
+      envMapIntensity: 0.16,
     });
     const ceramicMat = new THREE.MeshStandardMaterial({
-      color: '#dcd4c4',
-      roughness: 0.55,
-      metalness: 0.05,
+      color: '#cfc6b4',
+      roughness: 0.68,
+      metalness: 0.02,
+      envMapIntensity: 0.24,
     });
     const glassJacketMat = mats.showcaseGlass();
 
@@ -517,9 +538,10 @@ export class HubShrineProps {
       new THREE.Vector2(0.02, 0.025),
     ];
     const dishMat = new THREE.MeshStandardMaterial({
-      color: '#d4a652',
-      roughness: 0.28,
-      metalness: 0.72,
+      color: '#bd9146',
+      roughness: 0.36,
+      metalness: 0.68,
+      envMapIntensity: 0.55,
       side: THREE.DoubleSide,
     });
     const dish = new THREE.Mesh(new THREE.LatheGeometry(dishPts, 20), dishMat);
@@ -764,14 +786,14 @@ export class HubShrineProps {
     if (!ctx) return null;
 
     const grad = ctx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, '#f5c774');
-    grad.addColorStop(0.5, '#fff0c4');
-    grad.addColorStop(1, '#f0b65e');
+    grad.addColorStop(0, '#e8b86a');
+    grad.addColorStop(0.5, '#f5e4b8');
+    grad.addColorStop(1, '#dfa650');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 256, 256);
 
     // Subtle horizontal bamboo ribs on traditional Japanese paper lantern (chochin)
-    ctx.strokeStyle = 'rgba(155, 92, 34, 0.35)';
+    ctx.strokeStyle = 'rgba(128, 76, 30, 0.36)';
     ctx.lineWidth = 3;
     for (let y = 24; y < 256; y += 28) {
       ctx.beginPath();
@@ -780,8 +802,8 @@ export class HubShrineProps {
       ctx.stroke();
     }
 
-    // Warm vermilion shrine crest stripe
-    ctx.fillStyle = 'rgba(198, 62, 42, 0.72)';
+    // Weathered vermilion shrine crest stripe
+    ctx.fillStyle = 'rgba(158, 60, 45, 0.78)';
     ctx.fillRect(0, 8, 256, 12);
     ctx.fillRect(0, 236, 256, 12);
 
@@ -816,18 +838,35 @@ export class HubShrineProps {
     ng.add(this.survivorChar.root);
 
     // Detailed Japanese Chochin/Andon Paper Lantern suspended from right hand socket
-    const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a651', roughness: 0.35, metalness: 0.62 });
-    const scarfMat = mats.toon('#d97149', 'npcScarf');
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: '#b88c42',
+      roughness: 0.42,
+      metalness: 0.64,
+      envMapIntensity: 0.5,
+    });
+    const scarfMat = new THREE.MeshStandardMaterial({
+      color: '#9e3c2d',
+      roughness: 0.94,
+      metalness: 0.0,
+      envMapIntensity: 0.18,
+    });
     const lanternPaperTex = this.createLanternPaperTexture();
     const lanternGlowMat = new THREE.MeshStandardMaterial({
       color: '#fff1c9',
       map: lanternPaperTex ?? undefined,
-      roughness: 0.42,
+      roughness: 0.82,
+      metalness: 0.0,
+      envMapIntensity: 0.22,
       emissive: new THREE.Color('#ffbe55'),
       emissiveMap: lanternPaperTex ?? undefined,
       emissiveIntensity: 0.9,
     });
-    const lanternWoodMat = mats.toon('#473022', 'npcLanternWood');
+    const lanternWoodMat = new THREE.MeshStandardMaterial({
+      color: '#4a382b',
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.18,
+    });
 
     this.npcLanternPivot.position.set(0, 0, 0);
     // Horizontal wooden/brass hand grip bar + hanging hook loop dropping straight down from palm

@@ -84,8 +84,8 @@ function createScopedSkinBuilder(base: SkinBuildHelpers): {
       localMats.push(m);
       return m;
     },
-    addPart: (parent, geo, mat, x, y, z, outlineScale = 1.045, castShadow = true) =>
-      base.addPart(parent, geo, mat, x, y, z, outlineScale, castShadow),
+    addPart: (parent, geo, mat, x, y, z, _outlineScale = 0, castShadow = true) =>
+      base.addPart(parent, geo, mat, x, y, z, 0, castShadow),
   };
 
   return {
@@ -163,25 +163,60 @@ export class HostessSkin implements ICreatureSkin {
     const { helpers, attachedObjects } = scope;
 
     const pinkRibbonMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#f2a4be', roughness: 0.56, metalness: 0.04 })
+      new THREE.MeshStandardMaterial({
+        color: '#c9889e',
+        roughness: 0.88,
+        metalness: 0.0,
+        envMapIntensity: 0.55,
+      })
     );
     const deepPinkMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#d87a9b', roughness: 0.58, metalness: 0.04 })
+      new THREE.MeshStandardMaterial({
+        color: '#ad657e',
+        roughness: 0.88,
+        metalness: 0.0,
+        envMapIntensity: 0.55,
+      })
     );
     const apronMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#fff8fa', roughness: 0.82, metalness: 0.0 })
+      new THREE.MeshStandardMaterial({
+        color: '#dfd8d4',
+        roughness: 0.88,
+        metalness: 0.0,
+        envMapIntensity: 0.5,
+      })
     );
     const hairMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#6b4c47', roughness: 0.65, metalness: 0.02 })
+      new THREE.MeshStandardMaterial({
+        color: '#4e3a36',
+        roughness: 0.78,
+        metalness: 0.0,
+        envMapIntensity: 0.55,
+      })
     );
     const trayWoodMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#6b3b2c', roughness: 0.34, metalness: 0.12 })
+      new THREE.MeshStandardMaterial({
+        color: '#4a2a20',
+        roughness: 0.48,
+        metalness: 0.05,
+        envMapIntensity: 0.72,
+      })
     );
     const porcelainMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#f4fbf8', roughness: 0.22, metalness: 0.08 })
+      new THREE.MeshStandardMaterial({
+        color: '#e5e2db',
+        roughness: 0.24,
+        metalness: 0.04,
+        envMapIntensity: 0.85,
+      })
     );
     const teaGoldMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#d9b56a', roughness: 0.28, metalness: 0.55 })
+      new THREE.MeshStandardMaterial({
+        color: '#9e8450',
+        roughness: 0.46,
+        metalness: 0.65,
+        envMapIntensity: 0.82,
+      })
     );
 
     // --- HEAD: neat bob hair cap + twin pastel pink ribbon bow ---
@@ -192,14 +227,14 @@ export class HostessSkin implements ICreatureSkin {
     const hairCapGeo = helpers.trackGeo(
       new THREE.SphereGeometry(0.296, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52)
     );
-    const hairCap = helpers.addPart(headAcc, hairCapGeo, hairMat, 0, 0.02, -0.02, 1.032);
+    const hairCap = helpers.addPart(headAcc, hairCapGeo, hairMat, 0, 0.02, -0.02, 0);
     hairCap.rotation.x = -0.26;
 
     // Twin soft side hair curls
     const curlGeo = helpers.trackGeo(new THREE.SphereGeometry(0.095, 10, 8));
     curlGeo.scale(0.85, 1.3, 0.9);
-    helpers.addPart(headAcc, curlGeo, hairMat, -0.25, -0.02, -0.04, 1.045, false);
-    helpers.addPart(headAcc, curlGeo, hairMat, 0.25, -0.02, -0.04, 1.045, false);
+    helpers.addPart(headAcc, curlGeo, hairMat, -0.25, -0.02, -0.04, 0, false);
+    helpers.addPart(headAcc, curlGeo, hairMat, 0.25, -0.02, -0.04, 0, false);
 
     // Oversized pastel pink ribbon bow on crown of head
     const bowGroup = new THREE.Group();
@@ -208,13 +243,13 @@ export class HostessSkin implements ICreatureSkin {
 
     const bowLoopGeo = helpers.trackGeo(new THREE.ConeGeometry(0.095, 0.22, 10));
     bowLoopGeo.scale(0.9, 1.0, 0.48);
-    const leftLoop = helpers.addPart(bowGroup, bowLoopGeo, pinkRibbonMat, -0.12, 0.02, 0, 1.05, false);
+    const leftLoop = helpers.addPart(bowGroup, bowLoopGeo, pinkRibbonMat, -0.12, 0.02, 0, 0, false);
     leftLoop.rotation.z = -Math.PI * 0.42;
-    const rightLoop = helpers.addPart(bowGroup, bowLoopGeo, pinkRibbonMat, 0.12, 0.02, 0, 1.05, false);
+    const rightLoop = helpers.addPart(bowGroup, bowLoopGeo, pinkRibbonMat, 0.12, 0.02, 0, 0, false);
     rightLoop.rotation.z = Math.PI * 0.42;
 
     const bowKnotGeo = helpers.trackGeo(new THREE.SphereGeometry(0.052, 10, 8));
-    helpers.addPart(bowGroup, bowKnotGeo, deepPinkMat, 0, 0.01, 0.01, 1.06, false);
+    helpers.addPart(bowGroup, bowKnotGeo, deepPinkMat, 0, 0.01, 0.01, 0, false);
 
     // --- TORSO: neat bib apron + pastel ribbon waist sash + skirt ruffle ---
     const torsoAcc = new THREE.Group();
@@ -222,21 +257,21 @@ export class HostessSkin implements ICreatureSkin {
     attachedObjects.push(torsoAcc);
 
     const bibGeo = helpers.trackGeo(new THREE.BoxGeometry(0.29, 0.27, 0.04));
-    helpers.addPart(torsoAcc, bibGeo, apronMat, 0, 0.34, 0.22, 1.04, false);
+    helpers.addPart(torsoAcc, bibGeo, apronMat, 0, 0.34, 0.22, 0, false);
 
     const strapGeo = helpers.trackGeo(new THREE.BoxGeometry(0.045, 0.22, 0.26));
-    helpers.addPart(torsoAcc, strapGeo, apronMat, -0.12, 0.47, 0.07, 1.04, false);
-    helpers.addPart(torsoAcc, strapGeo, apronMat, 0.12, 0.47, 0.07, 1.04, false);
+    helpers.addPart(torsoAcc, strapGeo, apronMat, -0.12, 0.47, 0.07, 0, false);
+    helpers.addPart(torsoAcc, strapGeo, apronMat, 0.12, 0.47, 0.07, 0, false);
 
     const sashGeo = helpers.trackGeo(new THREE.TorusGeometry(0.245, 0.034, 8, 20));
     sashGeo.rotateX(Math.PI / 2);
-    helpers.addPart(torsoAcc, sashGeo, pinkRibbonMat, 0, 0.16, 0, 1.04, false);
+    helpers.addPart(torsoAcc, sashGeo, pinkRibbonMat, 0, 0.16, 0, 0, false);
 
     // Back apron bow
     const backBowGeo = helpers.trackGeo(new THREE.ConeGeometry(0.068, 0.16, 8));
-    const bL = helpers.addPart(torsoAcc, backBowGeo, pinkRibbonMat, -0.075, 0.15, -0.25, 1.05, false);
+    const bL = helpers.addPart(torsoAcc, backBowGeo, pinkRibbonMat, -0.075, 0.15, -0.25, 0, false);
     bL.rotation.z = -1.2;
-    const bR = helpers.addPart(torsoAcc, backBowGeo, pinkRibbonMat, 0.075, 0.15, -0.25, 1.05, false);
+    const bR = helpers.addPart(torsoAcc, backBowGeo, pinkRibbonMat, 0.075, 0.15, -0.25, 0, false);
     bR.rotation.z = 1.2;
 
     // Ruffled apron skirt on hips
@@ -247,7 +282,7 @@ export class HostessSkin implements ICreatureSkin {
     const skirtGeo = helpers.trackGeo(
       new THREE.CylinderGeometry(0.26, 0.34, 0.32, 16, 1, true, -Math.PI * 0.55, Math.PI * 1.1)
     );
-    helpers.addPart(hipsAcc, skirtGeo, apronMat, 0, 0.05, 0.02, 1.03, false);
+    helpers.addPart(hipsAcc, skirtGeo, apronMat, 0, 0.05, 0.02, 0, false);
 
     // --- RIGHT HAND: lacquered tea tray with porcelain teapot & two teacups ---
     const trayPivot = new THREE.Group();
@@ -256,26 +291,26 @@ export class HostessSkin implements ICreatureSkin {
     attachedObjects.push(trayPivot);
 
     const trayGeo = helpers.trackGeo(new THREE.CylinderGeometry(0.21, 0.19, 0.024, 18));
-    helpers.addPart(trayPivot, trayGeo, trayWoodMat, 0, 0, 0.06, 1.04, true);
+    helpers.addPart(trayPivot, trayGeo, trayWoodMat, 0, 0, 0.06, 0, true);
 
     const trayRimGeo = helpers.trackGeo(new THREE.TorusGeometry(0.205, 0.014, 6, 18));
     trayRimGeo.rotateX(Math.PI / 2);
-    helpers.addPart(trayPivot, trayRimGeo, teaGoldMat, 0, 0.015, 0.06, 1.05, false);
+    helpers.addPart(trayPivot, trayRimGeo, teaGoldMat, 0, 0.015, 0.06, 0, false);
 
     // Teapot
     const potGeo = helpers.trackGeo(new THREE.SphereGeometry(0.064, 12, 10));
     potGeo.scale(1.0, 0.85, 1.0);
-    helpers.addPart(trayPivot, potGeo, porcelainMat, -0.04, 0.064, 0.05, 1.05, false);
+    helpers.addPart(trayPivot, potGeo, porcelainMat, -0.04, 0.064, 0.05, 0, false);
     const potLidGeo = helpers.trackGeo(new THREE.SphereGeometry(0.024, 8, 6));
-    helpers.addPart(trayPivot, potLidGeo, pinkRibbonMat, -0.04, 0.122, 0.05, 1.06, false);
+    helpers.addPart(trayPivot, potLidGeo, pinkRibbonMat, -0.04, 0.122, 0.05, 0, false);
     const spoutGeo = helpers.trackGeo(new THREE.CylinderGeometry(0.01, 0.018, 0.06, 6));
-    const spout = helpers.addPart(trayPivot, spoutGeo, porcelainMat, 0.02, 0.075, 0.05, 1.05, false);
+    const spout = helpers.addPart(trayPivot, spoutGeo, porcelainMat, 0.02, 0.075, 0.05, 0, false);
     spout.rotation.z = -0.8;
 
     // Two mint-trimmed teacups
     const cupGeo = helpers.trackGeo(new THREE.CylinderGeometry(0.032, 0.024, 0.046, 10));
-    helpers.addPart(trayPivot, cupGeo, porcelainMat, 0.085, 0.035, 0.11, 1.05, false);
-    helpers.addPart(trayPivot, cupGeo, porcelainMat, 0.065, 0.035, -0.01, 1.05, false);
+    helpers.addPart(trayPivot, cupGeo, porcelainMat, 0.085, 0.035, 0.11, 0, false);
+    helpers.addPart(trayPivot, cupGeo, porcelainMat, 0.065, 0.035, -0.01, 0, false);
 
     return {
       attachedObjects,
@@ -318,25 +353,46 @@ export class CroonerSkin implements ICreatureSkin {
     const { helpers, attachedObjects } = scope;
 
     const hairMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#2b1e1c', roughness: 0.45, metalness: 0.12 })
+      new THREE.MeshStandardMaterial({
+        color: '#221816',
+        roughness: 0.62,
+        metalness: 0.04,
+        envMapIntensity: 0.65,
+      })
     );
     const goldMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#f6cc3d', roughness: 0.28, metalness: 0.58 })
+      new THREE.MeshStandardMaterial({
+        color: '#a88c42',
+        roughness: 0.46,
+        metalness: 0.65,
+        envMapIntensity: 0.82,
+      })
     );
     const micHandleMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#2a2a30', roughness: 0.36, metalness: 0.45 })
+      new THREE.MeshStandardMaterial({
+        color: '#26262b',
+        roughness: 0.46,
+        metalness: 0.65,
+        envMapIntensity: 0.78,
+      })
     );
     const micMeshMat = helpers.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#dfe5ee',
-        roughness: 0.24,
-        metalness: 0.78,
-        emissive: '#f6cc3d',
-        emissiveIntensity: 0.14,
+        color: '#9aa2ac',
+        roughness: 0.46,
+        metalness: 0.65,
+        envMapIntensity: 0.85,
+        emissive: '#6e5822',
+        emissiveIntensity: 0.03,
       })
     );
     const redBowMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#b51f1e', roughness: 0.45, metalness: 0.08 })
+      new THREE.MeshStandardMaterial({
+        color: '#821d1c',
+        roughness: 0.88,
+        metalness: 0.0,
+        envMapIntensity: 0.5,
+      })
     );
 
     // --- HEAD: swept glossy pompadour hair + stage ear-star accents ---
@@ -346,7 +402,7 @@ export class CroonerSkin implements ICreatureSkin {
 
     const pompGeo = helpers.trackGeo(new THREE.CapsuleGeometry(0.11, 0.22, 8, 12));
     pompGeo.rotateX(Math.PI * 0.42);
-    const pomp = helpers.addPart(headAcc, pompGeo, hairMat, 0, 0.27, 0.07, 1.045, false);
+    const pomp = helpers.addPart(headAcc, pompGeo, hairMat, 0, 0.27, 0.07, 0, false);
     pomp.scale.set(1.25, 0.95, 1.08);
 
     // --- TORSO: wide gold stage lapels & oversized bowtie ---
@@ -355,16 +411,16 @@ export class CroonerSkin implements ICreatureSkin {
     attachedObjects.push(torsoAcc);
 
     const lapelGeo = helpers.trackGeo(new THREE.BoxGeometry(0.09, 0.34, 0.05));
-    const lLap = helpers.addPart(torsoAcc, lapelGeo, goldMat, -0.17, 0.34, 0.23, 1.04, false);
+    const lLap = helpers.addPart(torsoAcc, lapelGeo, goldMat, -0.17, 0.34, 0.23, 0, false);
     lLap.rotation.z = 0.24;
-    const rLap = helpers.addPart(torsoAcc, lapelGeo, goldMat, 0.17, 0.34, 0.23, 1.04, false);
+    const rLap = helpers.addPart(torsoAcc, lapelGeo, goldMat, 0.17, 0.34, 0.23, 0, false);
     rLap.rotation.z = -0.24;
 
     // Big red stage bowtie
     const tieWingGeo = helpers.trackGeo(new THREE.ConeGeometry(0.075, 0.14, 8));
-    const tL = helpers.addPart(torsoAcc, tieWingGeo, redBowMat, -0.075, 0.51, 0.23, 1.05, false);
+    const tL = helpers.addPart(torsoAcc, tieWingGeo, redBowMat, -0.075, 0.51, 0.23, 0, false);
     tL.rotation.z = -Math.PI / 2;
-    const tR = helpers.addPart(torsoAcc, tieWingGeo, redBowMat, 0.075, 0.51, 0.23, 1.05, false);
+    const tR = helpers.addPart(torsoAcc, tieWingGeo, redBowMat, 0.075, 0.51, 0.23, 0, false);
     tR.rotation.z = Math.PI / 2;
 
     // --- RIGHT HAND: oversized retro chrome microphone ---
@@ -374,16 +430,16 @@ export class CroonerSkin implements ICreatureSkin {
     attachedObjects.push(micPivot);
 
     const handleGeo = helpers.trackGeo(new THREE.CylinderGeometry(0.026, 0.02, 0.28, 10));
-    helpers.addPart(micPivot, handleGeo, micHandleMat, 0, 0.06, 0.04, 1.05, true);
+    helpers.addPart(micPivot, handleGeo, micHandleMat, 0, 0.06, 0.04, 0, true);
 
     const ringGeo = helpers.trackGeo(new THREE.TorusGeometry(0.042, 0.01, 6, 12));
     ringGeo.rotateX(Math.PI / 2);
-    helpers.addPart(micPivot, ringGeo, goldMat, 0, 0.2, 0.04, 1.05, false);
+    helpers.addPart(micPivot, ringGeo, goldMat, 0, 0.2, 0.04, 0, false);
 
     // Oversized chrome grille bulb
     const grilleGeo = helpers.trackGeo(new THREE.SphereGeometry(0.092, 14, 12));
     grilleGeo.scale(1.0, 1.18, 1.0);
-    helpers.addPart(micPivot, grilleGeo, micMeshMat, 0, 0.28, 0.04, 1.045, true);
+    helpers.addPart(micPivot, grilleGeo, micMeshMat, 0, 0.28, 0.04, 0, true);
 
     return {
       attachedObjects,
@@ -424,33 +480,46 @@ export class CollectorSkin implements ICreatureSkin {
     const { helpers, attachedObjects } = scope;
 
     const hairMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#1d1c24', roughness: 0.38, metalness: 0.15 })
+      new THREE.MeshStandardMaterial({
+        color: '#191820',
+        roughness: 0.6,
+        metalness: 0.04,
+        envMapIntensity: 0.65,
+      })
     );
     const capeMat = helpers.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#2d375c',
-        roughness: 0.62,
-        metalness: 0.08,
+        color: '#252e4a',
+        roughness: 0.88,
+        metalness: 0.0,
+        envMapIntensity: 0.5,
         side: THREE.DoubleSide,
       })
     );
     const capeLiningMat = helpers.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#8f2438',
-        roughness: 0.7,
-        metalness: 0.04,
+        color: '#6b1d2c',
+        roughness: 0.88,
+        metalness: 0.0,
+        envMapIntensity: 0.5,
       })
     );
     const goldMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#e6c25a', roughness: 0.24, metalness: 0.72 })
+      new THREE.MeshStandardMaterial({
+        color: '#a38945',
+        roughness: 0.46,
+        metalness: 0.65,
+        envMapIntensity: 0.82,
+      })
     );
     const mirrorGlassMat = helpers.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#dceeff',
+        color: '#b0c2d0',
         roughness: 0.08,
-        metalness: 0.92,
-        emissive: '#8cbce8',
-        emissiveIntensity: 0.18,
+        metalness: 0.88,
+        envMapIntensity: 0.9,
+        emissive: '#3b5166',
+        emissiveIntensity: 0.03,
       })
     );
 
@@ -460,19 +529,19 @@ export class CollectorSkin implements ICreatureSkin {
     attachedObjects.push(headAcc);
 
     const tuftMainGeo = helpers.trackGeo(new THREE.ConeGeometry(0.11, 0.34, 8));
-    const tuftMain = helpers.addPart(headAcc, tuftMainGeo, hairMat, 0.04, 0.34, 0.11, 1.045, true);
+    const tuftMain = helpers.addPart(headAcc, tuftMainGeo, hairMat, 0.04, 0.34, 0.11, 0, true);
     tuftMain.rotation.x = 0.62;
     tuftMain.rotation.z = -0.22;
 
     const tuftSideGeo = helpers.trackGeo(new THREE.ConeGeometry(0.075, 0.22, 8));
-    const tuftSide = helpers.addPart(headAcc, tuftSideGeo, hairMat, -0.09, 0.3, 0.07, 1.045, false);
+    const tuftSide = helpers.addPart(headAcc, tuftSideGeo, hairMat, -0.09, 0.3, 0.07, 0, false);
     tuftSide.rotation.x = 0.45;
     tuftSide.rotation.z = 0.34;
 
     const hairBackGeo = helpers.trackGeo(
       new THREE.SphereGeometry(0.292, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.46)
     );
-    const hairBack = helpers.addPart(headAcc, hairBackGeo, hairMat, 0, 0.03, -0.02, 1.03, false);
+    const hairBack = helpers.addPart(headAcc, hairBackGeo, hairMat, 0, 0.03, -0.02, 0, false);
     hairBack.rotation.x = -0.35;
 
     // --- TORSO: cape-like blazer draped across shoulders with gold epaulets & trim ---
@@ -482,15 +551,15 @@ export class CollectorSkin implements ICreatureSkin {
 
     // Gold shoulder epaulets
     const epauletGeo = helpers.trackGeo(new THREE.BoxGeometry(0.15, 0.042, 0.12));
-    helpers.addPart(torsoAcc, epauletGeo, goldMat, -0.27, 0.54, 0, 1.05, false);
-    helpers.addPart(torsoAcc, epauletGeo, goldMat, 0.27, 0.54, 0, 1.05, false);
+    helpers.addPart(torsoAcc, epauletGeo, goldMat, -0.27, 0.54, 0, 0, false);
+    helpers.addPart(torsoAcc, epauletGeo, goldMat, 0.27, 0.54, 0, 0, false);
 
     // Gold blazer front buttons & trim
     const btnGeo = helpers.trackGeo(new THREE.SphereGeometry(0.024, 8, 6));
-    helpers.addPart(torsoAcc, btnGeo, goldMat, -0.07, 0.34, 0.24, 1.06, false);
-    helpers.addPart(torsoAcc, btnGeo, goldMat, 0.07, 0.34, 0.24, 1.06, false);
-    helpers.addPart(torsoAcc, btnGeo, goldMat, -0.07, 0.22, 0.24, 1.06, false);
-    helpers.addPart(torsoAcc, btnGeo, goldMat, 0.07, 0.22, 0.24, 1.06, false);
+    helpers.addPart(torsoAcc, btnGeo, goldMat, -0.07, 0.34, 0.24, 0, false);
+    helpers.addPart(torsoAcc, btnGeo, goldMat, 0.07, 0.34, 0.24, 0, false);
+    helpers.addPart(torsoAcc, btnGeo, goldMat, -0.07, 0.22, 0.24, 0, false);
+    helpers.addPart(torsoAcc, btnGeo, goldMat, 0.07, 0.22, 0.24, 0, false);
 
     // Dramatic cape pivot behind shoulders
     const capePivot = new THREE.Group();
@@ -498,16 +567,16 @@ export class CollectorSkin implements ICreatureSkin {
     torsoAcc.add(capePivot);
 
     const capeGeo = helpers.trackGeo(new THREE.BoxGeometry(0.62, 0.92, 0.045));
-    const capeOuter = helpers.addPart(capePivot, capeGeo, capeMat, 0, -0.45, -0.04, 1.03, true);
+    const capeOuter = helpers.addPart(capePivot, capeGeo, capeMat, 0, -0.45, -0.04, 0, true);
     capeOuter.rotation.x = 0.14;
 
     const capeLiningGeo = helpers.trackGeo(new THREE.BoxGeometry(0.56, 0.86, 0.02));
-    const capeInner = helpers.addPart(capePivot, capeLiningGeo, capeLiningMat, 0, -0.45, -0.012, 1.0, false);
+    const capeInner = helpers.addPart(capePivot, capeLiningGeo, capeLiningMat, 0, -0.45, -0.012, 0, false);
     capeInner.rotation.x = 0.14;
 
     // Gold hem bar on cape
     const hemGeo = helpers.trackGeo(new THREE.BoxGeometry(0.64, 0.055, 0.055));
-    helpers.addPart(capePivot, hemGeo, goldMat, 0, -0.89, -0.1, 1.04, false);
+    helpers.addPart(capePivot, hemGeo, goldMat, 0, -0.89, -0.1, 0, false);
 
     // --- RIGHT HAND: ornate gold-framed hand mirror ---
     const mirrorPivot = new THREE.Group();
@@ -516,15 +585,15 @@ export class CollectorSkin implements ICreatureSkin {
     attachedObjects.push(mirrorPivot);
 
     const mHandleGeo = helpers.trackGeo(new THREE.CylinderGeometry(0.018, 0.022, 0.16, 8));
-    helpers.addPart(mirrorPivot, mHandleGeo, goldMat, 0, 0.04, 0.02, 1.05, false);
+    helpers.addPart(mirrorPivot, mHandleGeo, goldMat, 0, 0.04, 0.02, 0, false);
 
     const mFrameGeo = helpers.trackGeo(new THREE.CylinderGeometry(0.115, 0.115, 0.024, 18));
     mFrameGeo.rotateX(Math.PI / 2);
-    const frameMesh = helpers.addPart(mirrorPivot, mFrameGeo, goldMat, 0, 0.21, 0.02, 1.045, true);
+    const frameMesh = helpers.addPart(mirrorPivot, mFrameGeo, goldMat, 0, 0.21, 0.02, 0, true);
     frameMesh.scale.set(0.86, 1.12, 1.0);
 
     const mGlassGeo = helpers.trackGeo(new THREE.CircleGeometry(0.095, 16));
-    const mGlass = helpers.addPart(mirrorPivot, mGlassGeo, mirrorGlassMat, 0, 0.21, 0.036, 1.0, false);
+    const mGlass = helpers.addPart(mirrorPivot, mGlassGeo, mirrorGlassMat, 0, 0.21, 0.036, 0, false);
     mGlass.scale.set(0.85, 1.1, 1.0);
 
     return {
@@ -568,34 +637,70 @@ export class PerfectionistSkin implements ICreatureSkin {
     const { helpers, attachedObjects } = scope;
 
     const hairMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#24344d', roughness: 0.5, metalness: 0.08 })
+      new THREE.MeshStandardMaterial({
+        color: '#1e2838',
+        roughness: 0.72,
+        metalness: 0.02,
+        envMapIntensity: 0.55,
+      })
     );
     const glassesFrameMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#202b3c', roughness: 0.25, metalness: 0.72 })
+      new THREE.MeshStandardMaterial({
+        color: '#1f2630',
+        roughness: 0.46,
+        metalness: 0.65,
+        envMapIntensity: 0.8,
+      })
     );
     const lensMat = helpers.trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#d4ecff',
+        color: '#9db4c7',
         roughness: 0.08,
-        metalness: 0.15,
+        metalness: 0.12,
+        envMapIntensity: 0.88,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.44,
       })
     );
     const vestMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#2f5a96', roughness: 0.66, metalness: 0.04 })
+      new THREE.MeshStandardMaterial({
+        color: '#25426b',
+        roughness: 0.88,
+        metalness: 0.0,
+        envMapIntensity: 0.5,
+      })
     );
     const tieMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#1b355c', roughness: 0.55, metalness: 0.06 })
+      new THREE.MeshStandardMaterial({
+        color: '#172b47',
+        roughness: 0.88,
+        metalness: 0.0,
+        envMapIntensity: 0.5,
+      })
     );
     const boardMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#7a5436', roughness: 0.62, metalness: 0.04 })
+      new THREE.MeshStandardMaterial({
+        color: '#593e29',
+        roughness: 0.72,
+        metalness: 0.02,
+        envMapIntensity: 0.55,
+      })
     );
     const paperMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#fcfaf2', roughness: 0.88, metalness: 0.0 })
+      new THREE.MeshStandardMaterial({
+        color: '#ded8c8',
+        roughness: 0.92,
+        metalness: 0.0,
+        envMapIntensity: 0.45,
+      })
     );
     const clipMetalMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#c4cdd8', roughness: 0.28, metalness: 0.8 })
+      new THREE.MeshStandardMaterial({
+        color: '#8f98a3',
+        roughness: 0.46,
+        metalness: 0.65,
+        envMapIntensity: 0.8,
+      })
     );
 
     // --- HEAD: neat side-parted hair + crisp round glasses ---
@@ -606,7 +711,7 @@ export class PerfectionistSkin implements ICreatureSkin {
     const hairGeo = helpers.trackGeo(
       new THREE.SphereGeometry(0.292, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.46)
     );
-    const hair = helpers.addPart(headAcc, hairGeo, hairMat, 0, 0.03, -0.015, 1.03, false);
+    const hair = helpers.addPart(headAcc, hairGeo, hairMat, 0, 0.03, -0.015, 0, false);
     hair.rotation.x = -0.22;
 
     // Round wire-rim glasses positioned in front of the painted eyes
@@ -615,15 +720,15 @@ export class PerfectionistSkin implements ICreatureSkin {
     headAcc.add(glassesGroup);
 
     const rimGeo = helpers.trackGeo(new THREE.TorusGeometry(0.068, 0.0095, 8, 18));
-    helpers.addPart(glassesGroup, rimGeo, glassesFrameMat, -0.086, 0, 0, 1.0, false);
-    helpers.addPart(glassesGroup, rimGeo, glassesFrameMat, 0.086, 0, 0, 1.0, false);
+    helpers.addPart(glassesGroup, rimGeo, glassesFrameMat, -0.086, 0, 0, 0, false);
+    helpers.addPart(glassesGroup, rimGeo, glassesFrameMat, 0.086, 0, 0, 0, false);
 
     const lensGeo = helpers.trackGeo(new THREE.CircleGeometry(0.064, 16));
-    helpers.addPart(glassesGroup, lensGeo, lensMat, -0.086, 0, -0.002, 1.0, false);
-    helpers.addPart(glassesGroup, lensGeo, lensMat, 0.086, 0, -0.002, 1.0, false);
+    helpers.addPart(glassesGroup, lensGeo, lensMat, -0.086, 0, -0.002, 0, false);
+    helpers.addPart(glassesGroup, lensGeo, lensMat, 0.086, 0, -0.002, 0, false);
 
     const bridgeGeo = helpers.trackGeo(new THREE.BoxGeometry(0.042, 0.012, 0.012));
-    helpers.addPart(glassesGroup, bridgeGeo, glassesFrameMat, 0, 0.006, 0, 1.0, false);
+    helpers.addPart(glassesGroup, bridgeGeo, glassesFrameMat, 0, 0.006, 0, 0, false);
 
     // --- TORSO: sharp tailored vest panels & crisp necktie ---
     const torsoAcc = new THREE.Group();
@@ -631,11 +736,11 @@ export class PerfectionistSkin implements ICreatureSkin {
     attachedObjects.push(torsoAcc);
 
     const vestPanelGeo = helpers.trackGeo(new THREE.BoxGeometry(0.16, 0.4, 0.07));
-    helpers.addPart(torsoAcc, vestPanelGeo, vestMat, -0.11, 0.27, 0.2, 1.035, false);
-    helpers.addPart(torsoAcc, vestPanelGeo, vestMat, 0.11, 0.27, 0.2, 1.035, false);
+    helpers.addPart(torsoAcc, vestPanelGeo, vestMat, -0.11, 0.27, 0.2, 0, false);
+    helpers.addPart(torsoAcc, vestPanelGeo, vestMat, 0.11, 0.27, 0.2, 0, false);
 
     const tieGeo = helpers.trackGeo(new THREE.BoxGeometry(0.055, 0.28, 0.025));
-    helpers.addPart(torsoAcc, tieGeo, tieMat, 0, 0.34, 0.245, 1.04, false);
+    helpers.addPart(torsoAcc, tieGeo, tieMat, 0, 0.34, 0.245, 0, false);
 
     // --- LEFT HAND: wooden clipboard with checklist sheet & steel clip ---
     const boardPivot = new THREE.Group();
@@ -644,13 +749,13 @@ export class PerfectionistSkin implements ICreatureSkin {
     attachedObjects.push(boardPivot);
 
     const boardGeo = helpers.trackGeo(new THREE.BoxGeometry(0.22, 0.3, 0.018));
-    helpers.addPart(boardPivot, boardGeo, boardMat, 0, 0.06, 0.03, 1.045, true);
+    helpers.addPart(boardPivot, boardGeo, boardMat, 0, 0.06, 0.03, 0, true);
 
     const paperGeo = helpers.trackGeo(new THREE.BoxGeometry(0.185, 0.25, 0.006));
-    helpers.addPart(boardPivot, paperGeo, paperMat, 0, 0.052, 0.042, 1.0, false);
+    helpers.addPart(boardPivot, paperGeo, paperMat, 0, 0.052, 0.042, 0, false);
 
     const clipGeo = helpers.trackGeo(new THREE.BoxGeometry(0.085, 0.034, 0.022));
-    helpers.addPart(boardPivot, clipGeo, clipMetalMat, 0, 0.19, 0.044, 1.05, false);
+    helpers.addPart(boardPivot, clipGeo, clipMetalMat, 0, 0.19, 0.044, 0, false);
 
     return {
       attachedObjects,
@@ -690,10 +795,20 @@ export class FinaleBossPlaceholderSkin implements ICreatureSkin {
     const { helpers, attachedObjects } = scope;
 
     const goldMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#d9b04c', roughness: 0.26, metalness: 0.72 })
+      new THREE.MeshStandardMaterial({
+        color: '#9c8040',
+        roughness: 0.46,
+        metalness: 0.65,
+        envMapIntensity: 0.82,
+      })
     );
     const batonMat = helpers.trackMat(
-      new THREE.MeshStandardMaterial({ color: '#f5f0e2', roughness: 0.35, metalness: 0.1 })
+      new THREE.MeshStandardMaterial({
+        color: '#e0dad0',
+        roughness: 0.24,
+        metalness: 0.04,
+        envMapIntensity: 0.85,
+      })
     );
 
     const headAcc = new THREE.Group();
@@ -702,7 +817,7 @@ export class FinaleBossPlaceholderSkin implements ICreatureSkin {
 
     const crestGeo = helpers.trackGeo(new THREE.OctahedronGeometry(0.11, 0));
     crestGeo.scale(1.2, 1.4, 0.45);
-    helpers.addPart(headAcc, crestGeo, goldMat, 0, 0.34, 0.05, 1.05, false);
+    helpers.addPart(headAcc, crestGeo, goldMat, 0, 0.34, 0.05, 0, false);
 
     const batonPivot = new THREE.Group();
     batonPivot.position.set(0.02, -0.02, 0.08);
@@ -710,7 +825,7 @@ export class FinaleBossPlaceholderSkin implements ICreatureSkin {
     attachedObjects.push(batonPivot);
 
     const batonGeo = helpers.trackGeo(new THREE.CylinderGeometry(0.008, 0.015, 0.42, 8));
-    helpers.addPart(batonPivot, batonGeo, batonMat, 0, 0.16, 0.04, 1.06, false);
+    helpers.addPart(batonPivot, batonGeo, batonMat, 0, 0.16, 0.04, 0, false);
 
     return {
       attachedObjects,

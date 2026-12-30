@@ -340,17 +340,17 @@ export class SchoolInteriorScene {
       this.root.add(g);
     }
 
-    // Crisp Sunlit Anime School Lighting Rig (bright, clear HD architecture on entry!)
-    this.ambientLight = new THREE.AmbientLight('#f4f8ff', 0.68);
+    // Nostalgic, Atmospheric Japanese Elementary School PBR Lighting Rig
+    this.ambientLight = new THREE.AmbientLight('#eef2fa', 0.42);
     this.scene.add(this.ambientLight);
-    this.sunLight = new THREE.DirectionalLight('#fff6e5', 1.25);
+    this.sunLight = new THREE.DirectionalLight('#fff0d4', 1.42);
     this.sunLight.position.set(18, 42, -26);
     this.scene.add(this.sunLight);
-    this.hemiLight = new THREE.HemisphereLight('#e0f0ff', '#a8967c', 0.56);
+    this.hemiLight = new THREE.HemisphereLight('#cde2f8', '#8a7358', 0.44);
     this.scene.add(this.hemiLight);
 
     for (let i = 0; i < 4; i++) {
-      const pl = new THREE.PointLight('#fff6e2', 1.15, 28, 1.35);
+      const pl = new THREE.PointLight('#ffefd4', 0.92, 26, 1.5);
       pl.visible = true;
       this.scene.add(pl);
       this.pooledPointLights.push(pl);
@@ -461,7 +461,7 @@ export class SchoolInteriorScene {
       color: '#ffffff',
       map: this.tex.monitorScreen ?? undefined,
       emissive: '#38bdf8',
-      emissiveIntensity: 0.32,
+      emissiveIntensity: 0.26,
       roughness: 0.18,
     });
     const glassBalustradeMat = new THREE.MeshPhysicalMaterial({
@@ -473,23 +473,23 @@ export class SchoolInteriorScene {
       transparent: true,
       opacity: 0.32,
       depthWrite: false,
-      envMapIntensity: 1.35,
+      envMapIntensity: 1.15,
     });
     this.windowBackdropMat = new THREE.MeshBasicMaterial({
-      color: '#ffffff',
+      color: '#f4f1ea',
       map: this.tex.windowBackdrop ?? this.tex.windowPane ?? undefined,
     });
     const windowGlassRealMat = new THREE.MeshPhysicalMaterial({
       color: '#e6f6ff',
-      roughness: 0.04,
+      roughness: 0.05,
       metalness: 0.06,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
-      reflectivity: 0.96,
+      clearcoatRoughness: 0.04,
+      reflectivity: 0.92,
       transparent: true,
-      opacity: 0.15,
+      opacity: 0.13,
       depthWrite: false,
-      envMapIntensity: 1.75,
+      envMapIntensity: 1.15,
       side: THREE.DoubleSide,
     });
     const borosilicateGlassMat = createBorosilicateGlassMat();
@@ -553,7 +553,7 @@ export class SchoolInteriorScene {
     this.generatorIndicatorMat = new THREE.MeshStandardMaterial({
       color: '#ef4444',
       emissive: '#ef4444',
-      emissiveIntensity: 0.9,
+      emissiveIntensity: 0.68,
       roughness: 0.35,
     });
 
@@ -814,8 +814,8 @@ export class SchoolInteriorScene {
         map: this.tex.exitSign ?? undefined,
         color: '#ecfdf5',
         emissive: '#10b981',
-        emissiveIntensity: 0.78,
-        roughness: 0.35,
+        emissiveIntensity: 0.56,
+        roughness: 0.38,
       });
       this.exitSignMats.push(m);
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.28, 0.07), m);
@@ -825,13 +825,13 @@ export class SchoolInteriorScene {
     };
 
     const addCeilingLightStrip = (parent: THREE.Group, x: number, y: number, z: number, w = 2.0) => {
-      // Recessed metallic housing + glowing white twin-tube fluorescent diffuser
+      // Recessed metallic housing + soft glowing warm twin-tube fluorescent diffuser
       addStaticBox(parent, w + 0.14, 0.04, 0.32, x, y + 0.02, z, steelLightMat, false);
       const m = new THREE.MeshStandardMaterial({
-        color: '#ffffff',
-        emissive: '#fff9e6',
-        emissiveIntensity: 0.55,
-        roughness: 0.25,
+        color: '#f5f4ef',
+        emissive: '#fff4dc',
+        emissiveIntensity: 0.36,
+        roughness: 0.28,
       });
       this.corridorBulbMats.push(m);
       const fixture = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, 0.22), m);
@@ -3130,7 +3130,7 @@ export class SchoolInteriorScene {
     ]);
     for (const g of Object.values(this.streamGroups)) {
       batchStaticSubtree(g, { excludeRoots: excludeSet });
-      applyAnimeCelShadingToSubtree(g, undefined, { addOutlines: true });
+      applyAnimeCelShadingToSubtree(g, undefined, { addOutlines: false });
     }
 
     this.refreshLighting();
@@ -3420,7 +3420,10 @@ export class SchoolInteriorScene {
     if (typeof opts.ambientIntensity === 'number') this.ambientLight.intensity = opts.ambientIntensity;
     const isNight = opts.phase === 'night';
     const isDusk = opts.phase === 'dusk';
-    this.windowBackdropMat.color.set(isNight ? '#334873' : isDusk ? '#f5b88c' : '#ffffff');
+    this.hemiLight.color.set(isNight ? '#2a3f66' : isDusk ? '#d9936d' : '#cde2f8');
+    this.hemiLight.groundColor.set(isNight ? '#1a1d24' : isDusk ? '#594235' : '#8a7358');
+    this.hemiLight.intensity = isNight ? 0.15 : isDusk ? 0.3 : 0.44;
+    this.windowBackdropMat.color.set(isNight ? '#1f2f52' : isDusk ? '#e69e6d' : '#f4f1ea');
     this.outsidePanorama.setMood(opts.phase);
     for (const beam of this.windowSunbeams) {
       beam.visible = !isNight;
@@ -3435,30 +3438,32 @@ export class SchoolInteriorScene {
   private refreshLighting(): void {
     const isDay = this.timeOfDay === 'day';
     const isDusk = this.timeOfDay === 'dusk';
-    const skyCol = isDay ? '#c8e1f5' : isDusk ? '#dfa47a' : '#18243d';
+    const skyCol = isDay ? '#c2daf0' : isDusk ? '#cf885e' : '#0f1829';
     if (this.scene.background instanceof THREE.Color) this.scene.background.set(skyCol);
     if (this.scene.fog instanceof THREE.Fog) this.scene.fog.color.set(skyCol);
     this.outsidePanorama.setMood(this.timeOfDay);
-    this.sunLight.color.set(isDay ? '#fff6e5' : isDusk ? '#ffb57c' : '#7ea8e8');
-    this.sunLight.intensity = isDay ? 1.28 : isDusk ? 0.72 : 0.28;
-    this.hemiLight.intensity = isDay ? 0.58 : isDusk ? 0.38 : 0.24;
+    this.sunLight.color.set(isDay ? '#fff0d4' : isDusk ? '#ff9f60' : '#6e94d4');
+    this.sunLight.intensity = isDay ? 1.42 : isDusk ? 0.92 : 0.24;
+    this.hemiLight.color.set(isDay ? '#cde2f8' : isDusk ? '#d9936d' : '#2a3f66');
+    this.hemiLight.groundColor.set(isDay ? '#8a7358' : isDusk ? '#594235' : '#1a1d24');
+    this.hemiLight.intensity = isDay ? 0.44 : isDusk ? 0.3 : 0.15;
     this.ambientLight.intensity = this.generatorOn
       ? isDay
-        ? 0.78
+        ? 0.54
         : isDusk
-          ? 0.56
-          : 0.42
+          ? 0.38
+          : 0.26
       : isDay
-        ? 0.62
+        ? 0.38
         : isDusk
-          ? 0.4
-          : 0.24;
-    this.windowBackdropMat.color.set(isDay ? '#ffffff' : isDusk ? '#f6b98b' : '#2a3c63');
+          ? 0.22
+          : 0.11;
+    this.windowBackdropMat.color.set(isDay ? '#f4f1ea' : isDusk ? '#e69e6d' : '#1f2f52');
     for (const beam of this.windowSunbeams) {
       beam.visible = isDay || isDusk;
     }
     for (const m of this.corridorBulbMats) {
-      m.emissiveIntensity = this.generatorOn ? 1.45 : isDay ? 0.52 : 0.22;
+      m.emissiveIntensity = this.generatorOn ? 0.95 : isDay ? 0.36 : 0.14;
     }
     this.generatorIndicatorMat.color.set(this.generatorOn ? '#22c55e' : '#ef4444');
     this.generatorIndicatorMat.emissive.set(this.generatorOn ? '#22c55e' : '#ef4444');
@@ -3769,12 +3774,14 @@ export class SchoolInteriorScene {
     if (this.cutsceneFlickerTimer > 0) {
       this.cutsceneFlickerTimer = Math.max(0, this.cutsceneFlickerTimer - dt);
       const strobe = Math.sin(elapsed * 52.0) * Math.cos(elapsed * 29.0);
-      flickerMult = strobe > 0.05 ? 1.45 : 0.08;
+      flickerMult = strobe > 0.05 ? 1.35 : 0.08;
       for (const m of this.corridorBulbMats) {
-        m.emissiveIntensity = strobe > 0.05 ? 1.65 : 0.04;
+        m.emissiveIntensity = strobe > 0.05 ? 1.12 : 0.04;
       }
     }
-    const baseIntensity = (this.generatorOn ? 1.85 : this.timeOfDay === 'day' ? 1.15 : 0.52) * flickerMult;
+    const baseIntensity =
+      (this.generatorOn ? 1.35 : this.timeOfDay === 'day' ? 0.92 : this.timeOfDay === 'dusk' ? 0.55 : 0.32) *
+      flickerMult;
     for (let i = 0; i < this.pooledPointLights.length; i++) {
       const pl = this.pooledPointLights[i];
       if (i >= maxLights || fy === SCHOOL_Y.ROOF) {
@@ -3785,7 +3792,7 @@ export class SchoolInteriorScene {
       pl.visible = true;
       const offsetX = (i - (maxLights - 1) * 0.5) * 11.0;
       pl.position.set(THREE.MathUtils.clamp(playerPos.x + offsetX, 3, 57), fy + 2.95, Math.min(35, Math.max(2.5, playerPos.z)));
-      pl.color.set(this.cutsceneGhostMoodActive && this.timeOfDay === 'night' ? '#a5b4fc' : '#fff6e2');
+      pl.color.set(this.cutsceneGhostMoodActive && this.timeOfDay === 'night' ? '#a5b4fc' : '#ffefd4');
       pl.intensity = baseIntensity;
     }
 

@@ -1097,9 +1097,18 @@ export const GAME_CONFIG = {
     alertSuspiciousThreshold: 0.35,
     heartbeatMaxDistM: 18.0,
     lensWarpMaxDistM: 11.5,
-    house1Spawn: { x: 5.95, y: 0.25, z: 5.65, yaw: Math.PI }, // 1F Hallway / Living room center (roams 1F & climbs stairs to 2F!)
+    behaviorTree: {
+      enabled: true,
+      selectionMethod: 'maximum' as const,
+      chaseLeadSec: 0.42, // velocity lead-intercept so chasing monsters cut corners
+      chaseLeadMaxDist: 1.8, // max meters ahead of player velocity
+      unstuckCooldownSec: 0.85,
+      stairArriveRadius: 0.52,
+    },
+    house1Spawn: { x: 2.25, y: 0.25, z: 5.55, yaw: 1.93 }, // Matches c4_the_smile.json (clear of House 1 staircase x: 4.97..6.11)
     house1FurnitureSpawns: [
-      { type: 'doraemon_mascot' as const, x: 5.95, y: 0.25, z: 5.65, yaw: Math.PI, room: '1F Hallway' },
+      // Matches c4_the_smile.json target position; sits 2.7m west of House 1 staircase (x: 4.97..6.11)
+      { type: 'doraemon_mascot' as const, x: 2.25, y: 0.25, z: 5.55, yaw: 1.93, room: '1F Tatami Living' },
     ] as const,
     house2Spawn: { x: 8.65, y: 0.25, z: 3.65, yaw: -2.2 }, // Living/Music Room near the upright piano
     house3Spawn: { x: 1.55, y: 0.25, z: 6.45, yaw: 0.75 }, // Tatami Living NW corner beside the karaoke set
