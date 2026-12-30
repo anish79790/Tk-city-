@@ -24,6 +24,73 @@ interface CorpsePlacementSpec {
   wallSplatter?: { x: number; y: number; z: number; rotY: number; w: number; h: number };
 }
 
+function createContactAoTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.clearRect(0, 0, S, S);
+  const cx = S * 0.5;
+  const cy = S * 0.5;
+  const g = ctx.createRadialGradient(cx, cy, S * 0.06, cx, cy, S * 0.48);
+  g.addColorStop(0.0, 'rgba(8, 8, 10, 0.58)');
+  g.addColorStop(0.38, 'rgba(10, 10, 12, 0.38)');
+  g.addColorStop(0.72, 'rgba(12, 12, 14, 0.14)');
+  g.addColorStop(1.0, 'rgba(12, 12, 14, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createHairTexture(baseHex: string, seed: number): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, S, S);
+
+  const rng = (i: number) => {
+    const x = Math.sin(seed * 53.7 + i * 191.3) * 28411.7;
+    return x - Math.floor(x);
+  };
+
+  // Fine matte desaturated hair strand streaks so skull cap never reads as a smooth plastic egg
+  for (let i = 0; i < 420; i++) {
+    const x = rng(i) * S;
+    const len = 36 + rng(i + 17) * 90;
+    const y0 = rng(i + 31) * S;
+    const shade = rng(i + 47) > 0.5 ? 'rgba(12, 11, 11, 0.42)' : 'rgba(58, 52, 48, 0.24)';
+    ctx.strokeStyle = shade;
+    ctx.lineWidth = 1 + rng(i + 61) * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x + (rng(i + 73) - 0.5) * 6, y0 + len);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function createBloodPoolTexture(seed: number, elongated = false): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const S = 512;
@@ -41,48 +108,52 @@ function createBloodPoolTexture(seed: number, elongated = false): THREE.CanvasTe
 
   const cx = S * 0.5;
   const cy = S * 0.5;
-  const lobeCount = elongated ? 14 : 11;
+  const lobeCount = elongated ? 14 : 12;
 
-  // Main organic pooled dark-crimson blood body (multiple overlapping radial blobs)
+  // Deep dried burgundy-charcoal stain base (overlapping soft feathered irregular lobes, NO bright pink/red rim)
   for (let i = 0; i < lobeCount; i++) {
-    const ang = (i / lobeCount) * Math.PI * 2 + rng(i) * 0.6;
-    const dist = (elongated ? 68 : 44) * rng(i + 19);
-    const rx = (elongated ? 128 : 96) + rng(i + 41) * 56;
-    const ry = (elongated ? 54 : 84) + rng(i + 67) * 44;
-    const bx = cx + Math.cos(ang) * dist * (elongated ? 1.45 : 1.0);
-    const by = cy + Math.sin(ang) * dist * (elongated ? 0.65 : 1.0);
+    const ang = (i / lobeCount) * Math.PI * 2 + rng(i) * 0.72;
+    const dist = (elongated ? 62 : 42) * (0.35 + rng(i + 19) * 0.65);
+    const rx = (elongated ? 114 : 84) + rng(i + 41) * 52;
+    const ry = (elongated ? 48 : 74) + rng(i + 67) * 40;
+    const bx = cx + Math.cos(ang) * dist * (elongated ? 1.38 : 0.96);
+    const by = cy + Math.sin(ang) * dist * (elongated ? 0.62 : 0.96);
 
-    const g = ctx.createRadialGradient(bx, by, rx * 0.08, bx, by, Math.max(rx, ry));
-    g.addColorStop(0.0, 'rgba(58, 4, 8, 0.96)');
-    g.addColorStop(0.55, 'rgba(108, 8, 12, 0.92)');
-    g.addColorStop(0.84, 'rgba(148, 14, 18, 0.78)');
-    g.addColorStop(1.0, 'rgba(120, 8, 12, 0.0)');
+    const g = ctx.createRadialGradient(bx, by, rx * 0.05, bx, by, Math.max(rx, ry));
+    g.addColorStop(0.0, 'rgba(38, 12, 13, 0.86)');
+    g.addColorStop(0.48, 'rgba(43, 13, 14, 0.72)');
+    g.addColorStop(0.78, 'rgba(36, 14, 15, 0.34)');
+    g.addColorStop(1.0, 'rgba(28, 12, 12, 0.0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.ellipse(bx, by, rx, ry, ang * 0.3, 0, Math.PI * 2);
+    ctx.ellipse(bx, by, rx, ry, ang * 0.38, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Deep coagulated center mass
-  const core = ctx.createRadialGradient(cx, cy, 8, cx, cy, elongated ? 120 : 102);
-  core.addColorStop(0.0, 'rgba(34, 2, 4, 0.98)');
-  core.addColorStop(0.52, 'rgba(72, 5, 9, 0.95)');
-  core.addColorStop(1.0, 'rgba(95, 8, 12, 0.0)');
+  // Dark coagulated charcoal-burgundy center soak
+  const core = ctx.createRadialGradient(cx, cy, 6, cx, cy, elongated ? 112 : 96);
+  core.addColorStop(0.0, 'rgba(24, 9, 10, 0.92)');
+  core.addColorStop(0.46, 'rgba(43, 13, 14, 0.78)');
+  core.addColorStop(0.82, 'rgba(34, 12, 13, 0.24)');
+  core.addColorStop(1.0, 'rgba(26, 10, 11, 0.0)');
   ctx.fillStyle = core;
   ctx.beginPath();
-  ctx.ellipse(cx, cy, elongated ? 126 : 104, elongated ? 74 : 92, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy, elongated ? 118 : 96, elongated ? 62 : 84, 0.12, 0, Math.PI * 2);
   ctx.fill();
 
-  // High-velocity arterial splatter droplets around outer rim
-  for (let i = 0; i < 64; i++) {
+  // Subtle weathered edge drying specks (feathered, never bright red dots)
+  for (let i = 0; i < 36; i++) {
     const ang = rng(i + 101) * Math.PI * 2;
-    const rad = 112 + rng(i + 157) * 124;
-    const dx = cx + Math.cos(ang) * rad * (elongated ? 1.15 : 0.96);
-    const dy = cy + Math.sin(ang) * rad * (elongated ? 0.78 : 0.96);
-    const r = 2.5 + rng(i + 211) * 11.5;
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(142, 12, 16, 0.85)' : 'rgba(84, 6, 10, 0.90)';
+    const rad = 104 + rng(i + 157) * 96;
+    const dx = cx + Math.cos(ang) * rad * (elongated ? 1.12 : 0.94);
+    const dy = cy + Math.sin(ang) * rad * (elongated ? 0.72 : 0.94);
+    const r = 3 + rng(i + 211) * 10;
+    const dg = ctx.createRadialGradient(dx, dy, 0.5, dx, dy, r * 1.4);
+    dg.addColorStop(0.0, 'rgba(43, 13, 14, 0.55)');
+    dg.addColorStop(1.0, 'rgba(34, 12, 12, 0.0)');
+    ctx.fillStyle = dg;
     ctx.beginPath();
-    ctx.ellipse(dx, dy, r * 1.35, r * 0.78, ang, 0, Math.PI * 2);
+    ctx.ellipse(dx, dy, r * 1.4, r * 0.85, ang, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -107,31 +178,33 @@ function createWallSplatterTexture(seed: number): THREE.CanvasTexture | null {
     return x - Math.floor(x);
   };
 
-  // Bloody handprint drag smears + downward drips
-  for (let i = 0; i < 9; i++) {
-    const x = 40 + rng(i) * 176;
-    const y = 38 + rng(i + 11) * 90;
-    const r = 10 + rng(i + 23) * 22;
-    ctx.fillStyle = `rgba(${78 + Math.round(rng(i + 31) * 48)}, 7, 10, ${0.72 + rng(i + 47) * 0.24})`;
+  // Dried muted burgundy-charcoal drag smears + subtle gravity streaks
+  for (let i = 0; i < 8; i++) {
+    const x = 44 + rng(i) * 168;
+    const y = 42 + rng(i + 11) * 86;
+    const r = 10 + rng(i + 23) * 20;
+    const sg = ctx.createRadialGradient(x, y, 2, x, y, r * 1.3);
+    sg.addColorStop(0.0, `rgba(${34 + Math.round(rng(i + 31) * 16)}, 11, 12, ${0.58 + rng(i + 47) * 0.2})`);
+    sg.addColorStop(1.0, 'rgba(32, 11, 12, 0.0)');
+    ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 1.25, rng(i + 53) * 0.8, 0, Math.PI * 2);
+    ctx.ellipse(x, y, r * 1.2, r * 1.35, rng(i + 53) * 0.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Vertical gravity drip streak
-    const dripLen = 35 + rng(i + 61) * 110;
+    const dripLen = 28 + rng(i + 61) * 90;
     const dg = ctx.createLinearGradient(x, y, x, y + dripLen);
-    dg.addColorStop(0, 'rgba(92, 6, 10, 0.85)');
-    dg.addColorStop(1, 'rgba(65, 4, 7, 0.0)');
+    dg.addColorStop(0, 'rgba(40, 12, 13, 0.62)');
+    dg.addColorStop(1, 'rgba(28, 10, 11, 0.0)');
     ctx.fillStyle = dg;
-    ctx.fillRect(x - 3 - rng(i + 79) * 3, y, 5 + rng(i + 83) * 4, dripLen);
+    ctx.fillRect(x - 2.5 - rng(i + 79) * 2, y, 4 + rng(i + 83) * 3, dripLen);
   }
 
-  // Fine mist spray dots
-  for (let i = 0; i < 38; i++) {
-    const x = 22 + rng(i + 110) * 212;
-    const y = 22 + rng(i + 140) * 180;
-    const r = 1.5 + rng(i + 170) * 5.0;
-    ctx.fillStyle = 'rgba(130, 10, 14, 0.78)';
+  // Muted dried mist specks
+  for (let i = 0; i < 24; i++) {
+    const x = 26 + rng(i + 110) * 204;
+    const y = 24 + rng(i + 140) * 172;
+    const r = 1.5 + rng(i + 170) * 4.2;
+    ctx.fillStyle = 'rgba(43, 13, 14, 0.45)';
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
@@ -144,7 +217,7 @@ function createWallSplatterTexture(seed: number): THREE.CanvasTexture | null {
   return tex;
 }
 
-/** Paint a horrifying pale, bruised & blood-streaked overlay texture onto a corpse's Wolf3D_Head or clothing. */
+/** Paint a weathered, slightly stained matte transit uniform or jacket texture (zero bright plastic red). */
 function createBloodyClothingTexture(baseHex: string, seed: number): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const S = 256;
@@ -157,40 +230,44 @@ function createBloodyClothingTexture(baseHex: string, seed: number): THREE.Canva
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, S, S);
 
-  // Subtle fabric weave
-  ctx.fillStyle = 'rgba(0,0,0,0.08)';
-  for (let y = 0; y < S; y += 4) ctx.fillRect(0, y, S, 1);
+  // Subtle fabric weave & dust variation
+  ctx.fillStyle = 'rgba(0,0,0,0.09)';
+  for (let y = 0; y < S; y += 3) ctx.fillRect(0, y, S, 1);
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  for (let x = 0; x < S; x += 5) ctx.fillRect(x, 0, 1, S);
 
   const rng = (i: number) => {
     const x = Math.sin(seed * 91.7 + i * 263.3) * 31991.5;
     return x - Math.floor(x);
   };
 
-  // Heavy dark-crimson blood soaking & torn claw/bite streaks across torso/shoulders
-  for (let i = 0; i < 12; i++) {
+  // Subtle grime & muted dark fold shading
+  for (let i = 0; i < 16; i++) {
+    const gx = rng(i + 51) * S;
+    const gy = rng(i + 71) * S;
+    const rad = 28 + rng(i + 91) * 52;
+    const gg = ctx.createRadialGradient(gx, gy, rad * 0.1, gx, gy, rad);
+    gg.addColorStop(0.0, i % 2 === 0 ? 'rgba(18, 18, 20, 0.28)' : 'rgba(62, 58, 52, 0.14)');
+    gg.addColorStop(1.0, 'rgba(18, 18, 20, 0.0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Restrained deep dried burgundy-charcoal stains (never bright red blobs or cartoon slash stripes)
+  for (let i = 0; i < 6; i++) {
     const bx = rng(i) * S;
     const by = rng(i + 17) * S;
-    const rad = 24 + rng(i + 37) * 56;
-    const g = ctx.createRadialGradient(bx, by, rad * 0.1, bx, by, rad);
-    g.addColorStop(0.0, 'rgba(54, 4, 7, 0.90)');
-    g.addColorStop(0.65, 'rgba(104, 8, 12, 0.72)');
-    g.addColorStop(1.0, 'rgba(104, 8, 12, 0.0)');
+    const rad = 18 + rng(i + 37) * 38;
+    const g = ctx.createRadialGradient(bx, by, rad * 0.08, bx, by, rad);
+    g.addColorStop(0.0, 'rgba(38, 12, 13, 0.56)');
+    g.addColorStop(0.65, 'rgba(43, 13, 14, 0.30)');
+    g.addColorStop(1.0, 'rgba(43, 13, 14, 0.0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(bx, by, rad, 0, Math.PI * 2);
     ctx.fill();
-  }
-
-  // Diagonal zombie-attack tear slashes
-  ctx.strokeStyle = 'rgba(32, 2, 4, 0.88)';
-  ctx.lineWidth = 4;
-  for (let s = 0; s < 3; s++) {
-    const sx = 35 + s * 45 + rng(s + 91) * 30;
-    const sy = 40 + rng(s + 111) * 90;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(sx + 68, sy + 52);
-    ctx.stroke();
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -201,7 +278,7 @@ function createBloodyClothingTexture(baseHex: string, seed: number): THREE.Canva
   return tex;
 }
 
-/** Generate a ghastly pale corpse face with dark sunken eyes & blood spilling from mouth/temple. */
+/** Generate a desaturated matte pale face with subtle bruising and dried burgundy-charcoal staining. */
 function createCorpseFaceTexture(skinHex: string, baseSkinTex: THREE.Texture | null): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const S = 512;
@@ -215,47 +292,47 @@ function createCorpseFaceTexture(skinHex: string, baseSkinTex: THREE.Texture | n
   ctx.fillRect(0, 0, S, S);
   if (baseSkinTex?.image) {
     ctx.save();
-    ctx.globalAlpha = 0.25;
+    ctx.globalAlpha = 0.44;
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(baseSkinTex.image as CanvasImageSource, 0, 0, S, S);
     ctx.restore();
   }
 
-  // Dark hollow bruised eyes (scaled to Wolf3D_Head UV coordinates at 512px: eyes ~216,153 & 295,153, mouth ~255,244)
+  // Subtle dark bruised eye sockets (Wolf3D_Head UV coordinates at 512px)
   for (const ex of [216, 295]) {
-    const g = ctx.createRadialGradient(ex, 153, 6, ex, 153, 28);
-    g.addColorStop(0.0, 'rgba(32, 22, 28, 0.85)');
-    g.addColorStop(0.6, 'rgba(62, 38, 42, 0.45)');
-    g.addColorStop(1.0, 'rgba(62, 38, 42, 0.0)');
+    const g = ctx.createRadialGradient(ex, 153, 5, ex, 153, 28);
+    g.addColorStop(0.0, 'rgba(28, 22, 24, 0.78)');
+    g.addColorStop(0.6, 'rgba(48, 36, 38, 0.36)');
+    g.addColorStop(1.0, 'rgba(48, 36, 38, 0.0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(ex, 153, 28, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Dark crimson blood pooling & pouring from mouth, nose & neck wound
+  // Restrained dried burgundy-charcoal staining near mouth, nose & temple
   for (const [bx, by, rx, ry] of [
-    [255, 250, 32, 48],
-    [242, 272, 18, 52],
-    [268, 266, 16, 44],
-    [256, 206, 10, 26], // nosebleed
-    [194, 134, 24, 34], // temple gash
-    [255, 318, 66, 42], // torn throat pool
+    [255, 250, 26, 38],
+    [244, 270, 14, 38],
+    [266, 264, 12, 30],
+    [256, 208, 8, 20],
+    [194, 134, 20, 28],
+    [255, 322, 52, 32],
   ] as const) {
-    const g = ctx.createRadialGradient(bx, by, 4, bx, by, Math.max(rx, ry));
-    g.addColorStop(0.0, 'rgba(56, 4, 7, 0.96)');
-    g.addColorStop(0.68, 'rgba(116, 9, 13, 0.82)');
-    g.addColorStop(1.0, 'rgba(116, 9, 13, 0.0)');
+    const g = ctx.createRadialGradient(bx, by, 3, bx, by, Math.max(rx, ry));
+    g.addColorStop(0.0, 'rgba(38, 12, 13, 0.76)');
+    g.addColorStop(0.68, 'rgba(43, 13, 14, 0.42)');
+    g.addColorStop(1.0, 'rgba(43, 13, 14, 0.0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.ellipse(bx, by, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Open lifeless darkened mouth gash
-  ctx.fillStyle = '#1b0709';
+  // Darkened mouth
+  ctx.fillStyle = '#1f1011';
   ctx.beginPath();
-  ctx.ellipse(255, 244, 18, 9, 0.06, 0, Math.PI * 2);
+  ctx.ellipse(255, 244, 16, 7, 0.05, 0, Math.PI * 2);
   ctx.fill();
 
   const tex = new THREE.CanvasTexture(c);

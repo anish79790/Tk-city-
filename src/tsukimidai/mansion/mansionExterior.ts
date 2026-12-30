@@ -136,6 +136,15 @@ export class MansionExteriorSystem {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
+    const corniceShadowMat = new THREE.MeshStandardMaterial({
+      color: '#342f2a',
+      roughness: 0.96,
+      metalness: 0.02,
+      envMapIntensity: 0.08,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
     const plaqueGraniteMat = new THREE.MeshStandardMaterial({
       color: '#36383c',
       roughness: 0.52,
@@ -187,29 +196,154 @@ export class MansionExteriorSystem {
       metalness: 0.82,
       envMapIntensity: 1.35,
     });
+    const applyGlassFresnel = (
+      mat: THREE.MeshPhysicalMaterial,
+      opts: {
+        cacheKey: string;
+        f0: number;
+        fresnelGain: number;
+        baseRefl: number;
+        ribbonStrength: number;
+        sunHalo: number;
+        sunGlint: number;
+        alphaBoost: number;
+      }
+    ) => {
+      mat.customProgramCacheKey = () => opts.cacheKey;
+      mat.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            varying vec3 vArchGlassWPos;
+            varying vec3 vArchGlassWNorm;`
+          )
+          .replace(
+            '#include <worldpos_vertex>',
+            `#include <worldpos_vertex>
+            {
+              vec4 _agPos = vec4( transformed, 1.0 );
+              vec3 _agNrm = objectNormal;
+              #ifdef USE_BATCHING
+                _agPos = batchingMatrix * _agPos;
+                _agNrm = mat3( batchingMatrix ) * _agNrm;
+              #endif
+              #ifdef USE_INSTANCING
+                _agPos = instanceMatrix * _agPos;
+                _agNrm = mat3( instanceMatrix ) * _agNrm;
+              #endif
+              vArchGlassWPos = ( modelMatrix * _agPos ).xyz;
+              vArchGlassWNorm = normalize( mat3( modelMatrix ) * _agNrm );
+            }`
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            varying vec3 vArchGlassWPos;
+            varying vec3 vArchGlassWNorm;`
+          )
+          .replace(
+            '#include <opaque_fragment>',
+            `{
+              vec3 _agN = normalize( vArchGlassWNorm );
+              if ( !gl_FrontFacing ) _agN = -_agN;
+              vec3 _agV = normalize( cameraPosition - vArchGlassWPos );
+              float _agNdotV = clamp( dot( _agN, _agV ), 0.0, 1.0 );
+              // Schlick Fresnel tuned for crisp daylight architectural glazing
+              float _agF0 = ${opts.f0.toFixed(3)};
+              float _agSchlick = _agF0 + ( 1.0 - _agF0 ) * pow( 1.0 - _agNdotV, 4.2 );
+              float _agFresnel = clamp( _agSchlick * ${opts.fresnelGain.toFixed(3)} + ${opts.baseRefl.toFixed(3)}, 0.0, 0.92 );
+
+              vec3 _agR = reflect( -_agV, _agN );
+              vec3 _agSunDir = normalize( vec3( -78.0, 38.0, 84.0 ) );
+
+              // Linear-space sky / cloud / horizon / garden-bounce gradient
+              vec3 _agZenith = vec3( 0.048, 0.195, 0.49 );
+              vec3 _agSkyMid = vec3( 0.195, 0.47, 0.83 );
+              vec3 _agHorizon = vec3( 0.72, 0.82, 0.93 );
+              vec3 _agGroundNear = vec3( 0.22, 0.24, 0.19 );
+              vec3 _agGround = vec3( 0.11, 0.16, 0.10 );
+
+              float _agRy = _agR.y;
+              vec3 _agEnvCol;
+              if ( _agRy >= 0.0 ) {
+                float _hBlend = smoothstep( 0.0, 0.26, _agRy );
+                float _zBlend = smoothstep( 0.22, 0.85, _agRy );
+                _agEnvCol = mix( _agHorizon, _agSkyMid, _hBlend );
+                _agEnvCol = mix( _agEnvCol, _agZenith, _zBlend );
+                float _cloudBand = smoothstep( 0.05, 0.20, _agRy ) * ( 1.0 - smoothstep( 0.28, 0.48, _agRy ) );
+                float _cloudWave = 0.5 + 0.5 * sin( _agR.x * 5.0 + _agR.z * 3.6 + vArchGlassWPos.z * 0.52 );
+                _agEnvCol = mix( _agEnvCol, vec3( 0.88, 0.92, 0.98 ), _cloudBand * smoothstep( 0.34, 0.80, _cloudWave ) * 0.55 );
+              } else {
+                float _gBlend = smoothstep( 0.0, 0.34, -_agRy );
+                _agEnvCol = mix( _agHorizon * 0.68, _agGroundNear, smoothstep( 0.0, 0.12, -_agRy ) );
+                _agEnvCol = mix( _agEnvCol, _agGround, _gBlend );
+              }
+
+              // Subtle diagonal sky-reflection glint ribbon so straight-on panes show depth
+              float _diag = sin( ( vArchGlassWPos.z + vArchGlassWPos.y * 1.15 - vArchGlassWPos.x * 0.35 ) * 2.1 );
+              float _ribbon = smoothstep( 0.50, 0.96, _diag ) * ${opts.ribbonStrength.toFixed(3)};
+              _agEnvCol += vec3( 0.56, 0.74, 0.96 ) * _ribbon;
+
+              // Crisp sun-horizon glint matching directional sun (-78, 38, 84)
+              float _agSunDot = max( dot( _agR, _agSunDir ), 0.0 );
+              float _agSunHalo = pow( _agSunDot, 16.0 ) * ${opts.sunHalo.toFixed(3)};
+              float _agSunGlint = pow( _agSunDot, 128.0 ) * ${opts.sunGlint.toFixed(3)};
+              vec3 _agSunCol = vec3( 1.0, 0.95, 0.82 ) * ( _agSunHalo + _agSunGlint );
+
+              outgoingLight = mix( outgoingLight, _agEnvCol, _agFresnel ) + _agSunCol;
+              diffuseColor.a = clamp( max( diffuseColor.a, _agFresnel * ${opts.alphaBoost.toFixed(3)} ) + _agSunGlint * 0.35, diffuseColor.a, 0.94 );
+            }
+            #include <opaque_fragment>`
+          );
+      };
+      mat.needsUpdate = true;
+    };
     this.glassMat = new THREE.MeshPhysicalMaterial({
-      color: '#33516e',
-      roughness: 0.03,
-      metalness: 0.36,
+      color: '#4c789e',
+      roughness: 0.035,
+      metalness: 0.24,
       clearcoat: 1.0,
       clearcoatRoughness: 0.02,
       reflectivity: 1.0,
       ior: 1.52,
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.48,
       envMapIntensity: 2.35,
       depthWrite: false,
     });
+    applyGlassFresnel(this.glassMat, {
+      cacheKey: 'mansion_arch_glass_fresnel_v1',
+      f0: 0.08,
+      fresnelGain: 1.05,
+      baseRefl: 0.26,
+      ribbonStrength: 0.16,
+      sunHalo: 0.28,
+      sunGlint: 1.25,
+      alphaBoost: 0.92,
+    });
     const balustradeGlassMat = new THREE.MeshPhysicalMaterial({
-      color: '#5b7a91',
-      roughness: 0.06,
-      metalness: 0.18,
+      color: '#7aa4c4',
+      roughness: 0.055,
+      metalness: 0.16,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.30,
       clearcoat: 1.0,
       clearcoatRoughness: 0.04,
-      envMapIntensity: 1.4,
+      envMapIntensity: 1.65,
       depthWrite: false,
+    });
+    applyGlassFresnel(balustradeGlassMat, {
+      cacheKey: 'mansion_balustrade_glass_fresnel_v1',
+      f0: 0.06,
+      fresnelGain: 0.95,
+      baseRefl: 0.17,
+      ribbonStrength: 0.14,
+      sunHalo: 0.20,
+      sunGlint: 0.92,
+      alphaBoost: 0.72,
     });
     const interiorShadowMat = new THREE.MeshStandardMaterial({
       color: '#1e2834',
@@ -531,55 +665,157 @@ export class MansionExteriorSystem {
     // =========================================================================
     // 1. COMPOUND LAWN, CENTRAL MARBLE WALK & RIGHT-WING DRIVEWAY APRON
     // =========================================================================
-    // Muted olive-sage manicured Japanese garden turf (desaturated & deep so it never reads neon green)
+    // Mottled olive-sage Japanese garden turf with moss mounds, sunlit clover patches & fine gravel flecks
     let lawnTex: THREE.CanvasTexture | null = null;
+    let lawnBumpTex: THREE.CanvasTexture | null = null;
     if (typeof document !== 'undefined') {
+      const lw = 512;
       const lc = document.createElement('canvas');
-      lc.width = 256;
-      lc.height = 256;
+      lc.width = lw;
+      lc.height = lw;
       const lctx = lc.getContext('2d');
-      if (lctx) {
-        lctx.fillStyle = '#485d37';
-        lctx.fillRect(0, 0, 256, 256);
-        // Subtle mowed-lane variation (gentle olive-sage bands)
-        for (let bx = 0; bx < 4; bx++) {
-          lctx.fillStyle = bx % 2 === 0 ? 'rgba(78,99,59,0.22)' : 'rgba(60,78,44,0.20)';
-          lctx.fillRect(bx * 64, 0, 64, 256);
-        }
+      const bc = document.createElement('canvas');
+      bc.width = lw;
+      bc.height = lw;
+      const bctx = bc.getContext('2d');
+      if (lctx && bctx) {
+        lctx.fillStyle = '#4f653b';
+        lctx.fillRect(0, 0, lw, lw);
+        bctx.fillStyle = '#808080';
+        bctx.fillRect(0, 0, lw, lw);
+
         let seed = 4459;
         const rand = () => {
           seed = (seed * 1664525 + 1013904223) >>> 0;
           return seed / 4294967296;
         };
-        // Organic blade/moss speckle mottling strictly within muted olive-sage range (#3f5231..#53683e)
-        for (let i = 0; i < 4200; i++) {
-          const x = Math.floor(rand() * 256);
-          const y = Math.floor(rand() * 256);
-          const w = 1 + Math.floor(rand() * 3);
-          const h = 1 + Math.floor(rand() * 3);
-          const t = rand();
-          const r = Math.round(62 + t * 22);
-          const g = Math.round(80 + t * 26);
-          const b = Math.round(47 + t * 17);
-          lctx.fillStyle = `rgba(${r},${g},${b},0.48)`;
-          lctx.fillRect(x, y, w, h);
+
+        const stampWrapped = (
+          ctx: CanvasRenderingContext2D,
+          cx: number,
+          cy: number,
+          rad: number,
+          drawFn: (ox: number, oy: number) => void
+        ) => {
+          const xs = cx < rad ? [0, lw] : cx > lw - rad ? [0, -lw] : [0];
+          const ys = cy < rad ? [0, lw] : cy > lw - rad ? [0, -lw] : [0];
+          for (const dx of xs) {
+            for (const dy of ys) {
+              drawFn(cx + dx, cy + dy);
+            }
+          }
+        };
+
+        // Soft organic moss, dappled sunlit turf & warm clover patches (wrapped for zero seams)
+        for (let i = 0; i < 64; i++) {
+          const cx = rand() * lw;
+          const cy = rand() * lw;
+          const rad = 28 + rand() * 72;
+          const kind = rand();
+          const rgba =
+            kind < 0.36
+              ? 'rgba(54,73,39,' + (0.28 + rand() * 0.24).toFixed(2) + ')' // deep shaded moss
+              : kind < 0.72
+                ? 'rgba(104,122,68,' + (0.22 + rand() * 0.22).toFixed(2) + ')' // sunlit olive-sage turf
+                : kind < 0.90
+                  ? 'rgba(84,104,54,' + (0.22 + rand() * 0.18).toFixed(2) + ')' // lush mid moss
+                  : 'rgba(116,112,84,' + (0.18 + rand() * 0.16).toFixed(2) + ')'; // damp soil / warm dry tuft
+          const bumpRgba =
+            kind < 0.36 ? 'rgba(155,155,155,0.22)' : kind < 0.90 ? 'rgba(115,115,115,0.16)' : 'rgba(92,92,92,0.24)';
+
+          stampWrapped(lctx, cx, cy, rad, (ox, oy) => {
+            const g = lctx.createRadialGradient(ox, oy, rad * 0.1, ox, oy, rad);
+            g.addColorStop(0, rgba);
+            g.addColorStop(1, 'rgba(79,101,59,0)');
+            lctx.fillStyle = g;
+            lctx.beginPath();
+            lctx.arc(ox, oy, rad, 0, Math.PI * 2);
+            lctx.fill();
+          });
+          stampWrapped(bctx, cx, cy, rad, (ox, oy) => {
+            const gb = bctx.createRadialGradient(ox, oy, rad * 0.1, ox, oy, rad);
+            gb.addColorStop(0, bumpRgba);
+            gb.addColorStop(1, 'rgba(128,128,128,0)');
+            bctx.fillStyle = gb;
+            bctx.beginPath();
+            bctx.arc(ox, oy, rad, 0, Math.PI * 2);
+            bctx.fill();
+          });
         }
+
+        // Subtle curved grass blade micro-strokes across moss/turf
+        for (let i = 0; i < 6200; i++) {
+          const x = rand() * lw;
+          const y = rand() * lw;
+          const len = 3 + rand() * 6;
+          const ang = -Math.PI * 0.5 + (rand() - 0.5) * 1.1;
+          const t = rand();
+          const r = Math.round(64 + t * 44);
+          const g = Math.round(82 + t * 48);
+          const b = Math.round(45 + t * 28);
+          lctx.strokeStyle = `rgba(${r},${g},${b},${(0.32 + rand() * 0.30).toFixed(2)})`;
+          lctx.lineWidth = 0.8 + rand() * 0.9;
+          lctx.beginPath();
+          lctx.moveTo(x, y);
+          lctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          lctx.stroke();
+
+          const bv = Math.round(108 + t * 52);
+          bctx.fillStyle = `rgba(${bv},${bv},${bv},0.35)`;
+          bctx.fillRect(x, y, 2, 2);
+        }
+
+        // Natural clustered fine granite/limestone gravel speckles & tiny garden pebbles
+        for (let c = 0; c < 18; c++) {
+          const gx = rand() * lw;
+          const gy = rand() * lw;
+          const clusterR = 14 + rand() * 34;
+          const count = 18 + Math.floor(rand() * 26);
+          for (let p = 0; p < count; p++) {
+            const ang = rand() * Math.PI * 2;
+            const dist = rand() * clusterR;
+            const px = (gx + Math.cos(ang) * dist + lw) % lw;
+            const py = (gy + Math.sin(ang) * dist + lw) % lw;
+            const pr = 0.8 + rand() * 2.1;
+            const tone = 118 + Math.floor(rand() * 58);
+            const warm = Math.floor(rand() * 14);
+            lctx.fillStyle = `rgba(${tone + warm},${tone + Math.floor(warm * 0.7)},${tone - 8},${(0.36 + rand() * 0.38).toFixed(2)})`;
+            lctx.beginPath();
+            lctx.ellipse(px, py, pr, pr * (0.65 + rand() * 0.4), rand() * Math.PI, 0, Math.PI * 2);
+            lctx.fill();
+
+            bctx.fillStyle = 'rgba(205,205,205,0.55)';
+            bctx.beginPath();
+            bctx.arc(px, py, pr, 0, Math.PI * 2);
+            bctx.fill();
+          }
+        }
+
         lawnTex = new THREE.CanvasTexture(lc);
         lawnTex.colorSpace = THREE.SRGBColorSpace;
         lawnTex.wrapS = THREE.RepeatWrapping;
         lawnTex.wrapT = THREE.RepeatWrapping;
-        lawnTex.repeat.set(5, 4);
-        lawnTex.anisotropy = 4;
+        lawnTex.repeat.set(4, 3);
+        lawnTex.anisotropy = 8;
         lawnTex.needsUpdate = true;
         this.extraTextures.push(lawnTex);
+
+        lawnBumpTex = new THREE.CanvasTexture(bc);
+        lawnBumpTex.wrapS = THREE.RepeatWrapping;
+        lawnBumpTex.wrapT = THREE.RepeatWrapping;
+        lawnBumpTex.repeat.set(4, 3);
+        lawnBumpTex.anisotropy = 4;
+        lawnBumpTex.needsUpdate = true;
+        this.extraTextures.push(lawnBumpTex);
       }
     }
     const grassMat = new THREE.MeshStandardMaterial({
-      color: lawnTex ? '#ffffff' : '#495f37',
+      color: lawnTex ? '#ffffff' : '#4f653b',
       ...(lawnTex ? { map: lawnTex } : {}),
-      roughness: 0.94,
+      ...(lawnBumpTex ? { bumpMap: lawnBumpTex, bumpScale: 0.024 } : {}),
+      roughness: 0.96,
       metalness: 0.0,
-      envMapIntensity: 0.14,
+      envMapIntensity: 0.12,
     });
     const paverMat = new THREE.MeshStandardMaterial({
       color: this.texSet.courtyardPaver ? '#ffffff' : '#d8d0c0',
@@ -589,7 +825,8 @@ export class MansionExteriorSystem {
     const gravelMat = new THREE.MeshStandardMaterial({ color: '#ddd4c4', roughness: 0.94 });
 
     // Full manicured compound turf covering x: -12.2 .. +12.4 (24.6 m), z: -6.2 .. +12.2 (18.4 m)
-    addBox(24.6, 0.08, 18.4, grassMat, 0.1, 0.04, 3.0, false, false);
+    const mansionLawn = addBox(24.6, 0.08, 18.4, grassMat, 0.1, 0.04, 3.0, false, false);
+    mansionLawn.name = 'mansionLawn';
     // Street-side paved entry apron right outside Main Gate (-13.2 .. -12.2)
     addBox(1.4, 0.06, 5.2, paverMat, -12.9, 0.04, 3.5, false, false);
     addBox(1.4, 0.06, 4.4, paverMat, -12.9, 0.04, 9.2, false, false);
@@ -982,14 +1219,20 @@ export class MansionExteriorSystem {
       baseStain.userData.__skipAnimeOutline = true;
       const baseStainUpper = addBox(0.366, 0.09, wLen + 0.008, dripStainMat, fX, 0.405, wz, false, false);
       baseStainUpper.userData.__skipAnimeOutline = true;
-      // Mid-course limestone stringer + subtle recessed stone bay molding so walls never read as flat blocks
+      // Mid-course limestone stringer + bevel-like cornice shadow strip + recessed stone bay molding
       addBox(0.39, 0.045, wLen + 0.02, this.stoneMat, fX, 0.92, wz, false);
-      const midDrip = addBox(0.370, 0.045, wLen + 0.008, dripStainMat, fX, 0.875, wz, false, false);
+      const midShadow = addBox(0.376, 0.022, wLen + 0.012, corniceShadowMat, fX, 0.888, wz, false, false);
+      midShadow.userData.__skipAnimeOutline = true;
+      const midDrip = addBox(0.370, 0.045, wLen + 0.008, dripStainMat, fX, 0.858, wz, false, false);
       midDrip.userData.__skipAnimeOutline = true;
       addBox(0.4, 0.06, wLen + 0.04, this.stoneMat, fX, 1.71, wz, false);
-      const topDrip = addBox(0.370, 0.055, wLen + 0.008, dripStainMat, fX, 1.655, wz, false, false);
+      const topShadow = addBox(0.376, 0.026, wLen + 0.014, corniceShadowMat, fX, 1.668, wz, false, false);
+      topShadow.userData.__skipAnimeOutline = true;
+      const topDrip = addBox(0.370, 0.055, wLen + 0.008, dripStainMat, fX, 1.635, wz, false, false);
       topDrip.userData.__skipAnimeOutline = true;
       addBox(0.435, 0.022, wLen + 0.06, bronzeMat, fX, 1.748, wz, false);
+      const capShadow = addBox(0.415, 0.016, wLen + 0.04, corniceShadowMat, fX, 1.734, wz, false, false);
+      capShadow.userData.__skipAnimeOutline = true;
       addBox(0.47, 0.095, wLen + 0.08, this.ridgeMat, fX, 1.805, wz, false);
       addBox(0.30, 0.036, wLen + 0.04, this.ridgeMat, fX, 1.868, wz, false);
       addBox(0.06, 0.012, wLen + 0.02, bronzeMat, fX, 1.89, wz, false);
@@ -1003,9 +1246,13 @@ export class MansionExteriorSystem {
           const botTrim = addBox(0.022, 0.035, panelW, this.stoneMat, fX - 0.185, 1.04, bz, false);
           const lTrim = addBox(0.022, 0.535, 0.035, this.stoneMat, fX - 0.185, 1.29, bz - panelW * 0.5, false);
           const rTrim = addBox(0.022, 0.535, 0.035, this.stoneMat, fX - 0.185, 1.29, bz + panelW * 0.5, false);
+          const bayShadowTop = addBox(0.012, 0.018, panelW - 0.04, corniceShadowMat, fX - 0.184, 1.514, bz, false, false);
+          const bayShadowBot = addBox(0.012, 0.018, panelW + 0.01, corniceShadowMat, fX - 0.184, 1.014, bz, false, false);
           // Subtle localized damp drip patch near base of each wall bay
           const bayStain = addBox(0.008, 0.13, panelW * 0.58, baseStainMat, fX - 0.189, 0.34, bz + (b % 2 === 0 ? -0.14 : 0.16), false, false);
-          for (const t of [topTrim, botTrim, lTrim, rTrim, bayStain]) t.userData.__skipAnimeOutline = true;
+          for (const t of [topTrim, botTrim, lTrim, rTrim, bayShadowTop, bayShadowBot, bayStain]) {
+            t.userData.__skipAnimeOutline = true;
+          }
         }
       }
     };
@@ -1033,6 +1280,314 @@ export class MansionExteriorSystem {
     addBox(24.62, 0.14, 0.352, baseStainMat, 0.1, 0.19, 12.2, false, false).userData.__skipAnimeOutline = true;
     addBox(24.7, 0.14, 0.42, this.ridgeMat, 0.1, 1.82, 12.2, false);
 
+    // Procedural 512x256 engraved estate plaque canvas textures (zero hardcoded character names!)
+    const drawCornerFret = (
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      sx: number,
+      sy: number,
+      strokeCol: string
+    ) => {
+      ctx.save();
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + sy * 22);
+      ctx.lineTo(cx, cy + sy * 8);
+      ctx.lineTo(cx + sx * 8, cy + sy * 8);
+      ctx.lineTo(cx + sx * 8, cy);
+      ctx.lineTo(cx + sx * 22, cy);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawCanvasRivet = (ctx: CanvasRenderingContext2D, rx: number, ry: number) => {
+      ctx.save();
+      // Recessed mounting shadow ring
+      ctx.fillStyle = 'rgba(20, 14, 8, 0.65)';
+      ctx.beginPath();
+      ctx.arc(rx + 1.5, ry + 2, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Brass dome gradient
+      const rg = ctx.createRadialGradient(rx - 3, ry - 3, 1.5, rx, ry, 10.5);
+      rg.addColorStop(0, '#f3dfa8');
+      rg.addColorStop(0.55, '#b69253');
+      rg.addColorStop(1, '#584020');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 10, 0, Math.PI * 2);
+      ctx.fill();
+      // Subtle specular glint & machined slot
+      ctx.strokeStyle = 'rgba(42, 28, 12, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(rx - 5, ry + 1);
+      ctx.lineTo(rx + 5, ry - 1);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const createPierPlaqueMat = (variant: 'bronze_nameplate' | 'granite_crest'): THREE.MeshStandardMaterial => {
+      if (typeof document === 'undefined') {
+        return variant === 'bronze_nameplate' ? brushedBronzeMat : plaqueGraniteMat;
+      }
+      const w = 512;
+      const h = 256;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) {
+        return variant === 'bronze_nameplate' ? brushedBronzeMat : plaqueGraniteMat;
+      }
+
+      let seed = variant === 'bronze_nameplate' ? 8821 : 3347;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+
+      if (variant === 'bronze_nameplate') {
+        // Warm brushed-bronze base plate with subtle diagonal sheen
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#b9965e');
+        bg.addColorStop(0.32, '#cfa96f');
+        bg.addColorStop(0.62, '#9e7d4a');
+        bg.addColorStop(1, '#856639');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Fine horizontal brushed-metal striations
+        for (let i = 0; i < 420; i++) {
+          const y = rand() * h;
+          const len = 80 + rand() * 340;
+          const x = rand() * (w - len * 0.4) - 20;
+          ctx.strokeStyle =
+            rand() > 0.48
+              ? `rgba(248, 226, 174, ${(0.04 + rand() * 0.08).toFixed(3)})`
+              : `rgba(54, 38, 20, ${(0.04 + rand() * 0.08).toFixed(3)})`;
+          ctx.lineWidth = 1 + rand() * 1.1;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + len, y + (rand() - 0.5) * 0.8);
+          ctx.stroke();
+        }
+
+        // Crisp beveled outer shadow/highlight frame
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#3b2918';
+        ctx.strokeRect(5, 5, w - 10, h - 10);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(247, 225, 172, 0.72)';
+        ctx.strokeRect(12, 12, w - 24, h - 24);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#2d1f11';
+        ctx.strokeRect(22, 22, w - 44, h - 44);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#2d1f11';
+        ctx.strokeRect(30, 30, w - 60, h - 60);
+
+        // Japanese-inspired stepped corner fretwork
+        drawCornerFret(ctx, 30, 30, 1, 1, '#2d1f11');
+        drawCornerFret(ctx, w - 30, 30, -1, 1, '#2d1f11');
+        drawCornerFret(ctx, 30, h - 30, 1, -1, '#2d1f11');
+        drawCornerFret(ctx, w - 30, h - 30, -1, -1, '#2d1f11');
+
+        // Engraved high-contrast lettering (uses centralized NAMES.town — zero hardcoded character names!)
+        const estateTitle = NAMES.town.toUpperCase();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Small etched Japanese crest crown line above title
+        ctx.strokeStyle = '#2b1c0e';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(158, 66);
+        ctx.lineTo(234, 66);
+        ctx.moveTo(278, 66);
+        ctx.lineTo(354, 66);
+        ctx.stroke();
+        ctx.fillStyle = '#2b1c0e';
+        ctx.beginPath();
+        ctx.moveTo(256, 56);
+        ctx.lineTo(268, 66);
+        ctx.lineTo(256, 76);
+        ctx.lineTo(244, 66);
+        ctx.closePath();
+        ctx.fill();
+
+        // Main chiseled title with highlight edge + deep recessed ink
+        ctx.font = 'bold 46px Georgia, "Times New Roman", serif';
+        ctx.fillStyle = 'rgba(250, 232, 186, 0.70)';
+        ctx.fillText(estateTitle, w * 0.5 + 1.5, 114 + 2);
+        ctx.fillStyle = '#21150a';
+        ctx.fillText(estateTitle, w * 0.5, 114);
+
+        // Sharp engraved divider rule + center diamond
+        ctx.strokeStyle = '#2a1c0e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(86, 152);
+        ctx.lineTo(242, 152);
+        ctx.moveTo(270, 152);
+        ctx.lineTo(426, 152);
+        ctx.stroke();
+        ctx.fillStyle = '#2a1c0e';
+        ctx.beginPath();
+        ctx.moveTo(256, 145);
+        ctx.lineTo(264, 152);
+        ctx.lineTo(256, 159);
+        ctx.lineTo(248, 152);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp lower parcel numeral caption
+        ctx.font = 'bold 31px "Trebuchet MS", Georgia, sans-serif';
+        ctx.fillStyle = 'rgba(250, 232, 186, 0.65)';
+        ctx.fillText('ESTATE  NO. 04', w * 0.5 + 1.2, 188 + 1.5);
+        ctx.fillStyle = '#24170c';
+        ctx.fillText('ESTATE  NO. 04', w * 0.5, 188);
+      } else {
+        // Honed dark charcoal-granite base slab with mineral depth
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#2e3136');
+        bg.addColorStop(0.45, '#25282d');
+        bg.addColorStop(1, '#1d2024');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Fine honed granite mineral & mica flecking
+        for (let i = 0; i < 1600; i++) {
+          const x = rand() * w;
+          const y = rand() * h;
+          const r = 0.6 + rand() * 1.4;
+          const shade = rand() > 0.5 ? 78 + Math.floor(rand() * 48) : 16 + Math.floor(rand() * 20);
+          ctx.fillStyle = `rgba(${shade},${shade + 2},${shade + 5},${(0.18 + rand() * 0.24).toFixed(2)})`;
+          ctx.fillRect(x, y, r, r);
+        }
+        // Subtle honed stone sheen diagonal sweep
+        const sheen = ctx.createLinearGradient(0, 0, w * 0.9, h * 0.85);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.08)');
+        sheen.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+        sheen.addColorStop(0.55, 'rgba(255,255,255,0.07)');
+        sheen.addColorStop(1, 'rgba(0,0,0,0.06)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, w, h);
+
+        // Crisp beveled outer shadow + double gold-leaf inner border
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#121417';
+        ctx.strokeRect(5, 5, w - 10, h - 10);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#d4b26f';
+        ctx.strokeRect(20, 20, w - 40, h - 40);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(218, 186, 118, 0.72)';
+        ctx.strokeRect(30, 30, w - 60, h - 60);
+
+        drawCornerFret(ctx, 30, 30, 1, 1, '#d8b773');
+        drawCornerFret(ctx, w - 30, 30, -1, 1, '#d8b773');
+        drawCornerFret(ctx, 30, h - 30, 1, -1, '#d8b773');
+        drawCornerFret(ctx, w - 30, h - 30, -1, -1, '#d8b773');
+
+        // Symmetrical Japanese-inspired kamon estate crest (crescent moon + pine peak diamond)
+        const cx = w * 0.5;
+        const cy = 108;
+        // Flank etched horizontal wings
+        ctx.strokeStyle = '#d6b36e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(74, cy);
+        ctx.lineTo(174, cy);
+        ctx.moveTo(338, cy);
+        ctx.lineTo(438, cy);
+        ctx.stroke();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = 'rgba(214, 179, 110, 0.65)';
+        ctx.beginPath();
+        ctx.moveTo(98, cy - 10);
+        ctx.lineTo(166, cy - 10);
+        ctx.moveTo(346, cy - 10);
+        ctx.lineTo(414, cy - 10);
+        ctx.moveTo(98, cy + 10);
+        ctx.lineTo(166, cy + 10);
+        ctx.moveTo(346, cy + 10);
+        ctx.lineTo(414, cy + 10);
+        ctx.stroke();
+
+        // Outer & inner concentric kamon gold rings
+        ctx.strokeStyle = '#e0bf7b';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#b9944e';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 44, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Rotated diamond inner frame
+        ctx.strokeStyle = '#ecd08f';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 36);
+        ctx.lineTo(cx + 36, cy);
+        ctx.lineTo(cx, cy + 36);
+        ctx.lineTo(cx - 36, cy);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Stylized geometric crest bars (three-ridge hilltop emblem + moon dot)
+        ctx.fillStyle = '#ecd08f';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 22);
+        ctx.lineTo(cx + 18, cy + 10);
+        ctx.lineTo(cx + 8, cy + 10);
+        ctx.lineTo(cx, cy - 4);
+        ctx.lineTo(cx - 8, cy + 10);
+        ctx.lineTo(cx - 18, cy + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, cy + 17, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp high-contrast etched parcel numerals below crest
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 34px Georgia, "Times New Roman", serif';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+        ctx.fillText('IV  •  04', cx + 1.5, 192 + 2);
+        ctx.fillStyle = '#f0d79b';
+        ctx.fillText('IV  •  04', cx, 192);
+      }
+
+      // Crisp corner rivets inside frame corners
+      for (const rx of [42, w - 42]) {
+        for (const ry of [42, h - 42]) {
+          drawCanvasRivet(ctx, rx, ry);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      tex.needsUpdate = true;
+      this.extraTextures.push(tex);
+
+      return new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: variant === 'bronze_nameplate' ? 0.36 : 0.46,
+        metalness: variant === 'bronze_nameplate' ? 0.56 : 0.24,
+        envMapIntensity: variant === 'bronze_nameplate' ? 0.85 : 0.55,
+      });
+    };
+
+    const bronzePlaqueTexMat = createPierPlaqueMat('bronze_nameplate');
+    const graniteCrestTexMat = createPierPlaqueMat('granite_crest');
+
     // Monumental Cast-Limestone Gatehouse Piers + Framed Bronze Pier Lanterns flanking Main Gate & Driveway Gate
     for (const [pz, pierW] of [
       [1.7, 0.72],
@@ -1044,15 +1599,23 @@ export class MansionExteriorSystem {
       const pMoss = addBox(pierW + 0.265, 0.065, pierW + 0.265, mossStainMat, fX, 0.033, pz, false, false);
       pMoss.userData.__skipAnimeOutline = true;
       addBox(pierW + 0.16, 0.22, pierW + 0.16, plinthStoneMat, fX, 0.12, pz, false);
+      const pPlinthShadow = addBox(pierW + 0.095, 0.024, pierW + 0.095, corniceShadowMat, fX, 0.226, pz, false, false);
+      pPlinthShadow.userData.__skipAnimeOutline = true;
       addBox(pierW + 0.08, 0.08, pierW + 0.08, this.stoneMat, fX, 0.27, pz, false);
+      const pPlinthReveal = addBox(pierW + 0.018, 0.02, pierW + 0.018, corniceShadowMat, fX, 0.32, pz, false, false);
+      pPlinthReveal.userData.__skipAnimeOutline = true;
       addBox(pierW, 2.28, pierW, this.wallMat, fX, 1.24, pz, true);
       const pBaseStain = addBox(pierW + 0.012, 0.16, pierW + 0.012, baseStainMat, fX, 0.39, pz, false, false);
-      const pCapDrip = addBox(pierW + 0.01, 0.055, pierW + 0.01, dripStainMat, fX, 2.255, pz, false, false);
+      const pCapDrip = addBox(pierW + 0.01, 0.055, pierW + 0.01, dripStainMat, fX, 2.235, pz, false, false);
       pBaseStain.userData.__skipAnimeOutline = true;
       pCapDrip.userData.__skipAnimeOutline = true;
-      // Ashlar limestone horizontal banding courses + vertical corner chamfers for carved masonry relief
+      // Ashlar limestone horizontal banding courses + bevel-like darker cornice shadow strips underneath
       for (const bandY of [0.68, 1.2, 1.72]) {
-        addBox(pierW + 0.045, 0.065, pierW + 0.045, this.stoneMat, fX, bandY, pz, false);
+        addBox(pierW + 0.048, 0.062, pierW + 0.048, this.stoneMat, fX, bandY, pz, false);
+        const bandBevel = addBox(pierW + 0.03, 0.018, pierW + 0.03, this.stoneMat, fX, bandY - 0.036, pz, false, false);
+        const bandShadow = addBox(pierW + 0.018, 0.028, pierW + 0.018, corniceShadowMat, fX, bandY - 0.057, pz, false, false);
+        bandBevel.userData.__skipAnimeOutline = true;
+        bandShadow.userData.__skipAnimeOutline = true;
       }
       for (const ox of [-1, 1] as const) {
         for (const oz of [-1, 1] as const) {
@@ -1060,101 +1623,67 @@ export class MansionExteriorSystem {
           q.userData.__skipAnimeOutline = true;
         }
       }
-      // Molded carved tablet frame on street-facing (-X) front face
-      const tabletW = pierW - 0.24;
-      const tabletH = 0.40;
+      // Molded carved tablet frame on street-facing (-X) front face sized to 2:1 engraved plaque plates
+      const isMainRightNameplate = pz === 5.3;
+      const isMainLeftCrest = pz === 1.7;
+      const tabletW = isMainRightNameplate || isMainLeftCrest ? pierW - 0.14 : pierW - 0.18;
+      const tabletH = isMainRightNameplate || isMainLeftCrest ? 0.34 : 0.28;
       const tabletY = 1.46;
       const tabletFaceX = fX - pierW * 0.5;
       const tabletFrame = addBox(0.02, tabletH, tabletW, this.stoneMat, tabletFaceX - 0.006, tabletY, pz, false);
       tabletFrame.userData.__skipAnimeOutline = true;
+      const tabletShadow = addBox(0.018, 0.024, tabletW + 0.018, corniceShadowMat, tabletFaceX - 0.009, tabletY - tabletH * 0.5 - 0.012, pz, false, false);
+      tabletShadow.userData.__skipAnimeOutline = true;
       const tTopLip = addBox(0.028, 0.022, tabletW + 0.02, this.stoneMat, tabletFaceX - 0.012, tabletY + tabletH * 0.5 - 0.011, pz, false);
       const tBotLip = addBox(0.028, 0.022, tabletW + 0.02, this.stoneMat, tabletFaceX - 0.012, tabletY - tabletH * 0.5 + 0.011, pz, false);
       const tLeftLip = addBox(0.026, tabletH - 0.044, 0.022, this.stoneMat, tabletFaceX - 0.011, tabletY, pz - tabletW * 0.5 + 0.011, false);
       const tRightLip = addBox(0.026, tabletH - 0.044, 0.022, this.stoneMat, tabletFaceX - 0.011, tabletY, pz + tabletW * 0.5 - 0.011, false);
       for (const lip of [tTopLip, tBotLip, tLeftLip, tRightLip]) lip.userData.__skipAnimeOutline = true;
 
-      // Recessed dark-bronze / granite / brushed-bronze estate plaques inside ALL street-facing pier frames (zero blank squares!)
-      const pW = tabletW - 0.12;
-      const pH = tabletH - 0.14;
-      const isMainRightNameplate = pz === 5.3;
-      const isMainLeftCrest = pz === 1.7;
-      const plaqueBack = addBox(0.008, pH + 0.016, pW + 0.016, bronzeMat, tabletFaceX - 0.015, tabletY, pz, false);
-      const plaquePlate = addBox(
-        0.008,
-        pH - 0.012,
-        pW - 0.012,
-        isMainRightNameplate ? brushedBronzeMat : plaqueGraniteMat,
-        tabletFaceX - 0.018,
-        tabletY,
-        pz,
-        false
-      );
-      const pRailT = addBox(0.014, 0.014, pW + 0.012, bronzeMat, tabletFaceX - 0.021, tabletY + pH * 0.5, pz, false);
-      const pRailB = addBox(0.014, 0.014, pW + 0.012, bronzeMat, tabletFaceX - 0.021, tabletY - pH * 0.5, pz, false);
-      const pRailL = addBox(0.014, pH - 0.014, 0.014, bronzeMat, tabletFaceX - 0.021, tabletY, pz - pW * 0.5, false);
-      const pRailR = addBox(0.014, pH - 0.014, 0.014, bronzeMat, tabletFaceX - 0.021, tabletY, pz + pW * 0.5, false);
-      for (const pPart of [plaqueBack, plaquePlate, pRailT, pRailB, pRailL, pRailR]) {
+      // Exact 2:1 high-contrast engraved brushed-bronze & honed dark granite plaques inside bronze frame
+      const pW = isMainRightNameplate || isMainLeftCrest ? 0.50 : 0.36;
+      const pH = pW * 0.5;
+      const plaqueBack = addBox(0.01, pH + 0.022, pW + 0.022, bronzeMat, tabletFaceX - 0.015, tabletY, pz, false);
+      const pRailT = addBox(0.016, 0.014, pW + 0.024, bronzeMat, tabletFaceX - 0.021, tabletY + pH * 0.5 + 0.005, pz, false);
+      const pRailB = addBox(0.016, 0.014, pW + 0.024, bronzeMat, tabletFaceX - 0.021, tabletY - pH * 0.5 - 0.005, pz, false);
+      const pRailL = addBox(0.016, pH + 0.002, 0.014, bronzeMat, tabletFaceX - 0.021, tabletY, pz - pW * 0.5 - 0.005, false);
+      const pRailR = addBox(0.016, pH + 0.002, 0.014, bronzeMat, tabletFaceX - 0.021, tabletY, pz + pW * 0.5 + 0.005, false);
+      for (const pPart of [plaqueBack, pRailT, pRailB, pRailL, pRailR]) {
         pPart.userData.__skipAnimeOutline = true;
       }
 
-      if (isMainRightNameplate) {
-        // Subtle engraved horizontal rule + geometric nameplate & address numeral relief marks (no hardcoded names)
-        const pDivider = addBox(0.006, 0.008, pW - 0.09, bronzeMat, tabletFaceX - 0.022, tabletY - 0.018, pz, false, false);
-        const pTitleBar = addBox(0.006, 0.026, pW - 0.12, bronzeMat, tabletFaceX - 0.022, tabletY + 0.044, pz, false, false);
-        const pSubBar = addBox(0.006, 0.012, pW - 0.18, bronzeMat, tabletFaceX - 0.022, tabletY + 0.012, pz, false, false);
-        const pAddr1 = addBox(0.006, 0.020, 0.032, bronzeMat, tabletFaceX - 0.022, tabletY - 0.056, pz - 0.056, false, false);
-        const pAddr2 = addBox(0.006, 0.020, 0.044, bronzeMat, tabletFaceX - 0.022, tabletY - 0.056, pz, false, false);
-        const pAddr3 = addBox(0.006, 0.020, 0.032, bronzeMat, tabletFaceX - 0.022, tabletY - 0.056, pz + 0.056, false, false);
-        for (const pPart of [pDivider, pTitleBar, pSubBar, pAddr1, pAddr2, pAddr3]) {
-          pPart.userData.__skipAnimeOutline = true;
-        }
-      } else if (isMainLeftCrest) {
-        // Matching dark-granite & brushed-bronze estate crest/address relief plate mirroring the opposite main pier
-        const iW = pW - 0.048;
-        const iH = pH - 0.048;
-        const innerT = addBox(0.006, 0.007, iW, brushedBronzeMat, tabletFaceX - 0.022, tabletY + iH * 0.5, pz, false, false);
-        const innerB = addBox(0.006, 0.007, iW, brushedBronzeMat, tabletFaceX - 0.022, tabletY - iH * 0.5, pz, false, false);
-        const innerL = addBox(0.006, iH, 0.007, brushedBronzeMat, tabletFaceX - 0.022, tabletY, pz - iW * 0.5, false, false);
-        const innerR = addBox(0.006, iH, 0.007, brushedBronzeMat, tabletFaceX - 0.022, tabletY, pz + iW * 0.5, false, false);
-        // Centered diamond architectural emblem flanked by horizontal etched lines
-        const crestOuter = addBox(0.006, 0.068, 0.068, brushedBronzeMat, tabletFaceX - 0.022, tabletY + 0.028, pz, false, false);
-        crestOuter.rotation.x = Math.PI * 0.25;
-        const crestCore = addBox(0.006, 0.036, 0.036, plaqueGraniteMat, tabletFaceX - 0.024, tabletY + 0.028, pz, false, false);
-        crestCore.rotation.x = Math.PI * 0.25;
-        const crestDot = addBox(0.006, 0.015, 0.015, brassMat, tabletFaceX - 0.026, tabletY + 0.028, pz, false, false);
-        crestDot.rotation.x = Math.PI * 0.25;
-        const flankL = addBox(0.006, 0.007, 0.068, brushedBronzeMat, tabletFaceX - 0.022, tabletY + 0.028, pz - 0.095, false, false);
-        const flankR = addBox(0.006, 0.007, 0.068, brushedBronzeMat, tabletFaceX - 0.022, tabletY + 0.028, pz + 0.095, false, false);
-        const ruleLower = addBox(0.006, 0.007, pW - 0.11, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.036, pz, false, false);
-        const numL = addBox(0.006, 0.017, 0.034, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.068, pz - 0.052, false, false);
-        const numC = addBox(0.006, 0.017, 0.044, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.068, pz, false, false);
-        const numR = addBox(0.006, 0.017, 0.034, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.068, pz + 0.052, false, false);
-        for (const pPart of [innerT, innerB, innerL, innerR, crestOuter, crestCore, crestDot, flankL, flankR, ruleLower, numL, numC, numR]) {
-          pPart.userData.__skipAnimeOutline = true;
-        }
-      } else {
-        // Matching smaller driveway pier recessed crest relief plate so all 4 street piers stay cohesive
-        const dLine = addBox(0.006, 0.008, pW - 0.075, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.044, pz, false, false);
-        const dBar = addBox(0.006, 0.012, pW - 0.125, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.072, pz, false, false);
-        const dBoss = addBox(0.006, 0.056, 0.056, brushedBronzeMat, tabletFaceX - 0.022, tabletY + 0.028, pz, false, false);
-        dBoss.rotation.x = Math.PI * 0.25;
-        const dInlay = addBox(0.006, 0.028, 0.028, plaqueGraniteMat, tabletFaceX - 0.024, tabletY + 0.028, pz, false, false);
-        dInlay.rotation.x = Math.PI * 0.25;
-        for (const pPart of [dLine, dBar, dBoss, dInlay]) pPart.userData.__skipAnimeOutline = true;
-      }
+      // Street-facing engraved canvas plaque plane (normal -X, left-to-right +Z, zero mirroring!)
+      const plaqueFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(pW, pH),
+        isMainRightNameplate ? bronzePlaqueTexMat : graniteCrestTexMat
+      );
+      plaqueFace.rotation.y = -Math.PI * 0.5;
+      plaqueFace.position.set(tabletFaceX - 0.0235, tabletY, pz);
+      plaqueFace.receiveShadow = true;
+      plaqueFace.userData.__skipAnimeOutline = true;
+      this.group.add(plaqueFace);
 
-      // Four corner brass mounting studs on every pier plaque
+      // Subtle 3D corner brass mounting studs aligned with the painted 42px canvas rivets
+      const studR = isMainRightNameplate || isMainLeftCrest ? 0.0085 : 0.0062;
+      const studOffY = pH * (0.5 - 42 / 256);
+      const studOffZ = pW * (0.5 - 42 / 512);
       for (const sy of [-1, 1] as const) {
         for (const sz of [-1, 1] as const) {
-          const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.008, 8), brassMat);
+          const stud = new THREE.Mesh(new THREE.CylinderGeometry(studR, studR, 0.008, 10), brassMat);
           stud.rotation.z = Math.PI * 0.5;
-          stud.position.set(tabletFaceX - 0.022, tabletY + sy * (pH * 0.5 - 0.026), pz + sz * (pW * 0.5 - 0.026));
+          stud.position.set(tabletFaceX - 0.024, tabletY + sy * studOffY, pz + sz * studOffZ);
           stud.userData.__skipAnimeOutline = true;
           this.group.add(stud);
         }
       }
-      // Limestone capital cornice + faint bronze drip trim + overhanging dark slate-plum coping cap
+      // Limestone capital cornice + darker bevel shadow soffit + bronze drip trim + overhanging coping cap
+      const capWallShadow = addBox(pierW + 0.024, 0.032, pierW + 0.024, corniceShadowMat, fX, 2.256, pz, false, false);
+      const capSoffitShadow = addBox(pierW + 0.075, 0.026, pierW + 0.075, corniceShadowMat, fX, 2.282, pz, false, false);
+      capWallShadow.userData.__skipAnimeOutline = true;
+      capSoffitShadow.userData.__skipAnimeOutline = true;
       addBox(pierW + 0.12, 0.09, pierW + 0.12, this.stoneMat, fX, 2.33, pz, false);
+      const capDripShadow = addBox(pierW + 0.145, 0.02, pierW + 0.145, corniceShadowMat, fX, 2.368, pz, false, false);
+      capDripShadow.userData.__skipAnimeOutline = true;
       addBox(pierW + 0.18, 0.022, pierW + 0.18, bronzeMat, fX, 2.382, pz, false);
       addBox(pierW + 0.22, 0.11, pierW + 0.22, this.ridgeMat, fX, 2.445, pz, false);
       // Framed dark-bronze estate pier lantern: frosted warm glass + inner bulb core + crossed mullion bars

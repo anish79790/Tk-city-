@@ -3,7 +3,10 @@ import { ColliderBox, LANDMARKS, PALETTE } from '../config';
 import { MaterialLibrary } from '../materials';
 import { GeometryBatcher, createBotanicalLeafClusterGeometry } from '../builders/geometryUtils';
 import { addCompoundPerimeter } from '../builders/wall';
-import { applyAnimeCelShadingToSubtree } from '../shared/animeCelShading';
+import {
+  applyAnimeCelShadingToSubtree,
+  applyArchitecturalGlassFresnel,
+} from '../shared/animeCelShading';
 import { createSchoolTextures, SchoolTextureSet } from './schoolTextures';
 
 export interface SchoolExteriorSystem {
@@ -127,40 +130,50 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
 
     for (let y = 0; y < H; y++) {
       const v = y / (H - 1);
-      // Soft feathered top/bottom end scuffing
+      // Crisp feathered top/bottom end scuffing
       const endFade = Math.max(
-        1 - smoothstep(0.0, 0.08, v),
-        smoothstep(0.92, 1.0, v)
+        1 - smoothstep(0.0, 0.06, v),
+        smoothstep(0.94, 1.0, v)
       );
       for (let x = 0; x < W; x++) {
         const u = x / (W - 1);
-        // Smooth organic noise blend (zero blocky rectangles)
-        const fbm = nLow(u, v) * 0.50 + nMid(u, v) * 0.32 + nHigh(u, v) * 0.18;
-        // Fine per-pixel mineral aggregate stippling
-        const grit = (rnd() - 0.5) * 18;
+        // Crisper multi-octave organic noise blend (zero blocky rectangles)
+        const fbm = nLow(u, v) * 0.42 + nMid(u, v) * 0.34 + nHigh(u, v) * 0.24;
+        // Fine per-pixel mineral aggregate stippling with sharper micro-contrast
+        const grit = (rnd() - 0.5) * 26;
         const speckRoll = rnd();
-        const microPit = speckRoll > 0.965 ? -(14 + rnd() * 24) : speckRoll < 0.03 ? (5 + rnd() * 8) : 0;
+        const microPit = speckRoll > 0.945 ? -(20 + rnd() * 32) : speckRoll < 0.04 ? (8 + rnd() * 11) : 0;
 
-        // Soft feathered edge scuffing along left & right edges
+        // Crisp edge scuffing & asphalt dirt dusting along left & right edges
         const sideEdge = Math.max(
-          1 - smoothstep(0.0, 0.10, u),
-          smoothstep(0.90, 1.0, u)
+          1 - smoothstep(0.0, 0.075, u),
+          smoothstep(0.925, 1.0, u)
         );
-        const edgeWear = Math.min(1, (sideEdge * 0.9 + endFade * 0.75) * (0.55 + nMid(u * 1.2, v * 1.5) * 0.65));
+        const edgeDust = Math.max(
+          1 - smoothstep(0.0, 0.14, u),
+          smoothstep(0.86, 1.0, u)
+        );
+        const edgeWear = Math.min(1, (sideEdge * 0.95 + endFade * 0.80) * (0.58 + nMid(u * 1.25, v * 1.6) * 0.65));
 
-        // Soft feathered linear tire-track wear bands along stripe length
-        const trackA = Math.exp(-Math.pow((u - 0.30) / 0.15, 2));
-        const trackB = Math.exp(-Math.pow((u - 0.70) / 0.15, 2));
-        const tireWear = (trackA + trackB * 0.85) * (0.45 + 0.55 * nLow(u + 0.2, v * 0.8));
+        // Feathered linear tire-track wear bands along stripe length
+        const trackA = Math.exp(-Math.pow((u - 0.30) / 0.14, 2));
+        const trackB = Math.exp(-Math.pow((u - 0.70) / 0.14, 2));
+        const tireWear = (trackA + trackB * 0.88) * (0.48 + 0.52 * nLow(u + 0.2, v * 0.85));
 
-        // Base weathered thermoplastic off-white paint (#d2cfc7) blended subtly toward warm asphalt tone (#646564)
-        const wearAmt = Math.min(0.62, edgeWear * 0.34 + tireWear * 0.14 + Math.max(0, 0.48 - fbm) * 0.24);
-        const baseR = 212 + (fbm - 0.5) * 16 + grit + microPit;
-        const baseG = 209 + (fbm - 0.5) * 16 + grit + microPit;
-        const baseB = 201 + (fbm - 0.5) * 15 + grit + microPit;
-        const asphaltR = 96 + grit * 0.6;
-        const asphaltG = 96 + grit * 0.6;
-        const asphaltB = 94 + grit * 0.6;
+        // Weathered thermoplastic off-white paint (#dad7ce) worn toward dark warm asphalt (#4e4d49) + edge dirt dusting
+        const wearAmt = Math.min(0.72, edgeWear * 0.42 + tireWear * 0.18 + Math.max(0, 0.49 - fbm) * 0.32);
+        const dustAmt = Math.min(0.38, edgeDust * (0.20 + nHigh(u * 1.4, v * 1.4) * 0.18) + endFade * 0.14);
+        let baseR = 218 + (fbm - 0.5) * 26 + grit + microPit;
+        let baseG = 215 + (fbm - 0.5) * 25 + grit + microPit;
+        let baseB = 206 + (fbm - 0.5) * 23 + grit + microPit;
+        // Subtle dusty earth/asphalt grit clinging along outer edges
+        baseR = baseR * (1 - dustAmt) + 122 * dustAmt;
+        baseG = baseG * (1 - dustAmt) + 114 * dustAmt;
+        baseB = baseB * (1 - dustAmt) + 98 * dustAmt;
+
+        const asphaltR = 78 + grit * 0.7;
+        const asphaltG = 77 + grit * 0.7;
+        const asphaltB = 73 + grit * 0.65;
 
         const idx = (y * W + x) * 4;
         data[idx] = Math.max(0, Math.min(255, Math.round(baseR * (1 - wearAmt) + asphaltR * wearAmt)));
@@ -171,15 +184,15 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
     }
     ctx.putImageData(img, 0, 0);
 
-    // Subtle soft micro-aggregate speckles (sub-pixel to ~1.4px soft circles, zero rectangles)
-    for (let i = 0; i < 2400; i++) {
+    // Crisp micro-aggregate speckles & dark asphalt grit flecks (sub-pixel to ~1.5px soft circles)
+    for (let i = 0; i < 3200; i++) {
       const px = rnd() * W;
       const py = rnd() * H;
-      const pr = 0.55 + rnd() * 1.15;
-      const dark = rnd() > 0.32;
+      const pr = 0.5 + rnd() * 1.0;
+      const dark = rnd() > 0.30;
       ctx.fillStyle = dark
-        ? `rgba(74, 74, 72, ${0.03 + rnd() * 0.08})`
-        : `rgba(232, 229, 220, ${0.03 + rnd() * 0.06})`;
+        ? `rgba(60, 58, 54, ${0.05 + rnd() * 0.12})`
+        : `rgba(238, 235, 226, ${0.04 + rnd() * 0.08})`;
       ctx.beginPath();
       ctx.arc(px, py, pr, 0, Math.PI * 2);
       ctx.fill();
@@ -276,7 +289,7 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
         const macro = nMacro(u, v);
         const med = nMed(u, v);
         const fine = nFine(u, v);
-        const fbm = macro * 0.48 + med * 0.34 + fine * 0.18;
+        const fbm = macro * 0.42 + med * 0.36 + fine * 0.22;
 
         // Subtle compacted/scuffed darker earth in high-traffic center pitch & goal mouths
         const goalW = Math.exp(-(Math.pow((u - 0.10) / 0.08, 2) + Math.pow((v - 0.50) / 0.20, 2)));
@@ -285,26 +298,28 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
         const dampPatch = Math.max(0, 0.52 - (macro * 0.65 + med * 0.35)) * 1.45;
         const scuff = Math.min(1, goalW * 0.55 + goalE * 0.55 + gatePath * 0.48 + edgeDamp * 0.65 + dampPatch * 0.55);
 
-        // Authentic Japanese packed decomposed-granite (masatsudo) clay-soil palette (less yellow/plastic)
-        const grit = (rnd() - 0.5) * 16;
-        let r = 191 + (fbm - 0.5) * 28 + grit;
-        let g = 162 + (fbm - 0.5) * 24 + grit * 0.92;
-        let bl = 122 + (fbm - 0.5) * 18 + grit * 0.78;
+        // Authentic Japanese packed decomposed-granite (masatsudo) clay-soil palette with deeper tactile grit
+        const grit = (rnd() - 0.5) * 24;
+        const speckRoll = rnd();
+        const mineral = speckRoll > 0.968 ? -(16 + rnd() * 18) : speckRoll < 0.03 ? (10 + rnd() * 12) : 0;
+        let r = 188 + (fbm - 0.5) * 38 + grit + mineral;
+        let g = 158 + (fbm - 0.5) * 32 + grit * 0.92 + mineral * 0.88;
+        let bl = 118 + (fbm - 0.5) * 24 + grit * 0.78 + mineral * 0.72;
 
         // Blend softly toward darker damp/compacted umber-clay patches
-        const dr = 136 + (fine - 0.5) * 14 + grit * 0.6;
-        const dg = 113 + (fine - 0.5) * 12 + grit * 0.55;
-        const db = 85 + (fine - 0.5) * 10 + grit * 0.5;
-        const t = scuff * 0.44;
+        const dr = 128 + (fine - 0.5) * 18 + grit * 0.7;
+        const dg = 105 + (fine - 0.5) * 16 + grit * 0.65;
+        const db = 78 + (fine - 0.5) * 12 + grit * 0.58;
+        const t = scuff * 0.52;
         r = r * (1 - t) + dr * t;
         g = g * (1 - t) + dg * t;
         bl = bl * (1 - t) + db * t;
 
         // Subtle dry pale sandy drift flecks on high spots
-        const dryHigh = Math.max(0, fbm - 0.64) * 1.2;
-        r += dryHigh * 22;
-        g += dryHigh * 20;
-        bl += dryHigh * 16;
+        const dryHigh = Math.max(0, fbm - 0.62) * 1.35;
+        r += dryHigh * 24;
+        g += dryHigh * 21;
+        bl += dryHigh * 17;
 
         const idx = (y * W + x) * 4;
         data[idx] = Math.max(0, Math.min(255, Math.round(r)));
@@ -312,7 +327,7 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
         data[idx + 2] = Math.max(0, Math.min(255, Math.round(bl)));
         data[idx + 3] = 255;
 
-        const bv = Math.max(0, Math.min(255, Math.round(128 + (med - 0.5) * 58 + (fine - 0.5) * 64 + grit * 1.4 - scuff * 18)));
+        const bv = Math.max(0, Math.min(255, Math.round(128 + (med - 0.5) * 78 + (fine - 0.5) * 86 + grit * 2.1 + mineral * 1.6 - scuff * 24)));
         bData[idx] = bv;
         bData[idx + 1] = bv;
         bData[idx + 2] = bv;
@@ -322,37 +337,37 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
     ctx.putImageData(img, 0, 0);
     bctx.putImageData(bImg, 0, 0);
 
-    // Subtle soft rake/foot-scuff streaks and tiny rounded mineral pebbles
+    // Subtle soft rake/foot-scuff streaks and crisp rounded mineral pebbles
     ctx.lineCap = 'round';
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 56; i++) {
       const sy = rnd() * H;
       const sx = rnd() * W * 0.85;
-      const len = 32 + rnd() * 96;
+      const len = 34 + rnd() * 108;
       const tilt = (rnd() - 0.5) * 8;
-      ctx.strokeStyle = i % 2 === 0 ? 'rgba(116, 94, 66, 0.06)' : 'rgba(224, 206, 176, 0.06)';
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(104, 82, 56, 0.09)' : 'rgba(226, 208, 178, 0.085)';
       ctx.lineWidth = 3 + rnd() * 6;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.lineTo(sx + len, sy + tilt);
       ctx.stroke();
     }
-    for (let i = 0; i < 1600; i++) {
+    for (let i = 0; i < 2600; i++) {
       const px = rnd() * W;
       const py = rnd() * H;
-      const pr = 0.65 + rnd() * 1.5;
+      const pr = 0.6 + rnd() * 1.6;
       const pick = i % 4;
       ctx.fillStyle =
         pick === 0
-          ? 'rgba(102, 82, 58, 0.22)'
+          ? 'rgba(92, 72, 50, 0.30)'
           : pick === 1
-            ? 'rgba(218, 202, 174, 0.20)'
+            ? 'rgba(222, 206, 178, 0.28)'
             : pick === 2
-              ? 'rgba(148, 126, 96, 0.18)'
-              : 'rgba(128, 114, 96, 0.18)';
+              ? 'rgba(140, 118, 88, 0.24)'
+              : 'rgba(116, 102, 84, 0.26)';
       ctx.beginPath();
       ctx.arc(px, py, pr, 0, Math.PI * 2);
       ctx.fill();
-      bctx.fillStyle = pick === 0 ? 'rgba(92,92,92,0.35)' : 'rgba(215,215,215,0.32)';
+      bctx.fillStyle = pick === 0 ? 'rgba(72,72,72,0.52)' : 'rgba(232,232,232,0.48)';
       bctx.beginPath();
       bctx.arc(px, py, pr, 0, Math.PI * 2);
       bctx.fill();
@@ -373,7 +388,7 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
     bumpMap.wrapT = THREE.ClampToEdgeWrapping;
     bumpMap.minFilter = THREE.LinearMipmapLinearFilter;
     bumpMap.magFilter = THREE.LinearFilter;
-    bumpMap.anisotropy = 4;
+    bumpMap.anisotropy = 8;
     bumpMap.needsUpdate = true;
 
     return { map, bumpMap };
@@ -413,20 +428,20 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
         const speckRoll = rnd();
         const pit = speckRoll > 0.992 ? -(10 + rnd() * 14) : speckRoll < 0.005 ? 5 : 0;
 
-        // Gentle radial dust/bezel vignette + faint condensation settling near bottom rim
-        const vignette = Math.pow(rad, 2.2) * 0.14 + Math.pow(Math.max(0, rad - 0.72) / 0.28, 1.8) * 0.13;
-        const bottomDust = Math.max(0, dy + 0.15) * Math.pow(rad, 1.4) * 0.075;
-        const topShade = Math.max(0, -dy - 0.35) * Math.pow(rad, 1.2) * 0.065;
-        const darken = Math.min(0.32, vignette + bottomDust + topShade);
+        // Recessed radial metallic bezel vignette + weathered top-edge dust/overhang shade
+        const vignette = Math.pow(rad, 2.0) * 0.19 + Math.pow(Math.max(0, rad - 0.66) / 0.34, 1.7) * 0.22;
+        const bottomDust = Math.max(0, dy + 0.10) * Math.pow(rad, 1.35) * 0.11;
+        const topShade = Math.max(0, -dy - 0.18) * (0.14 + Math.pow(rad, 1.1) * 0.14);
+        const darken = Math.min(0.46, vignette + bottomDust + topShade);
 
-        // Warm off-ivory enameled steel (#dfd9ca center -> gently weathered #beb6a6 rim)
+        // Warm off-ivory enameled steel (#dfd9ca center -> gently weathered slate-bronze #a8a298 rim)
         let r = 224 + (fbm - 0.5) * 14 + grit + pit;
         let g = 218 + (fbm - 0.5) * 14 + grit + pit;
         let b = 203 + (fbm - 0.5) * 13 + grit + pit;
 
-        r = r * (1 - darken) + 122 * darken;
-        g = g * (1 - darken) + 116 * darken;
-        b = b * (1 - darken) + 104 * darken;
+        r = r * (1 - darken) + 104 * darken;
+        g = g * (1 - darken) + 102 * darken;
+        b = b * (1 - darken) + 96 * darken;
 
         const idx = (y * S + x) * 4;
         data[idx] = Math.max(0, Math.min(255, Math.round(r)));
@@ -437,29 +452,55 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
     }
     ctx.putImageData(img, 0, 0);
 
-    // Subtle enameled micro-patina streaks drifting softly downward from upper rim
-    for (let i = 0; i < 18; i++) {
-      const sx = cx + (rnd() - 0.5) * S * 0.72;
-      const sy = cy - Math.sqrt(Math.max(0.05, 0.88 - Math.pow((sx - cx) / (S * 0.5), 2))) * S * 0.44;
-      const len = 38 + rnd() * 96;
+    // Subtle weathered top-edge dust/grime pooling drifting gently down behind the glass
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, S * 0.495, 0, Math.PI * 2);
+    ctx.clip();
+    const topDustGrad = ctx.createLinearGradient(0, 0, 0, S * 0.40);
+    topDustGrad.addColorStop(0.0, 'rgba(64, 58, 48, 0.28)');
+    topDustGrad.addColorStop(0.32, 'rgba(72, 66, 56, 0.12)');
+    topDustGrad.addColorStop(0.75, 'rgba(78, 72, 60, 0.04)');
+    topDustGrad.addColorStop(1.0, 'rgba(78, 72, 60, 0.0)');
+    ctx.fillStyle = topDustGrad;
+    ctx.fillRect(0, 0, S, S * 0.40);
+
+    // Weathered vertical rain & patina streaks drifting downward from the upper bezel lip
+    for (let i = 0; i < 26; i++) {
+      const sx = cx + (rnd() - 0.5) * S * 0.78;
+      const sy = cy - Math.sqrt(Math.max(0.04, 0.94 - Math.pow((sx - cx) / (S * 0.5), 2))) * S * 0.46;
+      const len = 56 + rnd() * 155;
       const sg = ctx.createLinearGradient(sx, sy, sx, sy + len);
-      sg.addColorStop(0.0, `rgba(92, 84, 70, ${0.06 + rnd() * 0.05})`);
-      sg.addColorStop(1.0, 'rgba(92, 84, 70, 0.0)');
+      sg.addColorStop(0.0, `rgba(68, 62, 52, ${0.10 + rnd() * 0.09})`);
+      sg.addColorStop(0.45, `rgba(74, 68, 56, ${0.045 + rnd() * 0.04})`);
+      sg.addColorStop(1.0, 'rgba(74, 68, 56, 0.0)');
       ctx.strokeStyle = sg;
-      ctx.lineWidth = 3 + rnd() * 7;
+      ctx.lineWidth = 4 + rnd() * 9;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + (rnd() - 0.5) * 6, sy + len);
+      ctx.lineTo(sx + (rnd() - 0.5) * 8, sy + len);
       ctx.stroke();
     }
+    ctx.restore();
 
-    // Fine outer enamel perimeter dust & bezel shadow ring
-    const outerV = ctx.createRadialGradient(cx, cy, S * 0.36, cx, cy, S * 0.50);
-    outerV.addColorStop(0.0, 'rgba(28, 32, 36, 0.0)');
-    outerV.addColorStop(0.76, 'rgba(40, 36, 30, 0.05)');
-    outerV.addColorStop(0.92, 'rgba(26, 28, 30, 0.22)');
-    outerV.addColorStop(1.0, 'rgba(18, 20, 24, 0.48)');
+    // Recessed metallic bezel overhang cast shadow (shifted down slightly from upper lip)
+    const lipShadow = ctx.createRadialGradient(cx, cy + S * 0.055, S * 0.34, cx, cy, S * 0.50);
+    lipShadow.addColorStop(0.0, 'rgba(18, 22, 28, 0.0)');
+    lipShadow.addColorStop(0.68, 'rgba(20, 24, 30, 0.09)');
+    lipShadow.addColorStop(0.88, 'rgba(16, 20, 26, 0.28)');
+    lipShadow.addColorStop(1.0, 'rgba(10, 14, 20, 0.54)');
+    ctx.fillStyle = lipShadow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, S * 0.50, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fine outer enamel perimeter dust & deep recessed metallic shadow ring
+    const outerV = ctx.createRadialGradient(cx, cy, S * 0.34, cx, cy, S * 0.50);
+    outerV.addColorStop(0.0, 'rgba(16, 20, 26, 0.0)');
+    outerV.addColorStop(0.68, 'rgba(24, 26, 30, 0.12)');
+    outerV.addColorStop(0.88, 'rgba(18, 21, 26, 0.36)');
+    outerV.addColorStop(1.0, 'rgba(10, 13, 18, 0.68)');
     ctx.fillStyle = outerV;
     ctx.beginPath();
     ctx.arc(cx, cy, S * 0.50, 0, Math.PI * 2);
@@ -759,8 +800,8 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
   };
 
   const crosswalkWearTex = makeCrosswalkWearTex();
-  const tireTrackTex = makeSoftStripTex(38, 40, 42, 0.28, 913);
-  const curbDustTex = makeSoftStripTex(130, 122, 108, 0.24, 2711);
+  const tireTrackTex = makeSoftStripTex(32, 33, 35, 0.34, 913);
+  const curbDustTex = makeSoftStripTex(118, 108, 92, 0.34, 2711);
   const schoolyardSoil = makeSchoolyardSoilTextures();
   const extClockDialTex = makeExteriorClockDialTex();
   const rainStreakTex = makeRainStreakTex();
@@ -772,15 +813,15 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
   const crosswalkPaintMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     map: crosswalkWearTex,
-    roughness: 0.94,
+    roughness: 0.92,
     metalness: 0.0,
-    envMapIntensity: 0.10,
+    envMapIntensity: 0.08,
   });
   const tireTrackMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     map: tireTrackTex,
     transparent: true,
-    opacity: 0.68,
+    opacity: 0.76,
     roughness: 0.98,
     metalness: 0.0,
     depthWrite: false,
@@ -792,7 +833,7 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
     color: '#ffffff',
     map: curbDustTex,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.84,
     roughness: 0.98,
     metalness: 0.0,
     depthWrite: false,
@@ -881,10 +922,10 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
     color: '#ffffff',
     map: schoolyardSoil.map,
     bumpMap: schoolyardSoil.bumpMap,
-    bumpScale: 0.062,
-    roughness: 0.96,
+    bumpScale: 0.105,
+    roughness: 0.97,
     metalness: 0.0,
-    envMapIntensity: 0.14,
+    envMapIntensity: 0.11,
   });
   const chalkLineMat = mats.toon('#f8f6ee', 'schoolPitchLinesRef');
   const poolDeckMat = mats.detailedConcrete('#d4d0c7', 3);
@@ -897,31 +938,35 @@ export function buildSchoolExterior(mats: MaterialLibrary): SchoolExteriorSystem
   const foliageMapleMat = mats.botanicalFoliage('maple', 'sun');
   const woodMat = mats.woodSlats('#9a7552');
 
-  // Realistic exterior glazing: clear sky-reflective architectural glass picking up real outdoor sky PMREM cleanly
-  const extGlassMat = new THREE.MeshPhysicalMaterial({
-    color: '#4c6d89',
-    transparent: true,
-    opacity: 0.36,
-    roughness: 0.04,
-    metalness: 0.18,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    reflectivity: 1.0,
-    envMapIntensity: 1.35,
-    depthWrite: false,
-  });
-  const stairWindowGlassMat = new THREE.MeshPhysicalMaterial({
-    color: '#42607a',
-    transparent: true,
-    opacity: 0.38,
-    roughness: 0.04,
-    metalness: 0.16,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    reflectivity: 1.0,
-    envMapIntensity: 1.35,
-    depthWrite: false,
-  });
+  // Realistic exterior glazing: Schlick Fresnel sky-horizon reflections with balanced interior depth blend
+  const extGlassMat = applyArchitecturalGlassFresnel(
+    new THREE.MeshPhysicalMaterial({
+      color: '#3d6282',
+      transparent: true,
+      opacity: 0.54,
+      roughness: 0.03,
+      metalness: 0.24,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      reflectivity: 1.0,
+      envMapIntensity: 1.55,
+      depthWrite: false,
+    })
+  );
+  const stairWindowGlassMat = applyArchitecturalGlassFresnel(
+    new THREE.MeshPhysicalMaterial({
+      color: '#355673',
+      transparent: true,
+      opacity: 0.58,
+      roughness: 0.03,
+      metalness: 0.22,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      reflectivity: 1.0,
+      envMapIntensity: 1.55,
+      depthWrite: false,
+    })
+  );
   const classroomDepthMats = classroomDepthTextures.map(
     (map, idx) =>
       new THREE.MeshStandardMaterial({

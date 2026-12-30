@@ -2852,6 +2852,21 @@ export function buildSingleEntityObject(
       metalness: 0.54,
       roughness: 0.54,
     });
+    const baseFlangeMat = new THREE.MeshStandardMaterial({
+      color: '#454e58',
+      metalness: 0.65,
+      roughness: 0.44,
+    });
+    const anchorBoltMat = new THREE.MeshStandardMaterial({
+      color: '#939ca6',
+      metalness: 0.78,
+      roughness: 0.34,
+    });
+    const weldBeadMat = new THREE.MeshStandardMaterial({
+      color: '#2c3239',
+      metalness: 0.58,
+      roughness: 0.62,
+    });
     const chromeMat = new THREE.MeshStandardMaterial({
       color: '#b7c0c9',
       metalness: 0.72,
@@ -2875,6 +2890,27 @@ export function buildSingleEntityObject(
       roughness: 0.46,
       metalness: 0.14,
     });
+    const canopySoffitMat = new THREE.MeshStandardMaterial({
+      color: '#6e7680',
+      roughness: 0.62,
+      metalness: 0.16,
+      emissive: new THREE.Color('#3c4652'),
+      emissiveIntensity: 0.18,
+    });
+    const canopyPurlinMat = new THREE.MeshStandardMaterial({
+      color: '#56606b',
+      roughness: 0.56,
+      metalness: 0.30,
+      emissive: new THREE.Color('#27303a'),
+      emissiveIntensity: 0.12,
+    });
+    const aluHousingMat = new THREE.MeshStandardMaterial({
+      color: '#c4ccd4',
+      roughness: 0.38,
+      metalness: 0.34,
+      emissive: new THREE.Color('#4c545e'),
+      emissiveIntensity: 0.12,
+    });
     const glassMat = mats.windowGlass('#7f9fb3');
     const lampMat = new THREE.MeshStandardMaterial({
       color: '#f2ead4',
@@ -2882,6 +2918,13 @@ export function buildSingleEntityObject(
       emissiveIntensity: 0.45,
       roughness: 0.28,
       metalness: 0.04,
+    });
+    const canopyLampMat = new THREE.MeshStandardMaterial({
+      color: '#fff2d6',
+      emissive: new THREE.Color('#fff2d6'),
+      emissiveIntensity: 1.15,
+      roughness: 0.22,
+      metalness: 0.02,
     });
     const gateGreenMat = new THREE.MeshStandardMaterial({
       color: '#3ca363',
@@ -3023,19 +3066,457 @@ export function buildSingleEntityObject(
       batch.addCylinder(0.052, 0.052, 0.07, 8, lampMat, 5.55, 0.86, bz, 0, 0, 0, true);
     }
 
-    // 3. Detailed Painted Steel Truss Platform Canopy + Glowing Fluorescent Tubes
-    batch.addBox(5.15, 0.18, rail.platformLen - 1.2, canopyRoofMat, -0.85, 3.92, 0, 0, 0, 0.07, true);
+    // 3. Detailed Painted Steel Truss Platform Canopy + Light-Grey Soffit + Recessed Fluorescent Fixtures
+    const canopyLen = rail.platformLen - 1.2;
+    const canopyCx = -0.85;
+    const canopyCy = 3.92;
+    const canopyTilt = 0.07;
+    const canopyCos = Math.cos(canopyTilt);
+    const canopySin = Math.sin(canopyTilt);
+    const addCanopyPart = (
+      w: number,
+      h: number,
+      d: number,
+      mat: THREE.Material,
+      u: number,
+      v: number,
+      z: number
+    ) => {
+      batch.addBox(
+        w,
+        h,
+        d,
+        mat,
+        canopyCx + u * canopyCos - v * canopySin,
+        canopyCy + u * canopySin + v * canopyCos,
+        z,
+        0,
+        0,
+        canopyTilt,
+        false
+      );
+    };
+    batch.addBox(5.15, 0.18, canopyLen, canopyRoofMat, canopyCx, canopyCy, 0, 0, 0, canopyTilt, false);
+    // Crisp painted-steel light-grey underside ceiling soffit panels segmented per structural bay
+    const soffitBays: Array<[number, number]> = [
+      [-11.32, -10.06],
+      [-9.94, -6.06],
+      [-5.94, -2.06],
+      [-1.94, 1.94],
+      [2.06, 5.94],
+      [6.06, 9.94],
+      [10.06, 11.32],
+    ];
+    for (const [z0, z1] of soffitBays) {
+      addCanopyPart(4.94, 0.032, z1 - z0, canopySoffitMat, 0, -0.106, (z0 + z1) * 0.5);
+    }
+    // Longitudinal cross-purlin structural ribs running along Z (flush between soffit and cross-girders)
+    for (const pu of [-2.26, -1.54, -0.82, 0.62, 1.34, 2.06]) {
+      addCanopyPart(0.06, 0.046, canopyLen - 0.14, canopyPurlinMat, pu, -0.145, 0);
+    }
     // Fascia gutter trim along both canopy edges
     batch.addBox(0.10, 0.20, rail.platformLen - 1.1, steelBlueMat, -3.38, 3.71, 0);
     batch.addBox(0.10, 0.20, rail.platformLen - 1.1, steelBlueMat, 1.68, 4.04, 0);
-    // 6 Steel H-columns with crossbeams & diagonal knee braces (slim colliders only!)
+    // Feathered dark ground-contact AO shadow textures & material helpers (skip BackSide outlines & static batching)
+    const makeFeatheredAoTex = (mode: 'square' | 'rect', maxAlpha: number): THREE.CanvasTexture => {
+      const w = 128;
+      const h = mode === 'rect' ? 256 : 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d')!;
+      ctx.clearRect(0, 0, w, h);
+      const img = ctx.createImageData(w, h);
+      const data = img.data;
+      // Signed-distance feathered rounded box for soft realistic ambient occlusion under plinths & benches
+      const halfBoxX = mode === 'rect' ? 0.34 : 0.38;
+      const halfBoxY = mode === 'rect' ? 0.54 : 0.38;
+      const cornerR = mode === 'rect' ? 0.14 : 0.12;
+      const feather = mode === 'rect' ? 0.42 : 0.50;
+      for (let py = 0; py < h; py++) {
+        const ny = (py + 0.5) / h * 2 - 1;
+        for (let px = 0; px < w; px++) {
+          const nx = (px + 0.5) / w * 2 - 1;
+          const qx = Math.abs(nx) - (halfBoxX - cornerR);
+          const qy = Math.abs(ny) - (halfBoxY - cornerR);
+          const dist =
+            Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) +
+            Math.min(Math.max(qx, qy), 0) -
+            cornerR;
+          const t = Math.max(0, Math.min(1, 1 - dist / feather));
+          const smooth = t * t * (3 - 2 * t);
+          const idx = (py * w + px) * 4;
+          data[idx] = 14;
+          data[idx + 1] = 18;
+          data[idx + 2] = 24;
+          data[idx + 3] = Math.round(smooth * maxAlpha * 255);
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    };
+    const colAoMat = new THREE.MeshBasicMaterial({
+      map: makeFeatheredAoTex('square', 0.42),
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    const benchAoMat = new THREE.MeshBasicMaterial({
+      map: makeFeatheredAoTex('rect', 0.34),
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    const benchFootAoMat = new THREE.MeshBasicMaterial({
+      map: makeFeatheredAoTex('square', 0.28),
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    const addContactAoPad = (
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      d: number,
+      mat: THREE.MeshBasicMaterial
+    ) => {
+      const geo = new THREE.PlaneGeometry(w, d);
+      geo.rotateX(-Math.PI / 2);
+      const pad = new THREE.Mesh(geo, mat);
+      pad.position.set(x, y, z);
+      pad.castShadow = false;
+      pad.receiveShadow = false;
+      pad.renderOrder = 1;
+      pad.userData.__skipAnimeOutline = true;
+      pad.userData.__noStaticBatch = true;
+      group.add(pad);
+    };
+    const makeChamferFrustumGeo = (topSize: number, botSize: number, height: number): THREE.BufferGeometry => {
+      const raw = new THREE.CylinderGeometry(
+        topSize * Math.SQRT1_2,
+        botSize * Math.SQRT1_2,
+        height,
+        4
+      );
+      const flat = raw.toNonIndexed();
+      raw.dispose();
+      flat.computeVertexNormals();
+      return flat;
+    };
+    const makeHexGeo = (radius: number, height: number): THREE.BufferGeometry => {
+      const raw = new THREE.CylinderGeometry(radius, radius, height, 6);
+      const flat = raw.toNonIndexed();
+      raw.dispose();
+      flat.computeVertexNormals();
+      return flat;
+    };
+    const makeGussetGeo = (pts: Array<[number, number]>, thickness: number): THREE.BufferGeometry => {
+      const shape = new THREE.Shape();
+      shape.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) {
+        shape.lineTo(pts[i][0], pts[i][1]);
+      }
+      shape.closePath();
+      const raw = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
+      raw.translate(0, 0, -thickness * 0.5);
+      const flat = raw.toNonIndexed();
+      raw.dispose();
+      flat.computeVertexNormals();
+      return flat;
+    };
+
+    // 6 Steel H-columns with beveled stepped concrete plinths, bolted base flanges, gussets, splice brackets & knee braces
+    const colX = -0.35;
+    const girderCx = -0.45;
+    const girderCy = 3.72;
+    const girderTilt = 0.07;
+    const girderH = 0.12;
+    const girderCos = Math.cos(girderTilt);
+    const girderTan = Math.tan(girderTilt);
+    const girderBotAt = (x: number): number =>
+      girderCy + (x - girderCx) * girderTan - (girderH * 0.5) / girderCos;
+    const plinthTopY = platH + 0.162;
+    const plateTopY = plinthTopY + 0.022;
+    const colTopY = girderBotAt(colX) - 0.018;
+    const colH = colTopY - plateTopY;
+    const colMidY = (plateTopY + colTopY) * 0.5;
+
     for (const dz of [-10, -6, -2, 2, 6, 10]) {
-      batch.addBox(0.16, 3.05, 0.16, steelBlueMat, -0.35, platH + 1.525, dz, 0, 0, 0, true);
-      batch.addBox(0.28, 0.14, 0.28, darkSteelMat, -0.35, platH + 0.07, dz);
-      // Overhead steel roof girder & diagonal braces
-      batch.addBox(3.9, 0.12, 0.10, steelBlueMat, -0.45, 3.72, dz, 0, 0, 0.07);
-      batch.addBox(0.95, 0.07, 0.07, steelBlueMat, -0.82, 3.32, dz, 0, 0, 0.62);
-      batch.addBox(0.95, 0.07, 0.07, steelBlueMat, 0.12, 3.36, dz, 0, 0, -0.55);
+      // Feathered ground-contact AO shadow pad flush on platform concrete beneath column plinth
+      addContactAoPad(colX, platH + 0.004, dz, 0.84, 0.84, colAoMat);
+
+      // Beveled stepped concrete plinth (2 crisp chamfered tiers grounded at platH)
+      batch.addBox(0.40, 0.068, 0.40, concDarkMat, colX, platH + 0.034, dz, 0, 0, 0, false);
+      batch.addGeometry(
+        makeChamferFrustumGeo(0.36, 0.40, 0.020),
+        concDarkMat,
+        colX,
+        platH + 0.078,
+        dz,
+        0,
+        Math.PI / 4,
+        0,
+        false
+      );
+      batch.addBox(0.335, 0.048, 0.335, curbCapMat, colX, platH + 0.112, dz, 0, 0, 0, false);
+      batch.addGeometry(
+        makeChamferFrustumGeo(0.296, 0.335, 0.026),
+        curbCapMat,
+        colX,
+        platH + 0.149,
+        dz,
+        0,
+        Math.PI / 4,
+        0,
+        false
+      );
+
+      // Steel base flange plate (metalness 0.65, roughness 0.44) + weld collar + 4 base stiffener fins
+      batch.addBox(0.268, 0.022, 0.268, baseFlangeMat, colX, plinthTopY + 0.011, dz, 0, 0, 0, false);
+      batch.addBox(0.174, 0.012, 0.174, weldBeadMat, colX, plateTopY + 0.006, dz, 0, 0, 0, false);
+      for (const sx of [-1, 1]) {
+        batch.addGeometry(
+          makeGussetGeo(
+            [
+              [0, 0],
+              [sx * 0.044, 0],
+              [0, 0.115],
+            ],
+            0.014
+          ),
+          baseFlangeMat,
+          colX + sx * 0.080,
+          plateTopY,
+          dz,
+          0,
+          0,
+          0,
+          false
+        );
+      }
+      for (const sz of [-1, 1]) {
+        batch.addGeometry(
+          makeGussetGeo(
+            [
+              [0, 0],
+              [sz * 0.056, 0],
+              [0, 0.105],
+            ],
+            0.014
+          ),
+          baseFlangeMat,
+          colX,
+          plateTopY,
+          dz + sz * 0.020,
+          0,
+          -Math.PI / 2,
+          0,
+          false
+        );
+      }
+
+      // 4 hex anchor bolts (flat washer + hex nut + exposed stud) sitting cleanly on base flange corners
+      for (const bx of [-0.105, 0.105]) {
+        for (const bz of [-0.105, 0.105]) {
+          batch.addCylinder(0.019, 0.019, 0.006, 12, baseFlangeMat, colX + bx, plateTopY + 0.003, dz + bz, 0, 0, 0, false);
+          batch.addGeometry(
+            makeHexGeo(0.0145, 0.018),
+            anchorBoltMat,
+            colX + bx,
+            plateTopY + 0.015,
+            dz + bz,
+            0,
+            Math.PI / 6,
+            0,
+            false
+          );
+          batch.addCylinder(0.0085, 0.0085, 0.015, 8, anchorBoltMat, colX + bx, plateTopY + 0.0315, dz + bz, 0, 0, 0, false);
+        }
+      }
+
+      // True steel H-column section (central web + west/east flanges matching exact 0.16 x 0.164 envelope)
+      batch.addBox(0.040, colH, 0.132, steelBlueMat, colX, colMidY, dz, 0, 0, 0, false);
+      batch.addBox(0.022, colH, 0.164, steelBlueMat, colX - 0.069, colMidY, dz, 0, 0, 0, false);
+      batch.addBox(0.022, colH, 0.164, steelBlueMat, colX + 0.069, colMidY, dz, 0, 0, 0, false);
+
+      // Overhead tilted steel cross-girder, cap plate, weld fillets & bolted side web splice cheek plates
+      batch.addBox(3.9, girderH, 0.10, steelBlueMat, girderCx, girderCy, dz, 0, 0, girderTilt, false);
+      const topCapY = girderBotAt(colX) - 0.010;
+      batch.addBox(0.26, 0.020, 0.19, baseFlangeMat, colX, topCapY, dz, 0, 0, girderTilt, false);
+      for (const sx of [-0.080, 0.080]) {
+        batch.addBox(0.016, 0.012, 0.168, weldBeadMat, colX + sx, girderBotAt(colX + sx) - 0.022, dz, 0, 0, girderTilt, false);
+      }
+      for (const sideZ of [-1, 1]) {
+        const spliceZ = dz + sideZ * 0.057;
+        batch.addBox(0.28, 0.165, 0.014, baseFlangeMat, colX, girderBotAt(colX) + 0.025, spliceZ, 0, 0, girderTilt, false);
+        for (const ox of [-0.095, 0.095]) {
+          for (const oy of [-0.040, 0.044]) {
+            const boltX = colX + ox * girderCos - oy * Math.sin(girderTilt);
+            const boltY = girderBotAt(colX) + 0.025 + ox * Math.sin(girderTilt) + oy * girderCos;
+            batch.addGeometry(
+              makeHexGeo(0.0105, 0.016),
+              anchorBoltMat,
+              boltX,
+              boltY,
+              spliceZ + sideZ * 0.008,
+              Math.PI / 2,
+              0,
+              0,
+              false
+            );
+          }
+        }
+      }
+
+      // Diagonal steel knee braces (true Y-frame connecting H-column flanges to tilted cross-girder underside)
+      // Bottom of east joint sits at y=3.36 so z=+2 clears the mini LED marquee top (3.34)!
+      const kneeBraces: Array<{ side: -1 | 1; ax: number; ay: number; bx: number; clipBotY: number; clipTopY: number }> = [
+        { side: -1, ax: colX - 0.08, ay: 3.32, bx: -1.14, clipBotY: 3.22, clipTopY: 3.55 },
+        { side: 1, ax: colX + 0.08, ay: 3.36, bx: 0.44, clipBotY: 3.345, clipTopY: 3.60 },
+      ];
+      for (const kb of kneeBraces) {
+        const by = girderBotAt(kb.bx) - 0.008;
+        const dx = kb.bx - kb.ax;
+        const dy = by - kb.ay;
+        const len = Math.hypot(dx, dy);
+        const ux = dx / len;
+        const uy = dy / len;
+        const braceAngle = Math.atan2(dy, dx);
+
+        // Brace strut
+        batch.addBeam(0.064, 0.072, steelBlueMat, kb.ax, kb.ay, dz, kb.bx, by, dz, 0.02, false);
+
+        // Column-side vertical mounting clip angle + 2 hex bolts + angled steel gusset plate
+        const clipMidY = (kb.clipBotY + kb.clipTopY) * 0.5;
+        const clipH = kb.clipTopY - kb.clipBotY;
+        const clipX = kb.ax + kb.side * 0.008;
+        batch.addBox(0.018, clipH, 0.145, baseFlangeMat, clipX, clipMidY, dz, 0, 0, 0, false);
+        for (const bz of [-0.048, 0.048]) {
+          batch.addGeometry(
+            makeHexGeo(0.0095, 0.014),
+            anchorBoltMat,
+            clipX + kb.side * 0.010,
+            clipMidY,
+            dz + bz,
+            0,
+            0,
+            Math.PI / 2,
+            false
+          );
+        }
+        batch.addGeometry(
+          makeGussetGeo(
+            [
+              [kb.ax, kb.clipBotY],
+              [kb.ax, kb.clipTopY],
+              [kb.ax + kb.side * 0.24, kb.ay + 0.18],
+              [kb.ax + kb.side * 0.23, kb.ay + 0.04],
+            ],
+            0.016
+          ),
+          baseFlangeMat,
+          0,
+          0,
+          dz,
+          0,
+          0,
+          0,
+          false
+        );
+        // Column-end twin bolted splice cheek plates straddling the knee brace
+        for (const sideZ of [-1, 1]) {
+          const cz = dz + sideZ * 0.039;
+          batch.addBox(
+            0.16,
+            0.088,
+            0.012,
+            baseFlangeMat,
+            kb.ax + ux * 0.115,
+            kb.ay + uy * 0.115,
+            cz,
+            0,
+            0,
+            braceAngle,
+            false
+          );
+          for (const d of [0.075, 0.155]) {
+            batch.addGeometry(
+              makeHexGeo(0.0095, 0.014),
+              anchorBoltMat,
+              kb.ax + ux * d,
+              kb.ay + uy * d,
+              cz + sideZ * 0.008,
+              Math.PI / 2,
+              0,
+              0,
+              false
+            );
+          }
+        }
+
+        // Girder-side angled steel gusset plate tucked flush under tilted cross-girder
+        const gxInner = kb.bx - kb.side * 0.17;
+        const gxOuter = kb.bx + kb.side * 0.17;
+        batch.addGeometry(
+          makeGussetGeo(
+            [
+              [gxInner, girderBotAt(gxInner) + 0.004],
+              [gxOuter, girderBotAt(gxOuter) + 0.004],
+              [kb.bx + kb.side * 0.04, by - 0.11],
+              [kb.bx - kb.side * 0.18, by - 0.14],
+            ],
+            0.016
+          ),
+          baseFlangeMat,
+          0,
+          0,
+          dz,
+          0,
+          0,
+          0,
+          false
+        );
+        // Girder-end twin bolted splice cheek plates straddling the knee brace
+        for (const sideZ of [-1, 1]) {
+          const cz = dz + sideZ * 0.039;
+          batch.addBox(
+            0.16,
+            0.088,
+            0.012,
+            baseFlangeMat,
+            kb.bx - ux * 0.11,
+            by - uy * 0.11,
+            cz,
+            0,
+            0,
+            braceAngle,
+            false
+          );
+          for (const d of [0.07, 0.15]) {
+            batch.addGeometry(
+              makeHexGeo(0.0095, 0.014),
+              anchorBoltMat,
+              kb.bx - ux * d,
+              by - uy * d,
+              cz + sideZ * 0.008,
+              Math.PI / 2,
+              0,
+              0,
+              false
+            );
+          }
+        }
+      }
+
       // Narrow column collider (0.24 x 0.24m — leaves > 1.7m clear walkway on BOTH sides!)
       localColliders.push({
         minX: -0.47,
@@ -3046,9 +3527,17 @@ export function buildSingleEntityObject(
         maxZ: dz + 0.12,
       });
     }
-    // Glowing canopy fluorescent lights
+    // Recessed warm fluorescent linear fixtures inside brushed-aluminum diffuser housings along canopy spine
+    const spineU = -0.10;
     for (const lz of [-8, -4, 0, 4, 8]) {
-      batch.addBox(0.18, 0.07, 1.35, lampMat, -0.95, 3.66, lz);
+      addCanopyPart(0.34, 0.046, 1.88, aluHousingMat, spineU, -0.145, lz);
+      addCanopyPart(0.032, 0.044, 1.88, aluHousingMat, spineU - 0.145, -0.190, lz);
+      addCanopyPart(0.032, 0.044, 1.88, aluHousingMat, spineU + 0.145, -0.190, lz);
+      addCanopyPart(0.322, 0.044, 0.045, aluHousingMat, spineU, -0.190, lz - 0.9175);
+      addCanopyPart(0.322, 0.044, 0.045, aluHousingMat, spineU, -0.190, lz + 0.9175);
+      addCanopyPart(0.028, 0.038, 1.79, aluHousingMat, spineU, -0.187, lz);
+      addCanopyPart(0.095, 0.034, 1.79, canopyLampMat, spineU - 0.068, -0.185, lz);
+      addCanopyPart(0.095, 0.034, 1.79, canopyLampMat, spineU + 0.068, -0.185, lz);
     }
 
     // 4. Hanging Luminous Station Nameplate (`月見台 TSUKIMIDAI`), Analog Clock, Overhead LED Departure Boards & Detailed Timetable Cabinet
@@ -3123,7 +3612,7 @@ export function buildSingleEntityObject(
     batch.addBox(1.96, 1.02, 0.48, wainscotMat, 3.68, 0.51, -3.10, 0, 0, 0, true);
     // Upper header lintel wall above teller glass (y = 2.24..3.35)
     batch.addBox(1.96, 1.11, 0.52, plasterMat, 3.68, 2.795, -3.12, 0, 0, 0, true);
-    batch.addBox(3.85, 0.32, 6.45, canopyRoofMat, 3.22, 3.48, -5.85, 0, 0, -0.08, true);
+    batch.addBox(3.85, 0.32, 6.45, canopyRoofMat, 3.22, 3.48, -5.85, 0, 0, -0.08, false);
 
     // Warm Lit Clerk Interior Booth Details inside Alcove (z = -3.35..-2.96)
     batch.addBox(
@@ -3240,7 +3729,28 @@ export function buildSingleEntityObject(
 
     // 7. Center Walk-Through Concourse Canopy, Overhead LED Departure Display & Kaisatsu Gates (z: -2.72..+2.85)
     // Elevated entrance portico roof overhead (y = 3.55..4.10) + Station Signboard facing plaza!
-    batch.addBox(3.85, 0.28, 6.2, canopyRoofMat, 3.28, 3.72, 0, 0, 0, -0.06, true);
+    batch.addBox(3.85, 0.28, 6.2, canopyRoofMat, 3.28, 3.72, 0, 0, 0, -0.06, false);
+    {
+      const cTilt = -0.06;
+      const cCos = Math.cos(cTilt);
+      const cSin = Math.sin(cTilt);
+      batch.addBox(3.74, 0.032, 6.06, canopySoffitMat, 3.28 - -0.156 * cSin, 3.72 + -0.156 * cCos, 0, 0, 0, cTilt, false);
+      for (const pu of [-1.24, 0, 1.24]) {
+        batch.addBox(
+          0.055,
+          0.044,
+          5.98,
+          canopyPurlinMat,
+          3.28 + pu * cCos - -0.194 * cSin,
+          3.72 + pu * cSin + -0.194 * cCos,
+          0,
+          0,
+          0,
+          cTilt,
+          false
+        );
+      }
+    }
     batch.addBox(0.16, 0.86, 4.4, mats.signboard('月見台駅  TSUKIMIDAI STA.', '#2d5c8e', '#ffffff', '#b8952e'), 5.15, 3.32, 0, 0, Math.PI / 2, 0, true);
     // Dual-Sided Overhead Concourse LED Departure Signboard above walkway (y = 2.94 — well above player height!)
     batch.addBox(1.88, 0.60, 0.14, darkSteelMat, 3.35, 2.94, -0.95, 0, 0, 0, true);
@@ -3274,7 +3784,28 @@ export function buildSingleEntityObject(
     batch.addCylinder(0.016, 0.016, 0.66, 6, chromeMat, 3.92, 3.24, 0.52);
 
     // 8. South Wing: Open Covered Waiting Bench, Freestanding Schedule Kiosk & Notice Board (local x: +1.6..+4.8, z: +3.0..+6.8)
-    batch.addBox(3.4, 0.22, 4.1, canopyRoofMat, 3.25, 3.42, 4.85, 0, 0, -0.08, true);
+    batch.addBox(3.4, 0.22, 4.1, canopyRoofMat, 3.25, 3.42, 4.85, 0, 0, -0.08, false);
+    {
+      const sTilt = -0.08;
+      const sCos = Math.cos(sTilt);
+      const sSin = Math.sin(sTilt);
+      batch.addBox(3.28, 0.030, 3.96, canopySoffitMat, 3.25 - -0.125 * sSin, 3.42 + -0.125 * sCos, 4.85, 0, 0, sTilt, false);
+      for (const pu of [-1.10, 0, 1.10]) {
+        batch.addBox(
+          0.05,
+          0.04,
+          3.90,
+          canopyPurlinMat,
+          3.25 + pu * sCos - -0.160 * sSin,
+          3.42 + pu * sSin + -0.160 * sCos,
+          4.85,
+          0,
+          0,
+          sTilt,
+          false
+        );
+      }
+    }
     batch.addBox(0.18, 3.35, 0.18, darkSteelMat, 4.85, 1.675, 6.65, 0, 0, 0, true);
     batch.addBox(0.18, 3.35, 0.18, darkSteelMat, 1.72, 1.675, 6.65, 0, 0, 0, true);
     // Town notice board & waiting bench against south pillar line (leaves walk path completely open!)

@@ -194,35 +194,252 @@ export function enhanceMaterialToAnimePBRCel<T extends THREE.MeshStandardMateria
   }
 
   const prevCompile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => 'photoreal_daylight_pbr_v1';
+  const prevCacheKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+  mat.customProgramCacheKey = () =>
+    prevCacheKey ? `${prevCacheKey}|photoreal_daylight_pbr_v2` : 'photoreal_daylight_pbr_v2';
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <lights_fragment_end>',
-      `
-      #include <lights_fragment_end>
-      {
-        // Full smooth PBR diffuse gradient with subtle photographic daylight color temperature
-        float _diffLum = dot(reflectedLight.directDiffuse, vec3(0.2126, 0.7152, 0.0722));
 
-        // Gentle warm golden sunlight tint vs soft cool sky shadow fill
-        float _sunFactor = smoothstep(0.02, 0.45, _diffLum);
-        vec3 _tempTint = mix(vec3(0.90, 0.94, 1.05), vec3(1.06, 1.01, 0.94), _sunFactor);
-        reflectedLight.directDiffuse *= _tempTint;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `
+        #include <common>
+        varying vec3 vAnimeWorldPos;
+        `
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `
+        #include <worldpos_vertex>
+        {
+          vec4 _animeWp = vec4( transformed, 1.0 );
+          #ifdef USE_BATCHING
+            _animeWp = batchingMatrix * _animeWp;
+          #endif
+          #ifdef USE_INSTANCING
+            _animeWp = instanceMatrix * _animeWp;
+          #endif
+          _animeWp = modelMatrix * _animeWp;
+          vAnimeWorldPos = _animeWp.xyz;
+        }
+        `
+      );
 
-        // Soft sky-bounce coolness in indirect shadows without stepped quantization
-        vec3 _skyFillTint = mix(vec3(0.90, 0.94, 1.05), vec3(1.0, 1.0, 1.0), smoothstep(0.02, 0.36, _diffLum));
-        reflectedLight.indirectDiffuse *= _skyFillTint;
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `
+        #include <common>
+        varying vec3 vAnimeWorldPos;
 
-        // Gentle realistic atmospheric Fresnel grazing rim (no black silhouette ink darkening)
-        float _ndotv = clamp(dot(normalize(geometryNormal), normalize(geometryViewDir)), 0.0, 1.0);
-        float _fresnel = pow(1.0 - _ndotv, 4.0);
-        float _litVis = smoothstep(0.04, 0.42, _diffLum);
-        float _grazingWeight = mix(0.35, 1.0, 1.0 - smoothstep(0.75, 0.98, roughnessFactor));
-        reflectedLight.indirectSpecular += mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), 0.35) * _fresnel * _litVis * 0.032 * _grazingWeight;
-      }
-      `
-    );
+        float _animeHash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+
+        float _animeNoise3(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(
+              mix(_animeHash31(i + vec3(0.0, 0.0, 0.0)), _animeHash31(i + vec3(1.0, 0.0, 0.0)), f.x),
+              mix(_animeHash31(i + vec3(0.0, 1.0, 0.0)), _animeHash31(i + vec3(1.0, 1.0, 0.0)), f.x),
+              f.y
+            ),
+            mix(
+              mix(_animeHash31(i + vec3(0.0, 0.0, 1.0)), _animeHash31(i + vec3(1.0, 0.0, 1.0)), f.x),
+              mix(_animeHash31(i + vec3(0.0, 1.0, 1.0)), _animeHash31(i + vec3(1.0, 1.0, 1.0)), f.x),
+              f.y
+            ),
+            f.z
+          );
+        }
+        `
+      )
+      .replace(
+        '#include <color_fragment>',
+        `
+        #include <color_fragment>
+        // World-space multi-scale plaster/paint patina mottling (~0.2m-0.6m, ±3.5% albedo)
+        float _animePatinaCoarse = _animeNoise3(vAnimeWorldPos * 1.75);
+        float _animePatinaFine = _animeNoise3(vAnimeWorldPos * 4.85 + vec3(17.3, 9.1, 31.7));
+        float _animePatina = (_animePatinaCoarse * 0.60 + _animePatinaFine * 0.40) - 0.5;
+        diffuseColor.rgb *= (1.0 + _animePatina * 0.07);
+        // Barely perceptible warm/cool mineral shift to break up uniform CAD drywall
+        diffuseColor.rgb *= mix(vec3(0.992, 0.996, 1.008), vec3(1.008, 1.002, 0.990), _animePatinaCoarse);
+        `
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `
+        #include <roughnessmap_fragment>
+        {
+          // Subtle world-space micro-roughness variation on stucco walls and painted shutters
+          float _animeRoughMask = smoothstep(0.18, 0.42, roughnessFactor);
+          float _animeRoughDelta = (_animePatinaFine - 0.5) * 0.10 + (_animePatinaCoarse - 0.5) * 0.07;
+          roughnessFactor = clamp(roughnessFactor + _animeRoughDelta * _animeRoughMask, 0.04, 1.0);
+        }
+        `
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `
+        #include <lights_fragment_end>
+        {
+          // Full smooth PBR diffuse gradient with subtle photographic daylight color temperature
+          float _diffLum = dot(reflectedLight.directDiffuse, vec3(0.2126, 0.7152, 0.0722));
+
+          // Gentle warm golden sunlight tint vs soft cool sky shadow fill
+          float _sunFactor = smoothstep(0.02, 0.45, _diffLum);
+          vec3 _tempTint = mix(vec3(0.90, 0.94, 1.05), vec3(1.06, 1.01, 0.94), _sunFactor);
+          reflectedLight.directDiffuse *= _tempTint;
+
+          // Soft sky-bounce coolness in indirect shadows without stepped quantization
+          vec3 _skyFillTint = mix(vec3(0.90, 0.94, 1.05), vec3(1.0, 1.0, 1.0), smoothstep(0.02, 0.36, _diffLum));
+          reflectedLight.indirectDiffuse *= _skyFillTint;
+
+          // Gentle realistic atmospheric Fresnel grazing rim (no black silhouette ink darkening)
+          float _ndotv = clamp(dot(normalize(geometryNormal), normalize(geometryViewDir)), 0.0, 1.0);
+          float _oneMinusNdotV = max(1.0 - _ndotv, 0.0001);
+          float _fresnel = pow(_oneMinusNdotV, 4.0);
+          float _litVis = smoothstep(0.04, 0.42, _diffLum);
+          float _grazingWeight = mix(0.35, 1.0, 1.0 - smoothstep(0.75, 0.98, roughnessFactor));
+          reflectedLight.indirectSpecular += mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), 0.35) * _fresnel * _litVis * 0.032 * _grazingWeight;
+
+          // Subtle grazing Fresnel dust sheen on matte walls, plaster, and weathered metal shutters
+          float _dustFresnel = pow(_oneMinusNdotV, 3.2);
+          float _dustMask = smoothstep(0.30, 0.78, roughnessFactor);
+          float _dustPatina = 0.72 + 0.56 * _animePatinaFine;
+          vec3 _dustTint = mix(vec3(0.93, 0.90, 0.86), diffuseColor.rgb * 1.15, 0.40);
+          reflectedLight.indirectDiffuse += _dustTint * _dustFresnel * _dustMask * (0.024 + 0.042 * _litVis) * _dustPatina;
+        }
+        `
+      );
+  };
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/**
+ * Injects a WebGL1/SwiftShader-safe Schlick Fresnel outdoor sky-horizon reflection
+ * (zenith #3c6ea5, horizon #eadbcc, solar glint toward normalize(vec3(-78, 38, 84)),
+ * and dark warm interior floor falloff at straight-on angles) into an architectural
+ * glass MeshPhysicalMaterial or MeshStandardMaterial.
+ */
+export function applyArchitecturalGlassFresnel<
+  T extends THREE.MeshPhysicalMaterial | THREE.MeshStandardMaterial
+>(mat: T): T {
+  if (mat.userData.__archGlassFresnelApplied) return mat;
+  mat.userData.__archGlassFresnelApplied = true;
+
+  const prevCompile = mat.onBeforeCompile;
+  const prevCacheKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+  mat.customProgramCacheKey = () =>
+    prevCacheKey ? `${prevCacheKey}|arch_glass_fresnel_v1` : 'arch_glass_fresnel_v1';
+  mat.onBeforeCompile = (shader, renderer) => {
+    if (prevCompile) prevCompile(shader, renderer);
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `
+        #include <common>
+        varying vec3 vGlassWorldPos;
+        varying vec3 vGlassWorldNormal;
+        `
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `
+        #include <worldpos_vertex>
+        {
+          vec4 _gWp = vec4( transformed, 1.0 );
+          vec3 _gWn = objectNormal;
+          #ifdef USE_BATCHING
+            _gWp = batchingMatrix * _gWp;
+            _gWn = mat3( batchingMatrix ) * _gWn;
+          #endif
+          #ifdef USE_INSTANCING
+            _gWp = instanceMatrix * _gWp;
+            _gWn = mat3( instanceMatrix ) * _gWn;
+          #endif
+          _gWp = modelMatrix * _gWp;
+          vGlassWorldPos = _gWp.xyz;
+          vec3 _gWnWorld = mat3( modelMatrix ) * _gWn;
+          float _gWnLen = length( _gWnWorld );
+          vGlassWorldNormal = _gWnLen > 1e-5 ? _gWnWorld / _gWnLen : vec3( 0.0, 1.0, 0.0 );
+        }
+        `
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `
+        #include <common>
+        varying vec3 vGlassWorldPos;
+        varying vec3 vGlassWorldNormal;
+        `
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `
+        {
+          vec3 _gNorm = normalize(vGlassWorldNormal);
+          if (!gl_FrontFacing) _gNorm = -_gNorm;
+
+          // Subtle float-glass waviness so adjacent panes break laser-flat CAD reflection uniformity
+          float _gWaveX = sin(vGlassWorldPos.y * 5.2 + vGlassWorldPos.x * 2.1) * 0.011;
+          float _gWaveY = sin(vGlassWorldPos.x * 4.3 - vGlassWorldPos.z * 3.7) * 0.009;
+          _gNorm = normalize(_gNorm + vec3(_gWaveX, _gWaveY, _gWaveX * 0.5));
+
+          vec3 _gView = normalize(cameraPosition - vGlassWorldPos);
+          float _gNdotV = clamp(dot(_gNorm, _gView), 0.0, 1.0);
+          float _gOneMinusNdotV = max(1.0 - _gNdotV, 0.0001);
+
+          // Schlick Fresnel tuned for crisp outdoor sky reflection at street viewing angles
+          float _gFresnel = clamp(0.06 + 0.94 * pow(_gOneMinusNdotV, 3.2), 0.0, 1.0);
+
+          vec3 _gRefl = reflect(-_gView, _gNorm);
+          // Linear-space sky reflection colors: zenith #3c6ea5, horizon #eadbcc
+          vec3 _gZenith = vec3(0.0452, 0.1559, 0.3763);
+          vec3 _gHorizon = vec3(0.8228, 0.7084, 0.6038);
+          vec3 _gGroundBounce = vec3(0.072, 0.064, 0.058);
+
+          vec3 _gSkyRefl;
+          if (_gRefl.y >= 0.0) {
+            float _gSkyT = pow(clamp(_gRefl.y, 0.0001, 1.0), 0.58);
+            _gSkyRefl = mix(_gHorizon, _gZenith, _gSkyT);
+            float _gBandD = (_gRefl.y - 0.22) * 8.5;
+            float _gBand = exp(-_gBandD * _gBandD);
+            float _gStreak = 0.55 + 0.45 * sin(_gRefl.x * 7.5 + _gRefl.z * 5.2 + 1.1);
+            _gSkyRefl += vec3(0.14, 0.13, 0.12) * _gBand * _gStreak;
+          } else {
+            float _gGndT = clamp(-_gRefl.y * 4.2, 0.0, 1.0);
+            float _gSil = 0.85 + 0.15 * sin(_gRefl.x * 16.0 + _gRefl.z * 11.0);
+            _gSkyRefl = mix(_gHorizon * 0.72, _gGroundBounce * _gSil, _gGndT);
+          }
+
+          // Crisp solar glint matching key sun direction
+          vec3 _gSunDir = normalize(vec3(-78.0, 38.0, 84.0));
+          float _gSunDot = max(dot(_gRefl, _gSunDir), 0.0001);
+          vec3 _gSunGlint = vec3(1.0, 0.94, 0.84) * (pow(_gSunDot, 220.0) * 1.55 + pow(_gSunDot, 24.0) * 0.22);
+
+          // Dark warm interior floor falloff strongest at straight-on angles
+          float _gFloorFalloff = mix(0.42, 1.0, clamp(fract(vGlassWorldPos.y * 0.34), 0.0, 1.0));
+          vec3 _gInteriorTone = vec3(0.024, 0.018, 0.013) * _gFloorFalloff;
+          float _gOpaqueWeight = smoothstep(0.32, 0.88, diffuseColor.a);
+          vec3 _gBaseGlass = mix(outgoingLight, mix(outgoingLight * 0.30, _gInteriorTone, 0.68), _gNdotV * _gOpaqueWeight);
+
+          outgoingLight = mix(_gBaseGlass, _gSkyRefl * 0.90, _gFresnel) + _gSunGlint;
+          diffuseColor.a = clamp(mix(diffuseColor.a, max(diffuseColor.a, 0.86), _gFresnel), 0.0, 1.0);
+        }
+        #include <opaque_fragment>
+        `
+      );
   };
   mat.needsUpdate = true;
   return mat;

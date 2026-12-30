@@ -7,7 +7,11 @@ import { audioEngine } from '../../systems/audioEngine';
 import { Interactable } from '../../systems/interactable';
 import { CornerStoreTextureSet, createCornerStoreTextures } from './cornerStoreTextures';
 import { buildSlattedDeliveryCrate } from '../shared/detailedHouseProps';
-import { applyAnimeCelShadingToSubtree, makeAnimeToonMaterial } from '../shared/animeCelShading';
+import {
+  applyAnimeCelShadingToSubtree,
+  applyArchitecturalGlassFresnel,
+  makeAnimeToonMaterial,
+} from '../shared/animeCelShading';
 import { batchStaticSubtree } from '../shared/staticSceneBatcher';
 
 /**
@@ -46,6 +50,7 @@ export class CornerStoreExteriorSystem {
   private readonly crateMat: THREE.MeshStandardMaterial;
   private weatheredShutterTex: THREE.CanvasTexture | null = null;
   private awningWeaveBumpTex: THREE.CanvasTexture | null = null;
+  private weatheredSignTex: THREE.CanvasTexture | null = null;
   private readonly extraDisposables: Array<{ dispose: () => void }> = [];
 
   // Animated Front Rolling Shutter
@@ -97,14 +102,14 @@ export class CornerStoreExteriorSystem {
       if (wCtx) {
         wCtx.fillStyle = '#808080';
         wCtx.fillRect(0, 0, wSize, wSize);
-        // Fine orthogonal warp/weft canvas threads
+        // Fine orthogonal warp/weft canvas threads (boosted for golden-hour raking light)
         const step = 4;
         for (let y = 0; y < wSize; y += step) {
-          wCtx.fillStyle = (y / step) % 2 === 0 ? 'rgba(220, 220, 220, 0.28)' : 'rgba(52, 52, 52, 0.26)';
+          wCtx.fillStyle = (y / step) % 2 === 0 ? 'rgba(232, 232, 232, 0.38)' : 'rgba(38, 38, 38, 0.36)';
           wCtx.fillRect(0, y, wSize, 2);
         }
         for (let x = 0; x < wSize; x += step) {
-          wCtx.fillStyle = (x / step) % 2 === 0 ? 'rgba(230, 230, 230, 0.24)' : 'rgba(46, 46, 46, 0.24)';
+          wCtx.fillStyle = (x / step) % 2 === 0 ? 'rgba(240, 240, 240, 0.34)' : 'rgba(34, 34, 34, 0.32)';
           wCtx.fillRect(x, 0, 2, wSize);
         }
         // Subtle alternating weave dimple variation for tactile cotton-duck grain
@@ -113,11 +118,11 @@ export class CornerStoreExteriorSystem {
           wSeed = (wSeed * 1664525 + 1013904223) >>> 0;
           return wSeed / 4294967296;
         };
-        for (let i = 0; i < 1800; i++) {
+        for (let i = 0; i < 2200; i++) {
           const rx = Math.floor(wRand() * wSize);
           const ry = Math.floor(wRand() * wSize);
-          const shade = wRand() > 0.5 ? 168 : 92;
-          wCtx.fillStyle = `rgba(${shade}, ${shade}, ${shade}, 0.22)`;
+          const shade = wRand() > 0.5 ? 184 : 76;
+          wCtx.fillStyle = `rgba(${shade}, ${shade}, ${shade}, 0.28)`;
           wCtx.fillRect(rx, ry, 2, 2);
         }
         // Vertical stitched seams aligned to the 12 awning stripes
@@ -125,15 +130,15 @@ export class CornerStoreExteriorSystem {
         const sw = wSize / stripes;
         for (let i = 0; i < stripes; i++) {
           const sx = i * sw;
-          wCtx.fillStyle = 'rgba(28, 28, 28, 0.55)';
+          wCtx.fillStyle = 'rgba(22, 22, 22, 0.65)';
           wCtx.fillRect(sx - 1, 0, 2, wSize);
-          wCtx.fillStyle = 'rgba(228, 228, 228, 0.34)';
+          wCtx.fillStyle = 'rgba(236, 236, 236, 0.44)';
           wCtx.fillRect(sx + 2, 0, 2, wSize);
           // Gentle convex crown highlight across each cloth panel
           const pGrad = wCtx.createLinearGradient(sx, 0, sx + sw, 0);
-          pGrad.addColorStop(0.0, 'rgba(60, 60, 60, 0.16)');
-          pGrad.addColorStop(0.5, 'rgba(210, 210, 210, 0.14)');
-          pGrad.addColorStop(1.0, 'rgba(60, 60, 60, 0.16)');
+          pGrad.addColorStop(0.0, 'rgba(52, 52, 52, 0.22)');
+          pGrad.addColorStop(0.5, 'rgba(220, 220, 220, 0.18)');
+          pGrad.addColorStop(1.0, 'rgba(52, 52, 52, 0.22)');
           wCtx.fillStyle = pGrad;
           wCtx.fillRect(sx, 0, sw, wSize);
         }
@@ -143,7 +148,7 @@ export class CornerStoreExteriorSystem {
           const y0 = 60 + wRand() * (wSize - 120);
           const len = 32 + wRand() * 88;
           const ang = (wRand() - 0.5) * 0.45 + Math.PI * 0.5;
-          wCtx.strokeStyle = k % 2 === 0 ? 'rgba(220, 220, 220, 0.12)' : 'rgba(40, 40, 40, 0.14)';
+          wCtx.strokeStyle = k % 2 === 0 ? 'rgba(228, 228, 228, 0.18)' : 'rgba(34, 34, 34, 0.20)';
           wCtx.lineWidth = 3 + wRand() * 5;
           wCtx.beginPath();
           wCtx.moveTo(x0, y0);
@@ -162,15 +167,18 @@ export class CornerStoreExteriorSystem {
     this.awningMat = makeAnimeToonMaterial({
       color: this.texSet.greenWhiteAwning ? '#869081' : '#4f5d51',
       map: this.texSet.greenWhiteAwning,
-      ...(this.awningWeaveBumpTex ? { bumpMap: this.awningWeaveBumpTex, bumpScale: 0.028 } : {}),
-      roughness: 0.95,
+      ...(this.awningWeaveBumpTex ? { bumpMap: this.awningWeaveBumpTex, bumpScale: 0.048 } : {}),
+      roughness: 0.96,
       metalness: 0.0,
     });
     this.awningMat.side = THREE.FrontSide;
     this.awningMat.needsUpdate = true;
+    this.weatheredSignTex = null;
     this.signMat = makeAnimeToonMaterial({
-      color: this.texSet.signboard ? '#ffffff' : '#f0d692',
+      color: this.texSet.signboard ? '#eee5d4' : '#d8bf82',
       map: this.texSet.signboard,
+      roughness: 0.88,
+      metalness: 0.02,
     });
 
     // Darker, weathered rolling shutter texture (#6a717a base tone + vertical rain-grime streaks + lower splash dust)
@@ -314,9 +322,10 @@ export class CornerStoreExteriorSystem {
       metalness: 0.0,
     });
 
-    // Procedural weathered concrete sidewalk texture (subtle aggregate grain, mortar/expansion seams, base dirt gradient)
+    // Procedural weathered concrete sidewalk texture (crisp aggregate grit, narrow sharp expansion joints, subtle base dirt gradient)
     let frontSidewalkTex: THREE.CanvasTexture | null = null;
     let walkwayConcreteTex: THREE.CanvasTexture | null = null;
+    let concreteGritBumpTex: THREE.CanvasTexture | null = null;
     if (typeof document !== 'undefined') {
       const makeConcreteCanvas = (w: number, h: number, includeWallDirt: boolean): THREE.CanvasTexture | null => {
         const c = document.createElement('canvas');
@@ -324,170 +333,179 @@ export class CornerStoreExteriorSystem {
         c.height = h;
         const ctx = c.getContext('2d');
         if (!ctx) return null;
-        ctx.fillStyle = '#bcb6ab';
+        ctx.fillStyle = '#bab4a9';
         ctx.fillRect(0, 0, w, h);
 
-        // Subtle weathering mottling & aggregate speckles
+        // Weathering mottling & boosted mineral aggregate grit so slabs don't read as flat grey
         let seed = includeWallDirt ? 9123 : 5511;
         const rand = () => {
           seed = (seed * 1664525 + 1013904223) >>> 0;
           return seed / 4294967296;
         };
-        for (let i = 0; i < 65; i++) {
+        for (let i = 0; i < (includeWallDirt ? 90 : 48); i++) {
           const x = rand() * w;
           const y = rand() * h;
-          const r = 18 + rand() * 54;
-          const tone = rand() > 0.5 ? 'rgba(96, 90, 82, 0.055)' : 'rgba(218, 212, 200, 0.055)';
+          const r = 16 + rand() * 48;
+          const tone = rand() > 0.5 ? 'rgba(88, 82, 74, 0.085)' : 'rgba(222, 216, 204, 0.075)';
           ctx.fillStyle = tone;
           ctx.beginPath();
           ctx.arc(x, y, r, 0, Math.PI * 2);
           ctx.fill();
         }
-        for (let i = 0; i < 2400; i++) {
+        // Fine dark/light exposed-sand & pebble grit speckles
+        const gritCount = includeWallDirt ? 4800 : 2000;
+        for (let i = 0; i < gritCount; i++) {
           const x = rand() * w;
           const y = rand() * h;
-          const sz = 1 + Math.floor(rand() * 2);
-          ctx.fillStyle = rand() > 0.5 ? 'rgba(72, 68, 62, 0.08)' : 'rgba(228, 224, 216, 0.07)';
+          const sz = rand() > 0.86 ? 2 : 1;
+          ctx.fillStyle = rand() > 0.46
+            ? `rgba(62, 58, 52, ${0.10 + rand() * 0.12})`
+            : `rgba(232, 228, 218, ${0.08 + rand() * 0.10})`;
           ctx.fillRect(x, y, sz, sz);
         }
+        // Subtle trowel drag micro-streaks for poured-concrete tooth
+        for (let i = 0; i < (includeWallDirt ? 180 : 60); i++) {
+          const x = rand() * w;
+          const y = rand() * h;
+          const len = 10 + rand() * 28;
+          ctx.fillStyle = rand() > 0.5 ? 'rgba(72, 68, 60, 0.045)' : 'rgba(228, 224, 214, 0.04)';
+          ctx.fillRect(x, y, len, 1);
+        }
 
-        // Weathered darker mortar / expansion seam grid with damp dirt bleed & sparse olive-moss patches
+        // Narrow, crisp realistic saw-cut concrete expansion joints (tight bevel + sharp dark crevice)
         const cols = includeWallDirt ? 6 : 2;
         const rows = 2;
         for (let i = 1; i < cols; i++) {
           const x = Math.round((w * i) / cols);
-          // Feathered damp earth stain bleeding outward from joint
-          const jGrad = ctx.createLinearGradient(x - 14, 0, x + 14, 0);
-          jGrad.addColorStop(0.0, 'rgba(46, 42, 34, 0.0)');
-          jGrad.addColorStop(0.42, 'rgba(46, 42, 34, 0.16)');
-          jGrad.addColorStop(0.5, 'rgba(34, 31, 24, 0.42)');
-          jGrad.addColorStop(0.58, 'rgba(46, 42, 34, 0.16)');
-          jGrad.addColorStop(1.0, 'rgba(46, 42, 34, 0.0)');
+          // Very tight recessed lip shadow (only ±3px instead of wide blurry streaks)
+          const jGrad = ctx.createLinearGradient(x - 3, 0, x + 3, 0);
+          jGrad.addColorStop(0.0, 'rgba(42, 38, 32, 0.0)');
+          jGrad.addColorStop(0.5, 'rgba(34, 31, 26, 0.24)');
+          jGrad.addColorStop(1.0, 'rgba(42, 38, 32, 0.0)');
           ctx.fillStyle = jGrad;
-          ctx.fillRect(x - 14, 0, 28, h);
-          // Organic dark moss/dirt tufts clustered along vertical expansion seam
-          for (let m = 0; m < (includeWallDirt ? 26 : 12); m++) {
-            const my = rand() * h;
-            const bias = includeWallDirt && my < h * 0.45 ? 1.35 : 0.85;
-            const mx = x + (rand() - 0.5) * 9 * bias;
-            const rx = 1.5 + rand() * 4.5 * bias;
-            const ry = 3 + rand() * 9;
-            ctx.fillStyle = rand() > 0.38
-              ? `rgba(52, 62, 38, ${0.14 + rand() * 0.22})`
-              : `rgba(42, 36, 28, ${0.16 + rand() * 0.20})`;
-            ctx.beginPath();
-            ctx.ellipse(mx, my, rx, ry, (rand() - 0.5) * 0.5, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.strokeStyle = 'rgba(48, 44, 36, 0.58)';
-          ctx.lineWidth = includeWallDirt ? 3 : 2;
+          ctx.fillRect(x - 3, 0, 6, h);
+          // Crisp dark saw-cut joint line
+          ctx.strokeStyle = 'rgba(36, 33, 28, 0.78)';
+          ctx.lineWidth = includeWallDirt ? 1.6 : 1.3;
           ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, h);
+          ctx.moveTo(x + 0.5, 0);
+          ctx.lineTo(x + 0.5, h);
           ctx.stroke();
-          ctx.strokeStyle = 'rgba(220, 215, 204, 0.20)';
+          // Sharp sunlit chamfer highlight on adjacent slab edge
+          ctx.strokeStyle = 'rgba(228, 224, 212, 0.34)';
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(x + 2, 0);
           ctx.lineTo(x + 2, h);
           ctx.stroke();
+          // Sparse tiny moss/dirt flecks tucked tightly inside the crevice
+          for (let m = 0; m < (includeWallDirt ? 14 : 6); m++) {
+            const my = rand() * h;
+            const mx = x + (rand() - 0.5) * 3.0;
+            const rx = 0.8 + rand() * 1.4;
+            const ry = 1.5 + rand() * 4.0;
+            ctx.fillStyle = rand() > 0.42
+              ? `rgba(54, 64, 38, ${0.18 + rand() * 0.20})`
+              : `rgba(40, 35, 28, ${0.18 + rand() * 0.18})`;
+            ctx.beginPath();
+            ctx.ellipse(mx, my, rx, ry, (rand() - 0.5) * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         for (let j = 1; j < rows; j++) {
           const y = Math.round((h * j) / rows);
-          const jGradH = ctx.createLinearGradient(0, y - 12, 0, y + 12);
-          jGradH.addColorStop(0.0, 'rgba(44, 40, 32, 0.0)');
-          jGradH.addColorStop(0.42, 'rgba(44, 40, 32, 0.16)');
-          jGradH.addColorStop(0.5, 'rgba(32, 29, 23, 0.42)');
-          jGradH.addColorStop(0.58, 'rgba(44, 40, 32, 0.16)');
-          jGradH.addColorStop(1.0, 'rgba(44, 40, 32, 0.0)');
+          const jGradH = ctx.createLinearGradient(0, y - 3, 0, y + 3);
+          jGradH.addColorStop(0.0, 'rgba(42, 38, 32, 0.0)');
+          jGradH.addColorStop(0.5, 'rgba(32, 29, 24, 0.22)');
+          jGradH.addColorStop(1.0, 'rgba(42, 38, 32, 0.0)');
           ctx.fillStyle = jGradH;
-          ctx.fillRect(0, y - 12, w, 24);
-          for (let m = 0; m < (includeWallDirt ? 48 : 14); m++) {
-            const mx = rand() * w;
-            const my = y + (rand() - 0.5) * 8;
-            const rx = 3 + rand() * 10;
-            const ry = 1.5 + rand() * 3.8;
-            ctx.fillStyle = rand() > 0.36
-              ? `rgba(54, 66, 38, ${0.13 + rand() * 0.20})`
-              : `rgba(42, 36, 28, ${0.15 + rand() * 0.18})`;
-            ctx.beginPath();
-            ctx.ellipse(mx, my, rx, ry, (rand() - 0.5) * 0.3, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.strokeStyle = 'rgba(48, 44, 36, 0.56)';
-          ctx.lineWidth = includeWallDirt ? 3 : 2;
+          ctx.fillRect(0, y - 3, w, 6);
+          ctx.strokeStyle = 'rgba(36, 33, 28, 0.74)';
+          ctx.lineWidth = includeWallDirt ? 1.5 : 1.2;
           ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(w, y);
+          ctx.moveTo(0, y + 0.5);
+          ctx.lineTo(w, y + 0.5);
           ctx.stroke();
-          ctx.strokeStyle = 'rgba(220, 215, 204, 0.18)';
+          ctx.strokeStyle = 'rgba(228, 224, 212, 0.30)';
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(0, y + 2);
           ctx.lineTo(w, y + 2);
           ctx.stroke();
+          for (let m = 0; m < (includeWallDirt ? 20 : 8); m++) {
+            const mx = rand() * w;
+            const my = y + (rand() - 0.5) * 2.8;
+            const rx = 1.5 + rand() * 4.0;
+            const ry = 0.8 + rand() * 1.4;
+            ctx.fillStyle = rand() > 0.40
+              ? `rgba(54, 64, 38, ${0.16 + rand() * 0.18})`
+              : `rgba(40, 35, 28, ${0.16 + rand() * 0.18})`;
+            ctx.beginPath();
+            ctx.ellipse(mx, my, rx, ry, (rand() - 0.5) * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         if (includeWallDirt) {
           // Canvas y=0 maps to -Z (storefront base wall/plinth edge) on BoxGeometry +Y face
-          const baseGrad = ctx.createLinearGradient(0, 0, 0, h * 0.56);
-          baseGrad.addColorStop(0.0, 'rgba(34, 30, 24, 0.62)');
-          baseGrad.addColorStop(0.22, 'rgba(46, 42, 34, 0.36)');
-          baseGrad.addColorStop(0.55, 'rgba(56, 52, 42, 0.14)');
+          const baseGrad = ctx.createLinearGradient(0, 0, 0, h * 0.52);
+          baseGrad.addColorStop(0.0, 'rgba(32, 28, 22, 0.56)');
+          baseGrad.addColorStop(0.22, 'rgba(44, 40, 32, 0.30)');
+          baseGrad.addColorStop(0.55, 'rgba(54, 50, 40, 0.10)');
           baseGrad.addColorStop(1.0, 'rgba(62, 56, 48, 0.0)');
           ctx.fillStyle = baseGrad;
-          ctx.fillRect(0, 0, w, h * 0.56);
+          ctx.fillRect(0, 0, w, h * 0.52);
           // Subtle shaded moss & damp dirt specks hugging the storefront threshold wall line
-          for (let m = 0; m < 64; m++) {
+          for (let m = 0; m < 44; m++) {
             const mx = rand() * w;
-            const my = Math.pow(rand(), 1.8) * h * 0.24;
-            const rx = 5 + rand() * 18;
-            const ry = 2 + rand() * 6;
+            const my = Math.pow(rand(), 2.0) * h * 0.20;
+            const rx = 3 + rand() * 12;
+            const ry = 1.5 + rand() * 4.5;
             ctx.fillStyle = rand() > 0.42
-              ? `rgba(48, 60, 35, ${0.14 + rand() * 0.18})`
-              : `rgba(38, 33, 26, ${0.16 + rand() * 0.22})`;
+              ? `rgba(48, 60, 35, ${0.12 + rand() * 0.16})`
+              : `rgba(38, 33, 26, ${0.14 + rand() * 0.18})`;
             ctx.beginPath();
             ctx.ellipse(mx, my, rx, ry, (rand() - 0.5) * 0.25, 0, Math.PI * 2);
             ctx.fill();
           }
           // Subtle rain drip-line stain directly beneath the awning front lip (~y = h * 0.49)
           const dripY = h * 0.50;
-          const dripGrad = ctx.createLinearGradient(0, dripY - 12, 0, dripY + 14);
+          const dripGrad = ctx.createLinearGradient(0, dripY - 8, 0, dripY + 10);
           dripGrad.addColorStop(0.0, 'rgba(44, 40, 32, 0.0)');
-          dripGrad.addColorStop(0.5, 'rgba(44, 42, 34, 0.18)');
+          dripGrad.addColorStop(0.5, 'rgba(44, 42, 34, 0.12)');
           dripGrad.addColorStop(1.0, 'rgba(44, 40, 32, 0.0)');
           ctx.fillStyle = dripGrad;
-          ctx.fillRect(w * 0.03, dripY - 12, w * 0.62, 26);
+          ctx.fillRect(w * 0.03, dripY - 8, w * 0.62, 18);
           // Foot-traffic wear / oil scuff blotches in front of shutter threshold
           for (let s = 0; s < 16; s++) {
             const sx = w * (0.14 + rand() * 0.34);
             const sy = h * (0.08 + rand() * 0.36);
             ctx.fillStyle = `rgba(42, 38, 32, ${0.06 + rand() * 0.09})`;
             ctx.beginPath();
-            ctx.ellipse(sx, sy, 8 + rand() * 20, 4 + rand() * 11, (rand() - 0.5) * 0.8, 0, Math.PI * 2);
+            ctx.ellipse(sx, sy, 8 + rand() * 18, 4 + rand() * 10, (rand() - 0.5) * 0.8, 0, Math.PI * 2);
             ctx.fill();
           }
-          // Subtle branching hairline cracks off expansion seams
-          ctx.strokeStyle = 'rgba(46, 42, 36, 0.34)';
-          ctx.lineWidth = 1.2;
+          // Subtle crisp hairline cracks off expansion seams
+          ctx.strokeStyle = 'rgba(40, 36, 30, 0.42)';
+          ctx.lineWidth = 0.9;
           for (let cIdx = 1; cIdx < cols; cIdx += 2) {
             let cxP = Math.round((w * cIdx) / cols);
             let cyP = h * (0.25 + rand() * 0.5);
             ctx.beginPath();
             ctx.moveTo(cxP, cyP);
             for (let seg = 0; seg < 6; seg++) {
-              cxP += (cIdx % 4 === 1 ? 1 : -1) * (6 + rand() * 14);
-              cyP += (rand() - 0.5) * 14;
+              cxP += (cIdx % 4 === 1 ? 1 : -1) * (5 + rand() * 12);
+              cyP += (rand() - 0.5) * 12;
               ctx.lineTo(cxP, cyP);
             }
             ctx.stroke();
           }
           // Subtle curb-edge wear along street side (y=h)
-          const curbGrad = ctx.createLinearGradient(0, h * 0.82, 0, h);
+          const curbGrad = ctx.createLinearGradient(0, h * 0.84, 0, h);
           curbGrad.addColorStop(0.0, 'rgba(52, 48, 40, 0.0)');
-          curbGrad.addColorStop(1.0, 'rgba(48, 46, 38, 0.28)');
+          curbGrad.addColorStop(1.0, 'rgba(48, 46, 38, 0.24)');
           ctx.fillStyle = curbGrad;
-          ctx.fillRect(0, h * 0.82, w, h * 0.18);
+          ctx.fillRect(0, h * 0.84, w, h * 0.16);
         }
 
         const tex = new THREE.CanvasTexture(c);
@@ -502,6 +520,36 @@ export class CornerStoreExteriorSystem {
       };
       frontSidewalkTex = makeConcreteCanvas(1024, 256, true);
       walkwayConcreteTex = makeConcreteCanvas(256, 256, false);
+
+      // Subtle concrete aggregate grit bump map for poured-slab tooth under raking sunlight
+      const gbCanvas = document.createElement('canvas');
+      gbCanvas.width = 256;
+      gbCanvas.height = 256;
+      const gbCtx = gbCanvas.getContext('2d');
+      if (gbCtx) {
+        gbCtx.fillStyle = '#808080';
+        gbCtx.fillRect(0, 0, 256, 256);
+        let gbSeed = 6421;
+        const gbRand = () => {
+          gbSeed = (gbSeed * 1664525 + 1013904223) >>> 0;
+          return gbSeed / 4294967296;
+        };
+        for (let i = 0; i < 6200; i++) {
+          const x = Math.floor(gbRand() * 256);
+          const y = Math.floor(gbRand() * 256);
+          const sz = gbRand() > 0.82 ? 2 : 1;
+          const v = 76 + Math.floor(gbRand() * 108);
+          gbCtx.fillStyle = `rgb(${v},${v},${v})`;
+          gbCtx.fillRect(x, y, sz, sz);
+        }
+        concreteGritBumpTex = new THREE.CanvasTexture(gbCanvas);
+        concreteGritBumpTex.wrapS = THREE.RepeatWrapping;
+        concreteGritBumpTex.wrapT = THREE.RepeatWrapping;
+        concreteGritBumpTex.repeat.set(6, 2);
+        if (quality === 'high') concreteGritBumpTex.anisotropy = 4;
+        concreteGritBumpTex.needsUpdate = true;
+        this.extraDisposables.push(concreteGritBumpTex);
+      }
     }
 
     const darkTimberMat = new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.78 });
@@ -527,12 +575,14 @@ export class CornerStoreExteriorSystem {
     const concreteMat = new THREE.MeshStandardMaterial({
       color: walkwayConcreteTex ? '#ffffff' : '#b9b3a7',
       ...(walkwayConcreteTex ? { map: walkwayConcreteTex } : {}),
-      roughness: 0.95,
+      ...(concreteGritBumpTex ? { bumpMap: concreteGritBumpTex, bumpScale: 0.012 } : {}),
+      roughness: 0.96,
     });
     const frontSidewalkMat = new THREE.MeshStandardMaterial({
       color: frontSidewalkTex ? '#ffffff' : '#b9b3a7',
       ...(frontSidewalkTex ? { map: frontSidewalkTex } : {}),
-      roughness: 0.95,
+      ...(concreteGritBumpTex ? { bumpMap: concreteGritBumpTex, bumpScale: 0.015 } : {}),
+      roughness: 0.96,
     });
     const plinthConcreteMat = new THREE.MeshStandardMaterial({ color: '#736f67', roughness: 0.93 });
     const plinthLipMat = new THREE.MeshStandardMaterial({ color: '#5c5851', roughness: 0.94 });
@@ -545,7 +595,7 @@ export class CornerStoreExteriorSystem {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
-    // Procedural feathered moss & damp dirt seam texture for sidewalk expansion joints
+    // Narrow crisp saw-cut concrete expansion joint overlay (replaces blurry wide dark smear)
     let mossSeamTex: THREE.CanvasTexture | null = null;
     if (typeof document !== 'undefined') {
       const mc = document.createElement('canvas');
@@ -555,11 +605,12 @@ export class CornerStoreExteriorSystem {
       if (mCtx) {
         mCtx.clearRect(0, 0, 64, 512);
         const bg = mCtx.createLinearGradient(0, 0, 64, 0);
-        bg.addColorStop(0.0, 'rgba(44, 40, 32, 0.0)');
-        bg.addColorStop(0.28, 'rgba(46, 44, 34, 0.24)');
-        bg.addColorStop(0.5, 'rgba(28, 25, 19, 0.68)');
-        bg.addColorStop(0.72, 'rgba(46, 44, 34, 0.24)');
-        bg.addColorStop(1.0, 'rgba(44, 40, 32, 0.0)');
+        bg.addColorStop(0.0, 'rgba(38, 34, 28, 0.0)');
+        bg.addColorStop(0.32, 'rgba(40, 36, 30, 0.08)');
+        bg.addColorStop(0.45, 'rgba(30, 27, 22, 0.72)');
+        bg.addColorStop(0.55, 'rgba(30, 27, 22, 0.72)');
+        bg.addColorStop(0.68, 'rgba(224, 218, 206, 0.16)');
+        bg.addColorStop(1.0, 'rgba(38, 34, 28, 0.0)');
         mCtx.fillStyle = bg;
         mCtx.fillRect(0, 0, 64, 512);
         let mSeed = 2819;
@@ -567,16 +618,16 @@ export class CornerStoreExteriorSystem {
           mSeed = (mSeed * 1664525 + 1013904223) >>> 0;
           return mSeed / 4294967296;
         };
-        for (let k = 0; k < 140; k++) {
+        for (let k = 0; k < 64; k++) {
           const my = mRand() * 512;
-          const mx = 32 + (mRand() - 0.5) * 28;
-          const rx = 2.5 + mRand() * 7.5;
-          const ry = 4 + mRand() * 14;
-          mCtx.fillStyle = mRand() > 0.34
-            ? `rgba(52, 68, 36, ${0.22 + mRand() * 0.28})`
-            : `rgba(38, 33, 25, ${0.20 + mRand() * 0.26})`;
+          const mx = 32 + (mRand() - 0.5) * 10;
+          const rx = 1.2 + mRand() * 3.0;
+          const ry = 2 + mRand() * 6;
+          mCtx.fillStyle = mRand() > 0.38
+            ? `rgba(50, 64, 34, ${0.18 + mRand() * 0.20})`
+            : `rgba(34, 29, 22, ${0.18 + mRand() * 0.20})`;
           mCtx.beginPath();
-          mCtx.ellipse(mx, my, rx, ry, (mRand() - 0.5) * 0.4, 0, Math.PI * 2);
+          mCtx.ellipse(mx, my, rx, ry, (mRand() - 0.5) * 0.25, 0, Math.PI * 2);
           mCtx.fill();
         }
         mossSeamTex = new THREE.CanvasTexture(mc);
@@ -591,7 +642,7 @@ export class CornerStoreExteriorSystem {
       color: mossSeamTex ? '#ffffff' : '#3a422b',
       ...(mossSeamTex ? { map: mossSeamTex } : {}),
       transparent: true,
-      opacity: mossSeamTex ? 0.88 : 0.42,
+      opacity: mossSeamTex ? 0.78 : 0.36,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -601,7 +652,7 @@ export class CornerStoreExteriorSystem {
       color: mossSeamTex ? '#989a8d' : '#4a473a',
       ...(mossSeamTex ? { map: mossSeamTex } : {}),
       transparent: true,
-      opacity: mossSeamTex ? 0.42 : 0.22,
+      opacity: mossSeamTex ? 0.20 : 0.14,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -613,9 +664,52 @@ export class CornerStoreExteriorSystem {
     const metalMat = new THREE.MeshStandardMaterial({ color: '#5d6670', roughness: 0.50, metalness: 0.46 });
     const fenceWoodMat = new THREE.MeshStandardMaterial({ color: '#8c6744', roughness: 0.82 });
 
-    // Aged weathered cedar crate & authentic dark-emerald beer/ramune bottle materials
-    const weatheredCrateWoodMat = new THREE.MeshStandardMaterial({ color: '#8e6f4a', roughness: 0.90, metalness: 0.0 });
-    const weatheredCrateDarkWoodMat = new THREE.MeshStandardMaterial({ color: '#634c32', roughness: 0.92, metalness: 0.0 });
+    // Muted aged dark-oak/cedar crate grain bump + weathered materials (#624c35) & dark-emerald bottle glass
+    let crateGrainBumpTex: THREE.CanvasTexture | null = null;
+    if (typeof document !== 'undefined') {
+      const cg = document.createElement('canvas');
+      cg.width = 128;
+      cg.height = 128;
+      const cgCtx = cg.getContext('2d');
+      if (cgCtx) {
+        cgCtx.fillStyle = '#808080';
+        cgCtx.fillRect(0, 0, 128, 128);
+        let cSeed = 8821;
+        const cRand = () => {
+          cSeed = (cSeed * 1664525 + 1013904223) >>> 0;
+          return cSeed / 4294967296;
+        };
+        for (let y = 0; y < 128; y += 2) {
+          const v = 96 + Math.floor(cRand() * 64);
+          cgCtx.fillStyle = `rgb(${v},${v},${v})`;
+          cgCtx.fillRect(0, y, 128, 2);
+        }
+        for (let k = 0; k < 28; k++) {
+          const x = cRand() * 128;
+          const y = cRand() * 128;
+          const len = 18 + cRand() * 54;
+          cgCtx.fillStyle = cRand() > 0.5 ? 'rgba(42, 42, 42, 0.35)' : 'rgba(195, 195, 195, 0.25)';
+          cgCtx.fillRect(x, y, len, 1);
+        }
+        crateGrainBumpTex = new THREE.CanvasTexture(cg);
+        crateGrainBumpTex.wrapS = THREE.RepeatWrapping;
+        crateGrainBumpTex.wrapT = THREE.RepeatWrapping;
+        crateGrainBumpTex.needsUpdate = true;
+        this.extraDisposables.push(crateGrainBumpTex);
+      }
+    }
+    const weatheredCrateWoodMat = new THREE.MeshStandardMaterial({
+      color: '#624c35',
+      ...(crateGrainBumpTex ? { bumpMap: crateGrainBumpTex, bumpScale: 0.016 } : {}),
+      roughness: 0.93,
+      metalness: 0.0,
+    });
+    const weatheredCrateDarkWoodMat = new THREE.MeshStandardMaterial({
+      color: '#433322',
+      ...(crateGrainBumpTex ? { bumpMap: crateGrainBumpTex, bumpScale: 0.018 } : {}),
+      roughness: 0.95,
+      metalness: 0.0,
+    });
     const emeraldBottleMat = new THREE.MeshPhysicalMaterial({
       color: '#1e4527',
       roughness: 0.18,
@@ -623,7 +717,7 @@ export class CornerStoreExteriorSystem {
       clearcoat: 0.85,
       clearcoatRoughness: 0.18,
     });
-    const bottleCapMat = new THREE.MeshStandardMaterial({ color: '#9c4338', roughness: 0.48, metalness: 0.25 });
+    const bottleCapMat = new THREE.MeshStandardMaterial({ color: '#8f3c32', roughness: 0.52, metalness: 0.22 });
     this.extraDisposables.push(
       weatheredCedarMat,
       shutterRubberMat,
@@ -684,6 +778,53 @@ export class CornerStoreExteriorSystem {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
+    // Strong dark feathered square contact AO skirt directly underneath wooden bottle crates
+    let crateAoTex: THREE.CanvasTexture | null = null;
+    if (typeof document !== 'undefined') {
+      const caSize = 128;
+      const caCanvas = document.createElement('canvas');
+      caCanvas.width = caSize;
+      caCanvas.height = caSize;
+      const caCtx = caCanvas.getContext('2d');
+      if (caCtx) {
+        caCtx.clearRect(0, 0, caSize, caSize);
+        const radGrad = caCtx.createRadialGradient(
+          caSize * 0.5,
+          caSize * 0.5,
+          caSize * 0.14,
+          caSize * 0.5,
+          caSize * 0.5,
+          caSize * 0.50
+        );
+        radGrad.addColorStop(0.0, 'rgba(14, 11, 8, 0.78)');
+        radGrad.addColorStop(0.45, 'rgba(18, 14, 10, 0.56)');
+        radGrad.addColorStop(0.76, 'rgba(22, 18, 14, 0.20)');
+        radGrad.addColorStop(1.0, 'rgba(22, 18, 14, 0.0)');
+        caCtx.fillStyle = radGrad;
+        caCtx.fillRect(0, 0, caSize, caSize);
+        // Tighter rectangular shadow core directly hugging the square crate base footprint
+        caCtx.fillStyle = 'rgba(12, 9, 7, 0.42)';
+        const inset = Math.round(caSize * 0.22);
+        const core = caSize - inset * 2;
+        caCtx.fillRect(inset, inset, core, core);
+        crateAoTex = new THREE.CanvasTexture(caCanvas);
+        crateAoTex.wrapS = THREE.ClampToEdgeWrapping;
+        crateAoTex.wrapT = THREE.ClampToEdgeWrapping;
+        crateAoTex.needsUpdate = true;
+        this.extraDisposables.push(crateAoTex);
+      }
+    }
+    const crateAoMat = new THREE.MeshBasicMaterial({
+      color: crateAoTex ? '#ffffff' : '#120e0b',
+      transparent: true,
+      opacity: crateAoTex ? 1.0 : 0.46,
+      ...(crateAoTex ? { map: crateAoTex } : {}),
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    });
+    this.extraDisposables.push(crateAoMat);
 
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: '#cbe8fa',
@@ -693,19 +834,21 @@ export class CornerStoreExteriorSystem {
       opacity: 0.44,
       clearcoat: 0.85,
     });
-    const skyWindowGlassMat = new THREE.MeshPhysicalMaterial({
-      color: '#213344',
-      emissive: '#000000',
-      emissiveIntensity: 0,
-      roughness: 0.26,
-      metalness: 0.18,
-      transparent: true,
-      opacity: 0.56,
-      depthWrite: false,
-      clearcoat: 0.22,
-      clearcoatRoughness: 0.28,
-      envMapIntensity: 0.32,
-    });
+    const skyWindowGlassMat = applyArchitecturalGlassFresnel(
+      new THREE.MeshPhysicalMaterial({
+        color: '#213344',
+        emissive: '#000000',
+        emissiveIntensity: 0,
+        roughness: 0.18,
+        metalness: 0.14,
+        transparent: true,
+        opacity: 0.50,
+        depthWrite: false,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.20,
+        envMapIntensity: 0.46,
+      })
+    );
     const frostedDoorGlassMat = new THREE.MeshPhysicalMaterial({
       color: '#b8d2e2',
       roughness: 0.28,
@@ -918,8 +1061,8 @@ export class CornerStoreExteriorSystem {
     addMesh(new THREE.BoxGeometry(14.4, 0.07, 3.4), concreteMat, cx, 0.035, minZ - 1.7, 0, 0, 0, false);
     addMesh(new THREE.BoxGeometry(15.8, 0.1, 0.16), stoneStepMat, cx + 0.4, 0.05, maxZ + 3.12, 0, 0, 0, false);
 
-    // Subtle weathered moss-dirt expansion seam strips across the front sidewalk slab + threshold & drip-line grime
-    const seamGeoZ = new THREE.PlaneGeometry(0.115, 3.18);
+    // Narrow crisp saw-cut expansion seam strips across the front sidewalk slab + tight threshold crevice
+    const seamGeoZ = new THREE.PlaneGeometry(0.028, 3.18);
     seamGeoZ.rotateX(-Math.PI * 0.5);
     for (let i = 1; i < 6; i++) {
       const sx = cx + 0.4 - 7.9 + (15.8 * i) / 6;
@@ -927,21 +1070,21 @@ export class CornerStoreExteriorSystem {
       sm.receiveShadow = false;
       sm.userData.__skipAnimeOutline = true;
     }
-    const seamGeoX = new THREE.PlaneGeometry(0.115, 15.76);
+    const seamGeoX = new THREE.PlaneGeometry(0.028, 15.76);
     seamGeoX.rotateX(-Math.PI * 0.5);
     seamGeoX.rotateY(Math.PI * 0.5);
     const smMid = addMesh(seamGeoX, mossSeamMat, cx + 0.4, 0.082, maxZ + 1.55, 0, 0, 0, false);
     smMid.receiveShadow = false;
     smMid.userData.__skipAnimeOutline = true;
-    // Subtle dark moss/dirt crevice seam tucked right along the storefront threshold base
-    const threshSeamGeo = new THREE.PlaneGeometry(0.18, 14.3);
+    // Tight dark crevice seam tucked right along the storefront threshold base
+    const threshSeamGeo = new THREE.PlaneGeometry(0.065, 14.3);
     threshSeamGeo.rotateX(-Math.PI * 0.5);
     threshSeamGeo.rotateY(Math.PI * 0.5);
-    const smThresh = addMesh(threshSeamGeo, mossSeamMat, cx, 0.083, maxZ + 0.19, 0, 0, 0, false);
+    const smThresh = addMesh(threshSeamGeo, mossSeamMat, cx, 0.083, maxZ + 0.14, 0, 0, 0, false);
     smThresh.receiveShadow = false;
     smThresh.userData.__skipAnimeOutline = true;
     // Faint rain drip-line stain directly beneath the awning front scalloped lip
-    const dripGeo = new THREE.PlaneGeometry(0.24, 9.6);
+    const dripGeo = new THREE.PlaneGeometry(0.14, 9.6);
     dripGeo.rotateX(-Math.PI * 0.5);
     dripGeo.rotateY(Math.PI * 0.5);
     const smDrip = addMesh(dripGeo, dripLineMat, 0.15, 0.0825, maxZ + 1.62, 0, 0, 0, false);
@@ -1211,8 +1354,8 @@ export class CornerStoreExteriorSystem {
     // Curved fabric side gussets following the exact catenary top sag profile on left & right ends
     const sideFlapMat = makeAnimeToonMaterial({
       color: '#465445',
-      ...(this.awningWeaveBumpTex ? { bumpMap: this.awningWeaveBumpTex, bumpScale: 0.020 } : {}),
-      roughness: 0.95,
+      ...(this.awningWeaveBumpTex ? { bumpMap: this.awningWeaveBumpTex, bumpScale: 0.042 } : {}),
+      roughness: 0.96,
       metalness: 0.0,
       side: THREE.DoubleSide,
     });
@@ -1379,9 +1522,9 @@ export class CornerStoreExteriorSystem {
         const scallopMat = makeAnimeToonMaterial({
           color: '#869081',
           map: scallopTex,
-          ...(this.awningWeaveBumpTex ? { bumpMap: this.awningWeaveBumpTex, bumpScale: 0.018 } : {}),
+          ...(this.awningWeaveBumpTex ? { bumpMap: this.awningWeaveBumpTex, bumpScale: 0.040 } : {}),
           side: THREE.DoubleSide,
-          roughness: 0.95,
+          roughness: 0.96,
           metalness: 0.0,
         });
         scallopMat.alphaTest = 0.45;
@@ -1453,10 +1596,28 @@ export class CornerStoreExteriorSystem {
     frontValanceBar.userData.__skipAnimeOutline = true;
 
     // Wooden shop signboard ("剛田商店") shifted ~1.15m leftward toward shop entrance center
-    // so the full characters read cleanly inside a 1080×1920 vertical frame
+    // Framed with recessed dark-wood perimeter rails & overhanging top shadow lip so it reads as aged timber
     const signX = shopCx - 1.15;
     addMesh(new THREE.BoxGeometry(3.2, 0.44, 0.09), darkTimberMat, signX, 3.24, maxZ + 1.15);
-    addMesh(new THREE.PlaneGeometry(3.04, 0.34), this.signMat, signX, 3.24, maxZ + 1.205, 0, 0, 0, false);
+    addMesh(new THREE.PlaneGeometry(3.04, 0.34), this.signMat, signX, 3.24, maxZ + 1.199, 0, 0, 0, false);
+    // Physical overhanging dark-wood top rain-cap shadow lip, bottom rail & side stiles
+    addMesh(new THREE.BoxGeometry(3.26, 0.056, 0.14), darkTimberMat, signX, 3.438, maxZ + 1.175);
+    addMesh(new THREE.BoxGeometry(3.22, 0.050, 0.125), darkTimberMat, signX, 3.042, maxZ + 1.168);
+    addMesh(new THREE.BoxGeometry(0.09, 0.44, 0.125), darkTimberMat, signX - 1.56, 3.24, maxZ + 1.168);
+    addMesh(new THREE.BoxGeometry(0.09, 0.44, 0.125), darkTimberMat, signX + 1.56, 3.24, maxZ + 1.168);
+    const signLipShadowMat = new THREE.MeshBasicMaterial({
+      color: '#18120c',
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    this.extraDisposables.push(signLipShadowMat);
+    const signLipShadow = addMesh(new THREE.PlaneGeometry(3.04, 0.052), signLipShadowMat, signX, 3.384, maxZ + 1.202, 0, 0, 0, false);
+    signLipShadow.receiveShadow = false;
+    signLipShadow.userData.__skipAnimeOutline = true;
     for (const bx of [signX - 1.05, signX + 1.05]) {
       addMesh(new THREE.BoxGeometry(0.08, 0.08, 0.28), darkTimberMat, bx, 3.3, maxZ + 0.98, 0, 0, 0, false);
     }

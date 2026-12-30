@@ -221,27 +221,52 @@ export class MaterialLibrary {
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const idx = (y * size + x) * 4;
-          // Gentle broad plaster tone variation + subtle horizontal trowel sweep + crisp stucco sand grain
+          // Broad organic warmth variation + horizontal trowel sweep + crisp stucco mineral sand grit
           const broad = tileNoise(x, y, 4, 4, 11) - 0.5;
           const trowel = tileNoise(x, y, 8, 24, 29) - 0.5;
           const med = tileNoise(x, y, 32, 32, 47) - 0.5;
+          const fine = tileNoise(x, y, 96, 96, 61) - 0.5;
           const grain = hash2(x, y, 83) - 0.5;
+          const speck = hash2(x, y, 137);
 
-          const toneDelta = broad * 11 + trowel * 7 + med * 6 + grain * 9;
-          const warmShift = broad * 2.5;
+          let toneDelta = broad * 12 + trowel * 8 + med * 8 + fine * 9 + grain * 13;
+          let bv = 128 + trowel * 46 + med * 52 + fine * 54 + grain * 74;
+
+          // Subtle natural stucco sand pores & rare warm silica glints
+          if (speck > 0.985) {
+            toneDelta -= 14;
+            bv -= 42;
+          } else if (speck < 0.015) {
+            toneDelta += 11;
+            bv += 32;
+          }
+
+          // Delicate organic warmth drift so close-up walls never read as flat smooth drywall
+          const warmShift = broad * 5.2 + med * 2.4;
           data[idx] = Math.max(0, Math.min(255, data[idx] + toneDelta + warmShift));
-          data[idx + 1] = Math.max(0, Math.min(255, data[idx + 1] + toneDelta + warmShift * 0.4));
-          data[idx + 2] = Math.max(0, Math.min(255, data[idx + 2] + toneDelta - warmShift * 0.8));
+          data[idx + 1] = Math.max(0, Math.min(255, data[idx + 1] + toneDelta + warmShift * 0.42));
+          data[idx + 2] = Math.max(0, Math.min(255, data[idx + 2] + toneDelta - warmShift * 0.85));
 
-          const bv = Math.max(0, Math.min(255, 128 + trowel * 38 + med * 42 + grain * 56));
-          bdata[idx] = bv;
-          bdata[idx + 1] = bv;
-          bdata[idx + 2] = bv;
+          const bClamped = Math.max(0, Math.min(255, bv));
+          bdata[idx] = bClamped;
+          bdata[idx + 1] = bClamped;
+          bdata[idx + 2] = bClamped;
           bdata[idx + 3] = 255;
         }
       }
       ctx.putImageData(img, 0, 0);
       bctx.putImageData(bimg, 0, 0);
+
+      // Fine mineral sand aggregate flecks across albedo & bump for crisp close-up stucco relief
+      for (let i = 0; i < 2400; i++) {
+        const fx = Math.floor(hash2(i, 5, 223) * size);
+        const fy = Math.floor(hash2(i, 13, 223) * size);
+        const sz = i % 8 === 0 ? 2 : 1;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(250, 243, 230, 0.14)' : 'rgba(66, 56, 44, 0.13)';
+        ctx.fillRect(fx, fy, sz, sz);
+        bctx.fillStyle = i % 3 === 0 ? 'rgba(212, 212, 212, 0.24)' : 'rgba(54, 54, 54, 0.26)';
+        bctx.fillRect(fx, fy, sz, sz);
+      }
 
       // Delicate eave rain-shadow & soot patina at top edge
       const topGrad = ctx.createLinearGradient(0, 0, 0, 74);
@@ -286,8 +311,8 @@ export class MaterialLibrary {
       return makeAnimeToonMaterial({
         map: tex,
         bumpMap: bumpTex,
-        bumpScale: 0.018,
-        roughness: 0.88,
+        bumpScale: 0.028,
+        roughness: 0.90,
         metalness: 0.0,
       });
     }) as THREE.MeshStandardMaterial;
@@ -1118,8 +1143,8 @@ export class MaterialLibrary {
         makeAnimeToonMaterial({
           map: tex,
           bumpMap: bumpTex,
-          bumpScale: 0.030,
-          roughness: 0.91,
+          bumpScale: 0.038,
+          roughness: 0.92,
           metalness: 0.0,
         }) as THREE.MeshStandardMaterial,
         `conc_${baseColor}`,
@@ -1129,7 +1154,7 @@ export class MaterialLibrary {
         0.055
       );
       const prevCompile = mat.onBeforeCompile;
-      mat.customProgramCacheKey = () => `conc_oil_wear_${baseColor}`;
+      mat.customProgramCacheKey = () => `conc_oil_wear_grit_v2_${baseColor}`;
       mat.onBeforeCompile = (shader, renderer) => {
         if (prevCompile) prevCompile(shader, renderer);
         shader.vertexShader =
@@ -1140,7 +1165,12 @@ export class MaterialLibrary {
             vConcWearPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
           );
         shader.fragmentShader =
-          'varying vec3 vConcWearPos;\n' +
+          `varying vec3 vConcWearPos;
+          float _concHash21(vec2 p) {
+            vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+            p3 += dot(p3, p3.yzx + 33.33);
+            return fract((p3.x + p3.y) * p3.z);
+          }\n` +
           shader.fragmentShader
             .replace(
               '#include <map_fragment>',
@@ -1150,7 +1180,21 @@ export class MaterialLibrary {
                 float _oilBand = pow(0.5 + 0.5 * sin(_cwp.x * 1.45 + sin(_cwp.y * 0.13) * 0.65), 4.0);
                 float _oilBreak = smoothstep(0.25, 0.82, 0.5 + 0.5 * sin(_cwp.y * 0.27 + _cwp.x * 0.19) * cos(_cwp.x * 0.11 - _cwp.y * 0.23));
                 float _oilMask = _oilBand * _oilBreak;
-                diffuseColor.rgb *= (1.0 - _oilMask * 0.045);
+
+                // Crisp subtle fine-grain world-space poured concrete mineral grit (~2 cm & ~7 cm)
+                float _cDist = length(cameraPosition - vConcWearPos);
+                float _cFadeFine = 1.0 - smoothstep(14.0, 56.0, _cDist);
+                float _cFadeCoarse = 1.0 - smoothstep(26.0, 96.0, _cDist);
+                mat2 _cRot = mat2(0.84, -0.54, 0.54, 0.84);
+                float _cg2 = _concHash21(floor(_cwp * 50.0)) - 0.5;
+                float _cg7 = _concHash21(floor((_cRot * _cwp) * 14.3) + vec2(11.7, 29.3)) - 0.5;
+                float _cgSpeck = _concHash21(floor(_cwp * 50.0) + vec2(73.1, 19.9));
+                float _cPore = smoothstep(0.11, 0.0, _cgSpeck) * 0.045;
+                float _cQuartz = smoothstep(0.89, 1.0, _cgSpeck) * 0.040;
+                float _cGrit = clamp((_cg2 * 0.095 + _cQuartz - _cPore) * _cFadeFine + _cg7 * 0.055 * _cFadeCoarse, -0.085, 0.085);
+
+                vec3 _cTint = vec3(1.0 + _cGrit * 1.02, 1.0 + _cGrit, 1.0 + _cGrit * 0.96);
+                diffuseColor.rgb = clamp(diffuseColor.rgb * _cTint * (1.0 - _oilMask * 0.045), 0.0, 1.0);
               }`
             )
             .replace(
@@ -1160,7 +1204,10 @@ export class MaterialLibrary {
                 vec2 _crwp = vConcWearPos.xz;
                 float _cTrack = pow(0.5 + 0.5 * sin(_crwp.x * 1.45 + sin(_crwp.y * 0.13) * 0.65), 4.0);
                 float _cBreak = smoothstep(0.25, 0.82, 0.5 + 0.5 * sin(_crwp.y * 0.27 + _crwp.x * 0.19) * cos(_crwp.x * 0.11 - _crwp.y * 0.23));
-                roughnessFactor = clamp(roughnessFactor - _cTrack * _cBreak * 0.11, 0.74, 0.96);
+                float _crDist = length(cameraPosition - vConcWearPos);
+                float _crFade = 1.0 - smoothstep(14.0, 56.0, _crDist);
+                float _crGrit = (_concHash21(floor(_crwp * 50.0) + vec2(73.1, 19.9)) - 0.5) * 0.09 * _crFade;
+                roughnessFactor = clamp(roughnessFactor - _cTrack * _cBreak * 0.11 + _crGrit, 0.74, 0.98);
               }`
             );
       };
@@ -1242,7 +1289,7 @@ export class MaterialLibrary {
         return a + (bVal - a) * ux + (cVal - a) * uy + (a - bVal - cVal + d) * ux * uy;
       };
 
-      // Weathered medium-grey Japanese tarmac base (#555a62 - #666b73) with crisp high-frequency mineral aggregate
+      // Weathered neutral-grey Japanese tarmac base (#5a5c60 - #6d6f73, centered on #636569) so shaded roads never turn blue-velvet
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const idx = (y * size + x) * 4;
@@ -1252,54 +1299,54 @@ export class MaterialLibrary {
           const chip = hash2(x, y, 109);
           const subChip = hash2(x >> 1, y >> 1, 167);
 
-          // Center #5e636a (94, 99, 106), modulated across #555a62–#666b73
-          let r = 94 + nMacro * 14 + nMid * 10 + nFine * 8;
-          let g = 99 + nMacro * 14 + nMid * 10 + nFine * 8;
-          let bl = 106 + nMacro * 14 + nMid * 10 + nFine * 8;
-          let bv = 128 + nMid * 24 + nFine * 36;
+          // Center #636569 (99, 101, 105) warmer neutral-grey instead of bluish #5e636a
+          let r = 99 + nMacro * 14 + nMid * 10 + nFine * 8;
+          let g = 101 + nMacro * 14 + nMid * 10 + nFine * 8;
+          let bl = 105 + nMacro * 14 + nMid * 10 + nFine * 8;
+          let bv = 128 + nMid * 26 + nFine * 40;
 
-          // High-frequency crushed basalt/granite/feldspar mineral speckle
+          // High-frequency crushed basalt/granite/feldspar mineral speckle (neutral stone tone)
           if (chip > 0.85) {
-            // Crisp cool slate-quartz aggregate glint
-            const s = 13 + (chip - 0.85) * 205;
-            r += s * 0.96;
-            g += s * 0.98;
-            bl += s * 1.01;
-            bv += 66;
+            // Crisp neutral quartz/feldspar aggregate glint
+            const s = 14 + (chip - 0.85) * 215;
+            r += s * 1.00;
+            g += s * 0.99;
+            bl += s * 0.96;
+            bv += 70;
           } else if (chip < 0.25) {
-            // Bitumen & basalt pit (softened so shaded tarmac stays legible)
-            const d = 7 + (0.25 - chip) * 52;
-            r -= d;
-            g -= d;
-            bl -= d;
-            bv -= 64;
+            // Bitumen & basalt pit (neutral dark mineral)
+            const d = 8 + (0.25 - chip) * 56;
+            r -= d * 0.98;
+            g -= d * 0.99;
+            bl -= d * 1.02;
+            bv -= 68;
           } else {
-            const gMicro = (chip - 0.5) * 24;
+            const gMicro = (chip - 0.5) * 28;
             r += gMicro;
             g += gMicro;
             bl += gMicro;
-            bv += gMicro * 2.5;
+            bv += gMicro * 2.6;
           }
 
           // Subtle 2x2 coarse crushed-stone gravel rhythm
           if (subChip > 0.91) {
-            r += 11;
-            g += 11;
-            bl += 12;
-            bv += 34;
+            r += 12;
+            g += 12;
+            bl += 11;
+            bv += 36;
           } else if (subChip < 0.09) {
-            r -= 8;
-            g -= 8;
-            bl -= 8;
-            bv -= 34;
+            r -= 9;
+            g -= 9;
+            bl -= 9;
+            bv -= 36;
           }
 
-          // Subtle longitudinal tire-track wear hint (tile-seamless)
+          // Subtle longitudinal tire-track wear hint (tile-seamless, neutral rubber-grey)
           const tTrack = Math.sin((x / size) * Math.PI * 4) * 0.5 + 0.5;
-          const trackDark = Math.pow(tTrack, 4.0) * 4.5;
-          r -= trackDark;
-          g -= trackDark;
-          bl -= trackDark * 0.9;
+          const trackDark = Math.pow(tTrack, 4.0) * 5.0;
+          r -= trackDark * 0.96;
+          g -= trackDark * 0.98;
+          bl -= trackDark * 1.02;
 
           data[idx] = Math.max(0, Math.min(255, r));
           data[idx + 1] = Math.max(0, Math.min(255, g));
@@ -1384,14 +1431,14 @@ export class MaterialLibrary {
       const mat = makeAnimeToonMaterial({
         map: tex,
         bumpMap: bumpTex,
-        bumpScale: 0.056,
-        roughness: 0.91,
-        metalness: 0.03,
+        bumpScale: 0.064,
+        roughness: 0.93,
+        metalness: 0.01,
       }) as THREE.MeshStandardMaterial;
 
-      // Dual-scale rotated world-space stochastic sampling + weathered tarmac & tire-oil sheen variation
+      // Dual-scale rotated world-space stochastic sampling + crisp GPU micro-aggregate (~1.5cm & ~4.5cm chips)
       const prevCompile = mat.onBeforeCompile;
-      mat.customProgramCacheKey = () => 'japanese_asphalt_stochastic_v5';
+      mat.customProgramCacheKey = () => 'japanese_asphalt_stochastic_v6';
       mat.onBeforeCompile = (shader, renderer) => {
         if (prevCompile) prevCompile(shader, renderer);
         shader.vertexShader =
@@ -1402,7 +1449,12 @@ export class MaterialLibrary {
             vAsphaltWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
           );
         shader.fragmentShader =
-          'varying vec3 vAsphaltWorldPos;\n' +
+          `varying vec3 vAsphaltWorldPos;
+          float _asphaltHash21(vec2 p) {
+            vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+            p3 += dot(p3, p3.yzx + 33.33);
+            return fract((p3.x + p3.y) * p3.z);
+          }\n` +
           shader.fragmentShader
             .replace(
               '#include <map_fragment>',
@@ -1419,7 +1471,7 @@ export class MaterialLibrary {
                 vec4 _sampB = texture2D( map, _uvB );
                 vec4 sampledDiffuseColor = mix( _sampA, _sampB, _blendW );
 
-                // Subtle weathered grey tarmac patina & bitumen patch variation (#555a62–#666b73)
+                // Subtle weathered neutral-grey tarmac patina & bitumen patch variation
                 float _m1 = sin(_awp.x * 0.085 + sin(_awp.y * 0.063)) * cos(_awp.y * 0.077 - cos(_awp.x * 0.051));
                 float _m2 = sin(_awp.x * 0.29 + _awp.y * 0.23) * cos(_awp.x * 0.19 - _awp.y * 0.31);
                 float _wear = _m1 * 0.58 + _m2 * 0.42;
@@ -1427,13 +1479,37 @@ export class MaterialLibrary {
                 // Faint rubber/tire-oil track darkening along drifted lane paths
                 float _oilLane = pow(0.5 + 0.5 * sin(_awp.x * 1.85 + sin(_awp.y * 0.09) * 0.45), 3.5);
                 float _oilPatch = smoothstep(0.3, 0.85, 0.5 + 0.5 * sin(_awp.y * 0.16 + _awp.x * 0.11));
-                float _shade = (1.0 + _wear * 0.075) * (1.0 - _patchMask * 0.06) * (1.0 - _oilLane * _oilPatch * 0.032);
+                float _shade = (1.0 + _wear * 0.075) * (1.0 - _patchMask * 0.06) * (1.0 - _oilLane * _oilPatch * 0.036);
                 vec3 _warmCool = vec3(
-                  _shade + _m2 * 0.008,
-                  _shade + _m1 * 0.005,
-                  _shade - _m2 * 0.006
+                  _shade * 1.015 + _m2 * 0.010,
+                  _shade * 1.005 + _m1 * 0.005,
+                  _shade * 0.985 - _m2 * 0.008
                 );
-                sampledDiffuseColor.rgb = clamp(sampledDiffuseColor.rgb * _warmCool, 0.0, 1.0);
+
+                // Two high-frequency world-space crushed basalt/quartz chip octaves (~1.5 cm & ~4.5 cm)
+                float _aDist = length(cameraPosition - vAsphaltWorldPos);
+                float _fade15 = 1.0 - smoothstep(16.0, 62.0, _aDist);
+                float _fade45 = 1.0 - smoothstep(28.0, 110.0, _aDist);
+                mat2 _chipRot = mat2(0.8387, -0.5446, 0.5446, 0.8387);
+                vec2 _cell15 = floor(_awp * 66.7);
+                vec2 _cell45 = floor((_chipRot * _awp) * 22.2) + vec2(17.3, 41.9);
+                float _c15 = _asphaltHash21(_cell15) - 0.5;
+                float _c45 = _asphaltHash21(_cell45) - 0.5;
+                float _qRaw = _asphaltHash21(_cell15 + vec2(91.7, 13.4));
+                float _qGlint = smoothstep(0.82, 0.99, _qRaw) * 0.095;
+                float _bPit = smoothstep(0.16, 0.0, _qRaw) * 0.085;
+                float _chipDelta = clamp(
+                  (_c15 * 0.19 + _qGlint - _bPit) * _fade15 + (_c45 * 0.12) * _fade45,
+                  -0.14,
+                  0.14
+                );
+                vec3 _chipMul = vec3(
+                  1.0 + _chipDelta * 1.02,
+                  1.0 + _chipDelta,
+                  1.0 + _chipDelta * 0.96
+                );
+
+                sampledDiffuseColor.rgb = clamp(sampledDiffuseColor.rgb * _warmCool * _chipMul, 0.0, 1.0);
                 diffuseColor *= sampledDiffuseColor;
               #endif`
             )
@@ -1446,7 +1522,22 @@ export class MaterialLibrary {
                 float _tireWave = pow(0.5 + 0.5 * sin(_rwp.x * 1.85 + sin(_rwp.y * 0.09) * 0.45), 3.0);
                 float _oilBreak = smoothstep(0.28, 0.82, 0.5 + 0.5 * sin(_rwp.y * 0.16 + _rwp.x * 0.11));
                 float _macroPolish = 0.5 + 0.5 * sin(_rwp.x * 0.11 + _rwp.y * 0.09);
-                roughnessFactor = clamp(roughnessFactor - _tireWave * (0.14 + _oilBreak * 0.07) - _macroPolish * 0.05, 0.66, 0.96);
+
+                // Match ~1.5 cm & ~4.5 cm crushed basalt/quartz chip roughness modulation
+                float _rDist = length(cameraPosition - vAsphaltWorldPos);
+                float _rFade15 = 1.0 - smoothstep(16.0, 62.0, _rDist);
+                float _rFade45 = 1.0 - smoothstep(28.0, 110.0, _rDist);
+                mat2 _rChipRot = mat2(0.8387, -0.5446, 0.5446, 0.8387);
+                float _rc15 = _asphaltHash21(floor(_rwp * 66.7)) - 0.5;
+                float _rc45 = _asphaltHash21(floor((_rChipRot * _rwp) * 22.2) + vec2(17.3, 41.9)) - 0.5;
+                float _rSpark = smoothstep(0.82, 0.99, _asphaltHash21(floor(_rwp * 66.7) + vec2(91.7, 13.4)));
+                float _rChipMod = (_rc15 * 0.12 - _rSpark * 0.14) * _rFade15 + _rc45 * 0.07 * _rFade45;
+
+                roughnessFactor = clamp(
+                  roughnessFactor - _tireWave * (0.13 + _oilBreak * 0.06) - _macroPolish * 0.04 + _rChipMod,
+                  0.62,
+                  0.98
+                );
               }`
             );
       };
@@ -1505,66 +1596,153 @@ export class MaterialLibrary {
     }) as THREE.MeshStandardMaterial;
   }
 
-  /** Weathered matte thermoplastic off-white Japanese street lane/crosswalk paint (worn asphalt grit & tire scuffing) */
+  /** Weathered matte thermoplastic off-white Japanese street lane/crosswalk paint (chipped edges, cracks, dark asphalt grit bleed-through & tire scuffing) */
   public roadPaint(): THREE.MeshStandardMaterial {
     return this.getOrCreate('roadPaint', () => {
+      const size = 512;
       const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 256;
+      c.width = size;
+      c.height = size;
       const ctx = c.getContext('2d')!;
-      ctx.fillStyle = '#d8d5cc';
-      ctx.fillRect(0, 0, 256, 256);
+      const b = document.createElement('canvas');
+      b.width = size;
+      b.height = size;
+      const bctx = b.getContext('2d')!;
 
-      // Soft mottled asphalt patches showing lightly through aged paint
-      for (let i = 0; i < 42; i++) {
-        const px = (i * 67 + (i >> 2) * 37) % 256;
-        const py = (i * 113 + (i >> 1) * 53) % 256;
-        const r = 10 + (i % 5) * 6;
-        const g = ctx.createRadialGradient(px, py, 1, px, py, r);
-        g.addColorStop(0, 'rgba(84, 86, 92, 0.16)');
-        g.addColorStop(1, 'rgba(84, 86, 92, 0)');
+      const hash = (n: number) => {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return s - Math.floor(s);
+      };
+
+      ctx.fillStyle = '#d4d0c5';
+      ctx.fillRect(0, 0, size, size);
+      bctx.fillStyle = '#c8c8c8';
+      bctx.fillRect(0, 0, size, size);
+
+      // Mottled worn paint patches where underlying grey asphalt shows lightly through
+      for (let i = 0; i < 68; i++) {
+        const px = hash(i * 41.3 + 7) * size;
+        const py = hash(i * 73.7 + 19) * size;
+        const r = 14 + hash(i * 23.1 + 5) * 32;
+        const g = ctx.createRadialGradient(px, py, 2, px, py, r);
+        g.addColorStop(0, 'rgba(78, 80, 82, 0.28)');
+        g.addColorStop(0.55, 'rgba(92, 92, 90, 0.14)');
+        g.addColorStop(1, 'rgba(92, 92, 90, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.arc(px, py, r, 0, Math.PI * 2);
         ctx.fill();
+
+        const bg = bctx.createRadialGradient(px, py, 2, px, py, r);
+        bg.addColorStop(0, 'rgba(70, 70, 70, 0.45)');
+        bg.addColorStop(1, 'rgba(70, 70, 70, 0)');
+        bctx.fillStyle = bg;
+        bctx.beginPath();
+        bctx.arc(px, py, r, 0, Math.PI * 2);
+        bctx.fill();
       }
 
-      // Subtle scuffed tire-track wear bands
-      for (const tx of [48, 92, 164, 206]) {
-        const tg = ctx.createLinearGradient(tx - 16, 0, tx + 16, 0);
-        tg.addColorStop(0, 'rgba(72, 74, 80, 0)');
-        tg.addColorStop(0.5, 'rgba(68, 70, 76, 0.14)');
-        tg.addColorStop(1, 'rgba(72, 74, 80, 0)');
+      // Scuffed rubber tire-track wear bands (neutral warm-dark charcoal)
+      for (const tx of [82, 168, 336, 422]) {
+        const tg = ctx.createLinearGradient(tx - 34, 0, tx + 34, 0);
+        tg.addColorStop(0, 'rgba(66, 66, 68, 0)');
+        tg.addColorStop(0.5, 'rgba(58, 59, 61, 0.28)');
+        tg.addColorStop(1, 'rgba(66, 66, 68, 0)');
         ctx.fillStyle = tg;
-        ctx.fillRect(tx - 16, 0, 32, 256);
+        ctx.fillRect(tx - 34, 0, 68, size);
+      }
+      // Fine longitudinal tire-drag scuff streaks
+      for (let i = 0; i < 42; i++) {
+        const sx = hash(i * 19.3 + 11) * size;
+        const sy = hash(i * 37.9 + 3) * size;
+        const sl = 48 + hash(i * 53.1) * 140;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(62, 63, 66, 0.16)' : 'rgba(104, 100, 94, 0.14)';
+        ctx.fillRect(sx, sy, 2 + (i % 3), sl);
       }
 
-      // Asphalt aggregate grain & tire-scuff flecks bleeding through worn paint
-      for (let i = 0; i < 3800; i++) {
-        const x = (i * 89 + (i >> 3) * 29) % 256;
-        const y = (i * 173 + (i >> 2) * 41) % 256;
-        const sz = i % 9 === 0 ? 3 : i % 4 === 0 ? 2 : 1.3;
+      // Dark asphalt aggregate grit bleeding heavily through aged thermoplastic paint
+      for (let i = 0; i < 8200; i++) {
+        const x = (i * 131 + (i >> 3) * 43) % size;
+        const y = (i * 257 + (i >> 2) * 67) % size;
+        const sz = i % 11 === 0 ? 4 : i % 5 === 0 ? 3 : i % 3 === 0 ? 2 : 1.3;
         ctx.fillStyle =
-          i % 5 === 0
-            ? 'rgba(72, 74, 80, 0.30)'
+          i % 6 === 0
+            ? 'rgba(56, 58, 61, 0.44)'
             : i % 3 === 0
-            ? 'rgba(104, 102, 98, 0.22)'
-            : 'rgba(150, 146, 138, 0.16)';
+              ? 'rgba(84, 83, 81, 0.30)'
+              : 'rgba(136, 132, 124, 0.22)';
         ctx.fillRect(x, y, sz, sz);
+        bctx.fillStyle = i % 3 === 0 ? 'rgba(64, 64, 64, 0.42)' : 'rgba(220, 220, 220, 0.24)';
+        bctx.fillRect(x, y, sz, sz);
       }
+
+      // Hairline asphalt fracture lines cracking across the paint (luminance + bump)
+      for (let cr = 0; cr < 14; cr++) {
+        let cx = hash(cr * 61.3 + 9) * size;
+        let cy = hash(cr * 89.1 + 21) * size;
+        let ang = hash(cr * 43.7) * Math.PI * 2;
+        const steps = 8 + Math.floor(hash(cr * 29.3) * 9);
+        ctx.beginPath();
+        bctx.beginPath();
+        ctx.moveTo(cx, cy);
+        bctx.moveTo(cx, cy);
+        for (let st = 0; st < steps; st++) {
+          ang += (hash(cr * 17.9 + st * 11.3) - 0.5) * 0.95;
+          const stepLen = 8 + hash(cr * 31.1 + st * 7.1) * 11;
+          cx += Math.cos(ang) * stepLen;
+          cy += Math.sin(ang) * stepLen;
+          ctx.lineTo(cx, cy);
+          bctx.lineTo(cx, cy);
+        }
+        ctx.strokeStyle = 'rgba(48, 50, 52, 0.72)';
+        ctx.lineWidth = cr % 3 === 0 ? 2.2 : 1.3;
+        ctx.stroke();
+        bctx.strokeStyle = '#242424';
+        bctx.lineWidth = 2.6;
+        bctx.stroke();
+      }
+
+      // Punch chipped micro-holes & fracture cutouts through alpha so real asphalt shows underneath
+      ctx.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < 650; i++) {
+        const hx = hash(i * 97.3 + 5) * size;
+        const hy = hash(i * 151.7 + 17) * size;
+        const w = 1.5 + hash(i * 19.1) * 4.2;
+        const h = 1.5 + hash(i * 29.7) * 3.8;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(0, 0, 0, 0.92)' : 'rgba(0, 0, 0, 0.55)';
+        ctx.fillRect(hx, hy, w, h);
+      }
+      // Clusters of chipped paint flaking along worn tire tracks
+      for (const tx of [82, 168, 336, 422]) {
+        for (let j = 0; j < 75; j++) {
+          const fx = tx + (hash(tx * 13 + j * 41.3) - 0.5) * 58;
+          const fy = hash(tx * 7 + j * 67.9) * size;
+          const rw = 2.0 + hash(j * 23.3 + tx) * 6.5;
+          const rh = 1.5 + hash(j * 37.1 + tx) * 4.5;
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+          ctx.fillRect(fx, fy, rw, rh);
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+
       const tex = this.registerTex(c, 1, 1);
+      const bumpTex = this.registerDataTex(b, 1, 1);
+      const paintMat = makeAnimeToonMaterial({
+        map: tex,
+        bumpMap: bumpTex,
+        bumpScale: 0.018,
+        roughness: 0.95,
+        metalness: 0.0,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }) as THREE.MeshStandardMaterial;
+      paintMat.alphaTest = 0.42;
       return this.applyWorldSpaceVariation(
-        makeAnimeToonMaterial({
-          map: tex,
-          roughness: 0.94,
-          metalness: 0.0,
-          polygonOffset: true,
-          polygonOffsetFactor: -2,
-          polygonOffsetUnits: -2,
-        }) as THREE.MeshStandardMaterial,
-        'roadPaint',
-        0.09,
-        0.014,
+        paintMat,
+        'roadPaint_v2',
+        0.11,
+        0.012,
         0.24,
         0.07
       );
@@ -3685,50 +3863,104 @@ export class MaterialLibrary {
     }) as THREE.MeshStandardMaterial;
   }
 
-  /** Painted Japanese "止まれ" road stop sign decal (weathered off-white paint with asphalt wear) */
+  /** Painted Japanese "止まれ" road stop sign decal (chipped weathered edges, cracks, tire scuffing & asphalt grit bleed-through) */
   public tomareMarking(): THREE.MeshBasicMaterial {
     return this.getOrCreate('tomare', () => {
+      const size = 512;
       const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 256;
+      c.width = size;
+      c.height = size;
       const ctx = c.getContext('2d')!;
-      ctx.clearRect(0, 0, 256, 256);
+      ctx.clearRect(0, 0, size, size);
 
-      // Worn off-white stop bar
-      ctx.fillStyle = '#d8d5cc';
-      ctx.fillRect(16, 18, 224, 24);
+      const hash = (n: number) => {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return s - Math.floor(s);
+      };
+
+      // Worn off-white thermoplastic stop bar
+      ctx.fillStyle = '#d4d0c5';
+      ctx.fillRect(32, 36, 448, 48);
 
       // Kanji marking
-      ctx.font = 'bold 46px sans-serif';
+      ctx.font = 'bold 92px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('止まれ', 128, 128);
+      ctx.fillText('止まれ', 256, 256);
 
-      // Punch subtle asphalt aggregate grain & tire-track scuffing through the painted marking
+      // Punch irregular chipped edges, asphalt aggregate grain & tire-track scuffing through the painted marking
       ctx.globalCompositeOperation = 'destination-out';
-      for (const tx of [74, 182]) {
-        const tg = ctx.createLinearGradient(tx - 24, 0, tx + 24, 0);
+
+      // Worn tire-track scuff bands cutting vertically through stop bar and 止まれ
+      for (const tx of [146, 366]) {
+        const tg = ctx.createLinearGradient(tx - 54, 0, tx + 54, 0);
         tg.addColorStop(0, 'rgba(0,0,0,0)');
-        tg.addColorStop(0.5, 'rgba(0,0,0,0.24)');
+        tg.addColorStop(0.5, 'rgba(0,0,0,0.42)');
         tg.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = tg;
-        ctx.fillRect(tx - 24, 0, 48, 256);
+        ctx.fillRect(tx - 54, 0, 108, size);
       }
-      for (let i = 0; i < 1600; i++) {
-        const x = (i * 83 + (i >> 3) * 37) % 256;
-        const y = (i * 157 + (i >> 2) * 29) % 256;
-        const sz = i % 7 === 0 ? 3 : i % 3 === 0 ? 2 : 1.2;
-        ctx.fillStyle = i % 4 === 0 ? 'rgba(0,0,0,0.42)' : 'rgba(0,0,0,0.20)';
+
+      // Chipped weathered edge flaking along top/bottom/sides of the stop bar
+      for (let i = 0; i < 240; i++) {
+        const ex = 28 + hash(i * 31.7 + 3) * 456;
+        const onTop = i % 2 === 0;
+        const ey = onTop ? 34 + hash(i * 17.3) * 14 : 72 + hash(i * 17.3) * 14;
+        const rw = 2 + hash(i * 43.1) * 9;
+        const rh = 2 + hash(i * 59.3) * 8;
+        ctx.fillStyle = `rgba(0,0,0,${(0.45 + hash(i * 11.9) * 0.5).toFixed(2)})`;
+        ctx.fillRect(ex, ey, rw, rh);
+      }
+      // Corner erosion on the stop bar
+      for (let i = 0; i < 42; i++) {
+        const leftSide = i % 2 === 0;
+        const cx = leftSide ? 30 + hash(i * 13.7) * 26 : 456 + hash(i * 13.7) * 26;
+        const cy = 32 + hash(i * 29.1) * 56;
+        ctx.fillStyle = 'rgba(0,0,0,0.85)';
+        ctx.fillRect(cx, cy, 4 + hash(i * 7.3) * 8, 4 + hash(i * 19.7) * 8);
+      }
+
+      // Fine hairline tarmac fractures slicing through both the stop bar and 止まれ characters
+      for (let cr = 0; cr < 9; cr++) {
+        let cx = 40 + hash(cr * 67.3 + 5) * 432;
+        let cy = 24 + hash(cr * 83.9 + 11) * 320;
+        let ang = hash(cr * 41.3) * Math.PI * 2;
+        const steps = 8 + Math.floor(hash(cr * 23.1) * 8);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        for (let st = 0; st < steps; st++) {
+          ang += (hash(cr * 19.7 + st * 13.1) - 0.5) * 0.9;
+          cx += Math.cos(ang) * (12 + hash(cr * 37.3 + st * 7.9) * 14);
+          cy += Math.sin(ang) * (12 + hash(cr * 37.3 + st * 7.9) * 14);
+          ctx.lineTo(cx, cy);
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+        ctx.lineWidth = cr % 3 === 0 ? 3.2 : 1.9;
+        ctx.stroke();
+      }
+
+      // Dense asphalt aggregate grit punching through the paint so letters never look like clean vector text
+      for (let i = 0; i < 6400; i++) {
+        const x = (i * 139 + (i >> 3) * 53) % size;
+        const y = (i * 263 + (i >> 2) * 41) % size;
+        const sz = i % 10 === 0 ? 4.5 : i % 4 === 0 ? 3 : 1.7;
+        ctx.fillStyle = i % 4 === 0 ? 'rgba(0,0,0,0.72)' : i % 2 === 0 ? 'rgba(0,0,0,0.36)' : 'rgba(0,0,0,0.20)';
         ctx.fillRect(x, y, sz, sz);
       }
 
-      // Light warm-grey road-dust grime speckles seated on top of remaining paint
+      // Dark neutral basalt grit bleed-through, tire-rubber grime & road dust seated on top of remaining paint
       ctx.globalCompositeOperation = 'source-atop';
-      for (let i = 0; i < 650; i++) {
-        const x = (i * 109 + (i >> 2) * 43) % 256;
-        const y = (i * 191 + (i >> 3) * 31) % 256;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(72,74,80,0.22)' : 'rgba(128,122,110,0.16)';
-        ctx.fillRect(x, y, 2.5, 2);
+      for (let i = 0; i < 2400; i++) {
+        const x = (i * 167 + (i >> 2) * 71) % size;
+        const y = (i * 293 + (i >> 3) * 47) % size;
+        const sz = i % 7 === 0 ? 4 : 2.5;
+        ctx.fillStyle =
+          i % 4 === 0
+            ? 'rgba(54,56,60,0.40)'
+            : i % 2 === 0
+              ? 'rgba(84,84,82,0.28)'
+              : 'rgba(130,124,114,0.20)';
+        ctx.fillRect(x, y, sz, sz);
       }
       ctx.globalCompositeOperation = 'source-over';
 
@@ -3738,7 +3970,7 @@ export class MaterialLibrary {
       return new THREE.MeshBasicMaterial({
         map: tex,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.88,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -2,
