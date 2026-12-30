@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ColliderBox, PALETTE } from '../config';
+import { ColliderBox } from '../config';
 import { MaterialLibrary } from '../materials';
 import { GAME_CONFIG, QualityTier } from '../../config/gameConfig';
 import { NAMES } from '../../config/names';
@@ -37,6 +37,7 @@ export class MansionExteriorSystem {
   public readonly koiFish: KoiFishAnim[] = [];
 
   private texSet: MansionTextureSet;
+  private readonly extraTextures: THREE.Texture[] = [];
   private quality: QualityTier;
 
   private readonly wallMat: THREE.MeshStandardMaterial;
@@ -88,44 +89,199 @@ export class MansionExteriorSystem {
     this.texSet = createMansionTextures(quality);
 
     this.wallMat = new THREE.MeshStandardMaterial({
-      color: this.texSet.ashlarWall ? '#ffffff' : '#f3e4c8',
+      color: this.texSet.ashlarWall ? '#ced0d3' : '#bfb49e',
       ...(this.texSet.ashlarWall ? { map: this.texSet.ashlarWall } : {}),
-      ...(this.texSet.ashlarWallBump ? { bumpMap: this.texSet.ashlarWallBump, bumpScale: 0.02 } : {}),
-      roughness: 0.82,
+      ...(this.texSet.ashlarWallBump ? { bumpMap: this.texSet.ashlarWallBump, bumpScale: 0.036 } : {}),
+      roughness: 0.90,
+      metalness: 0.01,
     });
+    // Desaturate/darken procedural purple kawara texture into architectural glazed dark slate-plum (~#474156)
     this.roofMat = new THREE.MeshStandardMaterial({
-      color: this.texSet.slateRoof ? '#ffffff' : PALETTE.suneoRoof,
+      color: this.texSet.slateRoof ? '#b4d599' : '#474156',
       ...(this.texSet.slateRoof ? { map: this.texSet.slateRoof } : {}),
       ...(this.texSet.slateRoofBump ? { bumpMap: this.texSet.slateRoofBump, bumpScale: 0.032 } : {}),
-      roughness: 0.56,
-      metalness: 0.06,
-    });
-    this.ridgeMat = new THREE.MeshStandardMaterial({ color: '#463268', roughness: 0.52, metalness: 0.1 });
-    const whiteFasciaMat = new THREE.MeshStandardMaterial({ color: '#f6f3ec', roughness: 0.62 });
-    this.trimMat = new THREE.MeshStandardMaterial({ color: '#6b472b', roughness: 0.72 });
-    this.stoneMat = new THREE.MeshStandardMaterial({ color: '#cfc7b8', roughness: 0.85 });
-    const plinthStoneMat = new THREE.MeshStandardMaterial({ color: '#a59e91', roughness: 0.88 });
-    const ironMat = new THREE.MeshStandardMaterial({ color: '#272c36', roughness: 0.36, metalness: 0.68 });
-    const oakGateMat = new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.68, metalness: 0.06 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: '#dcb658', roughness: 0.24, metalness: 0.82 });
-    this.glassMat = new THREE.MeshPhysicalMaterial({
-      color: '#88c5e8',
-      roughness: 0.12,
+      roughness: 0.46,
       metalness: 0.14,
-      clearcoat: 0.72,
     });
-    const balustradeGlassMat = new THREE.MeshPhysicalMaterial({
-      color: '#9ad3f2',
-      roughness: 0.08,
-      metalness: 0.06,
+    this.ridgeMat = new THREE.MeshStandardMaterial({ color: '#383444', roughness: 0.44, metalness: 0.16 });
+    const whiteFasciaMat = new THREE.MeshStandardMaterial({ color: '#dcd7cd', roughness: 0.8 });
+    this.trimMat = new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.74 });
+    this.stoneMat = new THREE.MeshStandardMaterial({ color: '#aea698', roughness: 0.90, metalness: 0.01 });
+    const plinthStoneMat = new THREE.MeshStandardMaterial({ color: '#6c665d', roughness: 0.93, metalness: 0.01 });
+    const splashPlinthMat = new THREE.MeshStandardMaterial({ color: '#433f39', roughness: 0.96, metalness: 0.02 });
+    const baseStainMat = new THREE.MeshStandardMaterial({
+      color: '#766f63',
+      roughness: 0.96,
+      metalness: 0.0,
+      envMapIntensity: 0.14,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    const dripStainMat = new THREE.MeshStandardMaterial({
+      color: '#968f82',
+      roughness: 0.95,
+      metalness: 0.0,
+      envMapIntensity: 0.14,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    const mossStainMat = new THREE.MeshStandardMaterial({
+      color: '#434a36',
+      roughness: 0.98,
+      metalness: 0.0,
+      envMapIntensity: 0.10,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    const plaqueGraniteMat = new THREE.MeshStandardMaterial({
+      color: '#36383c',
+      roughness: 0.52,
+      metalness: 0.18,
+      envMapIntensity: 0.65,
+    });
+    const ironMat = new THREE.MeshStandardMaterial({
+      color: '#2f363f',
+      roughness: 0.32,
+      metalness: 0.76,
+      envMapIntensity: 1.55,
+    });
+    const bronzeMat = new THREE.MeshStandardMaterial({
+      color: '#463930',
+      roughness: 0.34,
+      metalness: 0.74,
+      envMapIntensity: 1.3,
+    });
+    const windowMullionMat = new THREE.MeshStandardMaterial({
+      color: '#23201e',
+      roughness: 0.28,
+      metalness: 0.78,
+      envMapIntensity: 1.4,
+    });
+    const brushedBronzeMat = new THREE.MeshStandardMaterial({
+      color: '#8c7252',
+      roughness: 0.28,
+      metalness: 0.82,
+      envMapIntensity: 1.45,
+    });
+    const brushedMetalMat = new THREE.MeshStandardMaterial({
+      color: '#9c9487',
+      roughness: 0.3,
+      metalness: 0.82,
+      envMapIntensity: 1.35,
+    });
+    const mailboxBodyMat = new THREE.MeshStandardMaterial({
+      color: '#3a3430',
+      roughness: 0.32,
+      metalness: 0.78,
+      envMapIntensity: 1.4,
+    });
+    const oakGateMat = new THREE.MeshStandardMaterial({ color: '#5a3b23', roughness: 0.68, metalness: 0.04 });
+    const oakBattenMat = new THREE.MeshStandardMaterial({ color: '#452c19', roughness: 0.72, metalness: 0.05 });
+    const oakRailMat = new THREE.MeshStandardMaterial({ color: '#6b472a', roughness: 0.66, metalness: 0.04 });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: '#b09359',
+      roughness: 0.3,
+      metalness: 0.82,
+      envMapIntensity: 1.35,
+    });
+    this.glassMat = new THREE.MeshPhysicalMaterial({
+      color: '#33516e',
+      roughness: 0.03,
+      metalness: 0.36,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      reflectivity: 1.0,
+      ior: 1.52,
       transparent: true,
-      opacity: 0.45,
-      clearcoat: 0.9,
+      opacity: 0.56,
+      envMapIntensity: 2.35,
       depthWrite: false,
     });
-    const warmWinMat = new THREE.MeshBasicMaterial({ color: '#fae09e' });
-    const shutterMat = new THREE.MeshStandardMaterial({ color: '#e3e6ea', roughness: 0.42, metalness: 0.36 });
-    const sedanMat = new THREE.MeshStandardMaterial({ color: '#4658a6', roughness: 0.25, metalness: 0.52 });
+    const balustradeGlassMat = new THREE.MeshPhysicalMaterial({
+      color: '#5b7a91',
+      roughness: 0.06,
+      metalness: 0.18,
+      transparent: true,
+      opacity: 0.34,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.4,
+      depthWrite: false,
+    });
+    const interiorShadowMat = new THREE.MeshStandardMaterial({
+      color: '#1e2834',
+      emissive: '#1d2632',
+      emissiveIntensity: 0.24,
+      roughness: 0.92,
+      metalness: 0.0,
+    });
+    const interiorWallHintMat = new THREE.MeshStandardMaterial({
+      color: '#4e4840',
+      emissive: '#3e352b',
+      emissiveIntensity: 0.28,
+      roughness: 0.90,
+      metalness: 0.0,
+    });
+    const interiorCeilingHintMat = new THREE.MeshStandardMaterial({
+      color: '#7c7468',
+      emissive: '#625648',
+      emissiveIntensity: 0.34,
+      roughness: 0.88,
+      metalness: 0.0,
+    });
+    const curtainMat = new THREE.MeshStandardMaterial({
+      color: '#aea290',
+      emissive: '#584e40',
+      emissiveIntensity: 0.26,
+      roughness: 0.88,
+      metalness: 0.0,
+    });
+    const curtainPleatMat = new THREE.MeshStandardMaterial({
+      color: '#c8bcab',
+      emissive: '#6c6050',
+      emissiveIntensity: 0.30,
+      roughness: 0.86,
+      metalness: 0.0,
+    });
+    const lanternGlassMat = new THREE.MeshPhysicalMaterial({
+      color: '#ede0c4',
+      emissive: '#d6a45b',
+      emissiveIntensity: 0.18,
+      roughness: 0.38,
+      metalness: 0.04,
+      transparent: true,
+      opacity: 0.54,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.28,
+      depthWrite: false,
+    });
+    const lanternBulbMat = new THREE.MeshStandardMaterial({
+      color: '#fff4d4',
+      emissive: '#f0b860',
+      emissiveIntensity: 0.65,
+      roughness: 0.3,
+      metalness: 0.0,
+    });
+    const warmWinMat = new THREE.MeshStandardMaterial({
+      color: '#e8d4ac',
+      emissive: '#c8984e',
+      emissiveIntensity: 0.42,
+      roughness: 0.52,
+      metalness: 0.0,
+    });
+    const sedanGlassMat = new THREE.MeshPhysicalMaterial({
+      color: '#172230',
+      roughness: 0.06,
+      metalness: 0.38,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.5,
+    });
+    const shutterMat = new THREE.MeshStandardMaterial({ color: '#d5d8dc', roughness: 0.44, metalness: 0.38 });
+    const sedanMat = new THREE.MeshStandardMaterial({ color: '#333e63', roughness: 0.22, metalness: 0.62 });
 
     const addBox = (
       w: number,
@@ -250,29 +406,105 @@ export class MansionExteriorSystem {
       const wg = new THREE.Group();
       wg.position.set(wx, wy, wz);
       wg.rotation.y = rotY;
-      const casing = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.2, wh + 0.2, 0.12), whiteFasciaMat);
-      const warmGlow = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, 0.13), warmWinMat);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, 0.145), this.glassMat);
-      const sill = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.28, 0.08, 0.22), this.trimMat);
-      sill.position.y = -wh * 0.5 - 0.05;
-      wg.add(casing, warmGlow, glass, sill);
+
+      // 4-sided perimeter outer casing + projecting limestone lintel & drip sill
+      const frameT = 0.1;
+      const topCasing = new THREE.Mesh(new THREE.BoxGeometry(ww + frameT * 2, frameT, 0.12), whiteFasciaMat);
+      topCasing.position.set(0, wh * 0.5 + frameT * 0.5, 0.028);
+      const botCasing = new THREE.Mesh(new THREE.BoxGeometry(ww + frameT * 2, 0.055, 0.12), whiteFasciaMat);
+      botCasing.position.set(0, -wh * 0.5 - 0.025, 0.028);
+      const leftCasing = new THREE.Mesh(new THREE.BoxGeometry(frameT, wh + 0.02, 0.12), whiteFasciaMat);
+      leftCasing.position.set(-ww * 0.5 - frameT * 0.5, 0, 0.028);
+      const rightCasing = new THREE.Mesh(new THREE.BoxGeometry(frameT, wh + 0.02, 0.12), whiteFasciaMat);
+      rightCasing.position.set(ww * 0.5 + frameT * 0.5, 0, 0.028);
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.32, 0.085, 0.17), this.stoneMat);
+      lintel.position.set(0, wh * 0.5 + frameT + 0.035, 0.045);
+      lintel.castShadow = true;
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.32, 0.085, 0.23), this.stoneMat);
+      sill.position.set(0, -wh * 0.5 - 0.065, 0.07);
+      sill.castShadow = true;
+      wg.add(topCasing, botCasing, leftCasing, rightCasing, lintel, sill);
+
+      // Deep warm interior shadow backing behind glass
+      const interiorBack = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, 0.03), interiorShadowMat);
+      interiorBack.position.set(0, 0, 0.015);
+      interiorBack.userData.__skipAnimeOutline = true;
+      wg.add(interiorBack);
+
+      // Subtle interior room ceiling & backlit rear-wall hints behind the sheer drapes
+      const ceilH = wh * 0.28;
+      const interiorCeilingHint = new THREE.Mesh(
+        new THREE.BoxGeometry(ww - 0.06, ceilH, 0.008),
+        interiorCeilingHintMat
+      );
+      interiorCeilingHint.position.set(0, wh * 0.5 - ceilH * 0.5 - 0.02, 0.034);
+      interiorCeilingHint.userData.__skipAnimeOutline = true;
+      const wallHintH = wh * 0.44;
+      const interiorWallHint = new THREE.Mesh(
+        new THREE.BoxGeometry(ww * 0.58, wallHintH, 0.008),
+        interiorWallHintMat
+      );
+      interiorWallHint.position.set(ww * 0.04, -wh * 0.08, 0.033);
+      interiorWallHint.userData.__skipAnimeOutline = true;
+      wg.add(interiorCeilingHint, interiorWallHint);
+
+      // Shaded linen sheer curtain accents tucked inside left & right edges so central glass reads deep & reflective
+      const drapeW = ww * 0.16;
+      for (const side of [-1, 1] as const) {
+        const drape = new THREE.Mesh(new THREE.BoxGeometry(drapeW, wh - 0.04, 0.010), curtainMat);
+        drape.position.set(side * (ww * 0.5 - drapeW * 0.5 - 0.01), 0, 0.044);
+        drape.userData.__skipAnimeOutline = true;
+        const outerPleat = new THREE.Mesh(new THREE.BoxGeometry(drapeW * 0.28, wh - 0.05, 0.012), curtainPleatMat);
+        outerPleat.position.set(side * (ww * 0.5 - drapeW * 0.34), 0, 0.050);
+        outerPleat.userData.__skipAnimeOutline = true;
+        const innerPleat = new THREE.Mesh(new THREE.BoxGeometry(drapeW * 0.30, wh - 0.06, 0.012), curtainPleatMat);
+        innerPleat.position.set(side * (ww * 0.5 - drapeW * 0.78), 0, 0.051);
+        innerPleat.userData.__skipAnimeOutline = true;
+        wg.add(drape, outerPleat, innerPleat);
+      }
+      // Subtle valance band across upper window edge
+      const valance = new THREE.Mesh(new THREE.BoxGeometry(ww - 0.04, wh * 0.075, 0.008), curtainMat);
+      valance.position.set(0, wh * 0.5 - wh * 0.045, 0.048);
+      valance.userData.__skipAnimeOutline = true;
+      wg.add(valance);
+
+      // Low-roughness reflective slate-navy architectural glazing
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(ww - 0.01, wh - 0.01, 0.012), this.glassMat);
+      glass.position.set(0, 0, 0.066);
+      glass.userData.__skipAnimeOutline = true;
+      wg.add(glass);
+
+      // Crisp dark charcoal-bronze sash frame & muntin grid for sharp reflection contrast
+      const sashT = 0.038;
+      const sashTop = new THREE.Mesh(new THREE.BoxGeometry(ww, sashT, 0.032), windowMullionMat);
+      sashTop.position.set(0, wh * 0.5 - sashT * 0.5, 0.078);
+      const sashBot = new THREE.Mesh(new THREE.BoxGeometry(ww, sashT, 0.032), windowMullionMat);
+      sashBot.position.set(0, -wh * 0.5 + sashT * 0.5, 0.078);
+      const sashL = new THREE.Mesh(new THREE.BoxGeometry(sashT, wh, 0.032), windowMullionMat);
+      sashL.position.set(-ww * 0.5 + sashT * 0.5, 0, 0.078);
+      const sashR = new THREE.Mesh(new THREE.BoxGeometry(sashT, wh, 0.032), windowMullionMat);
+      sashR.position.set(ww * 0.5 - sashT * 0.5, 0, 0.078);
+      for (const s of [sashTop, sashBot, sashL, sashR]) s.userData.__skipAnimeOutline = true;
+      wg.add(sashTop, sashBot, sashL, sashR);
 
       for (let ix = 1; ix < panesX; ix++) {
         const mx = -ww * 0.5 + (ww * ix) / panesX;
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.045, wh, 0.16), whiteFasciaMat);
-        bar.position.x = mx;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.036, wh - 0.02, 0.030), windowMullionMat);
+        bar.position.set(mx, 0, 0.078);
+        bar.userData.__skipAnimeOutline = true;
         wg.add(bar);
       }
       for (let iy = 1; iy < panesY; iy++) {
         const my = -wh * 0.5 + (wh * iy) / panesY;
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.04, 0.16), whiteFasciaMat);
-        bar.position.y = my;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(ww - 0.02, 0.034, 0.030), windowMullionMat);
+        bar.position.set(0, my, 0.078);
+        bar.userData.__skipAnimeOutline = true;
         wg.add(bar);
       }
 
       if (hasPlanter) {
         const box = new THREE.Mesh(new THREE.BoxGeometry(ww * 0.85, 0.18, 0.22), this.trimMat);
-        box.position.set(0, -wh * 0.5 - 0.16, 0.12);
+        box.position.set(0, -wh * 0.5 - 0.16, 0.14);
         wg.add(box);
         const leafMat = mats.botanicalFoliage('bush', 'mid');
         const petalColors = ['#f472b6', '#fb923c', '#facc15', '#f87171'];
@@ -280,7 +512,7 @@ export class MansionExteriorSystem {
         for (let f = -2; f <= 2; f++) {
           const sprig = new THREE.Mesh(miniClusterGeo, leafMat);
           sprig.scale.set(0.22, 0.19, 0.20);
-          sprig.position.set(f * (ww * 0.16), -wh * 0.5 - 0.03, 0.14);
+          sprig.position.set(f * (ww * 0.16), -wh * 0.5 - 0.03, 0.16);
           sprig.rotation.y = f * 1.15;
           sprig.userData.__skipAnimeOutline = true;
           wg.add(sprig);
@@ -288,7 +520,7 @@ export class MansionExteriorSystem {
             new THREE.SphereGeometry(0.036, 7, 6),
             mats.toon(petalColors[(f + 4) % petalColors.length], `wf_${f}`)
           );
-          flw.position.set(f * (ww * 0.16) + 0.03 * Math.sin(f * 2.1), -wh * 0.5 + 0.05, 0.17);
+          flw.position.set(f * (ww * 0.16) + 0.03 * Math.sin(f * 2.1), -wh * 0.5 + 0.05, 0.19);
           flw.userData.__skipAnimeOutline = true;
           wg.add(flw);
         }
@@ -299,7 +531,56 @@ export class MansionExteriorSystem {
     // =========================================================================
     // 1. COMPOUND LAWN, CENTRAL MARBLE WALK & RIGHT-WING DRIVEWAY APRON
     // =========================================================================
-    const grassMat = mats.toon('#7ec45a', 'mansionLawn');
+    // Muted olive-sage manicured Japanese garden turf (desaturated & deep so it never reads neon green)
+    let lawnTex: THREE.CanvasTexture | null = null;
+    if (typeof document !== 'undefined') {
+      const lc = document.createElement('canvas');
+      lc.width = 256;
+      lc.height = 256;
+      const lctx = lc.getContext('2d');
+      if (lctx) {
+        lctx.fillStyle = '#485d37';
+        lctx.fillRect(0, 0, 256, 256);
+        // Subtle mowed-lane variation (gentle olive-sage bands)
+        for (let bx = 0; bx < 4; bx++) {
+          lctx.fillStyle = bx % 2 === 0 ? 'rgba(78,99,59,0.22)' : 'rgba(60,78,44,0.20)';
+          lctx.fillRect(bx * 64, 0, 64, 256);
+        }
+        let seed = 4459;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        // Organic blade/moss speckle mottling strictly within muted olive-sage range (#3f5231..#53683e)
+        for (let i = 0; i < 4200; i++) {
+          const x = Math.floor(rand() * 256);
+          const y = Math.floor(rand() * 256);
+          const w = 1 + Math.floor(rand() * 3);
+          const h = 1 + Math.floor(rand() * 3);
+          const t = rand();
+          const r = Math.round(62 + t * 22);
+          const g = Math.round(80 + t * 26);
+          const b = Math.round(47 + t * 17);
+          lctx.fillStyle = `rgba(${r},${g},${b},0.48)`;
+          lctx.fillRect(x, y, w, h);
+        }
+        lawnTex = new THREE.CanvasTexture(lc);
+        lawnTex.colorSpace = THREE.SRGBColorSpace;
+        lawnTex.wrapS = THREE.RepeatWrapping;
+        lawnTex.wrapT = THREE.RepeatWrapping;
+        lawnTex.repeat.set(5, 4);
+        lawnTex.anisotropy = 4;
+        lawnTex.needsUpdate = true;
+        this.extraTextures.push(lawnTex);
+      }
+    }
+    const grassMat = new THREE.MeshStandardMaterial({
+      color: lawnTex ? '#ffffff' : '#495f37',
+      ...(lawnTex ? { map: lawnTex } : {}),
+      roughness: 0.94,
+      metalness: 0.0,
+      envMapIntensity: 0.14,
+    });
     const paverMat = new THREE.MeshStandardMaterial({
       color: this.texSet.courtyardPaver ? '#ffffff' : '#d8d0c0',
       ...(this.texSet.courtyardPaver ? { map: this.texSet.courtyardPaver } : {}),
@@ -342,6 +623,7 @@ export class MansionExteriorSystem {
     const f2H = 2.95;
 
     addBox(mW + 0.28, plinthH, mD + 0.28, plinthStoneMat, mCX, plinthH * 0.5, mCZ, false);
+    addBox(mW + 0.34, 0.09, mD + 0.34, mossStainMat, mCX, 0.085, mCZ, false, false).userData.__skipAnimeOutline = true;
     addBox(mW, f1H, mD, this.wallMat, mCX, plinthH + f1H * 0.5, mCZ, true);
 
     // 1F Timber Mid-Belt Fascia & Ashlar Corner Quoins
@@ -406,15 +688,43 @@ export class MansionExteriorSystem {
     // Carved Mahogany Double Doors + Sidelights + Brass Hardware + Porch Coach Lanterns
     addBox(0.14, 2.45, 1.95, whiteFasciaMat, 0.19, 1.56, 3.5, false);
     addBox(0.12, 2.28, 1.62, this.trimMat, 0.16, 1.48, 3.5, false);
-    addBox(0.14, 0.92, 0.44, warmWinMat, 0.14, 1.68, 3.12, false, false);
-    addBox(0.14, 0.92, 0.44, warmWinMat, 0.14, 1.68, 3.88, false, false);
-    addBox(0.15, 0.92, 0.44, this.glassMat, 0.14, 1.68, 3.12, false, false);
-    addBox(0.15, 0.92, 0.44, this.glassMat, 0.14, 1.68, 3.88, false, false);
+    for (const sz of [3.12, 3.88]) {
+      const sideBack = addBox(0.008, 0.92, 0.44, interiorShadowMat, 0.098, 1.68, sz, false, false);
+      sideBack.userData.__skipAnimeOutline = true;
+      const sideCeilHint = addBox(0.006, 0.24, 0.4, interiorCeilingHintMat, 0.091, 2.0, sz, false, false);
+      sideCeilHint.userData.__skipAnimeOutline = true;
+      const sideWallHint = addBox(0.006, 0.36, 0.24, interiorWallHintMat, 0.091, 1.62, sz + (sz < 3.5 ? 0.04 : -0.04), false, false);
+      sideWallHint.userData.__skipAnimeOutline = true;
+      const sideCurtain = addBox(0.008, 0.88, 0.16, curtainMat, 0.084, 1.68, sz + (sz < 3.5 ? -0.13 : 0.13), false, false);
+      sideCurtain.userData.__skipAnimeOutline = true;
+      const sidePleat = addBox(0.006, 0.86, 0.055, curtainPleatMat, 0.079, 1.68, sz + (sz < 3.5 ? -0.09 : 0.09), false, false);
+      sidePleat.userData.__skipAnimeOutline = true;
+      const sideGlass = addBox(0.008, 0.92, 0.44, this.glassMat, 0.071, 1.68, sz, false, false);
+      sideGlass.userData.__skipAnimeOutline = true;
+      const sideFrame = addBox(0.018, 0.036, 0.44, windowMullionMat, 0.064, 1.68, sz, false, false);
+      sideFrame.userData.__skipAnimeOutline = true;
+    }
     addBox(0.08, 0.24, 0.06, brassMat, 0.07, 1.25, 3.38, false);
     addBox(0.08, 0.24, 0.06, brassMat, 0.07, 1.25, 3.62, false);
     for (const sz of [2.42, 4.58]) {
-      addBox(0.14, 0.26, 0.14, brassMat, 0.08, 2.05, sz, false);
-      addBox(0.1, 0.18, 0.1, warmWinMat, 0.05, 2.05, sz, false, false);
+      addBox(0.14, 0.04, 0.14, bronzeMat, 0.07, 2.20, sz, false);
+      addBox(0.12, 0.035, 0.12, bronzeMat, 0.07, 1.90, sz, false);
+      const pBulb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), lanternBulbMat);
+      pBulb.position.set(0.055, 2.04, sz);
+      pBulb.userData.__skipAnimeOutline = true;
+      this.group.add(pBulb);
+      const pGlass = addBox(0.095, 0.23, 0.095, lanternGlassMat, 0.055, 2.05, sz, false, false);
+      pGlass.userData.__skipAnimeOutline = true;
+      for (const ox of [-0.048, 0.048]) {
+        for (const oz of [-0.048, 0.048]) {
+          const pPost = addBox(0.012, 0.25, 0.012, bronzeMat, 0.055 + ox, 2.05, sz + oz, false, false);
+          pPost.userData.__skipAnimeOutline = true;
+        }
+      }
+      const pCrossX = addBox(0.104, 0.010, 0.010, bronzeMat, 0.055, 2.05, sz - 0.049, false, false);
+      const pCrossX2 = addBox(0.104, 0.010, 0.010, bronzeMat, 0.055, 2.05, sz + 0.049, false, false);
+      const pCrossZ = addBox(0.010, 0.010, 0.104, bronzeMat, 0.006, 2.05, sz, false, false);
+      for (const c of [pCrossX, pCrossX2, pCrossZ]) c.userData.__skipAnimeOutline = true;
     }
 
     // =========================================================================
@@ -434,12 +744,34 @@ export class MansionExteriorSystem {
     }
     addBox(0.06, 0.95, 0.06, ironMat, -0.05, 4.14, -3.56, false);
 
-    // 2F Balcony French Double Glass Doors
+    // 2F Balcony French Double Glass Doors (deep reflective glazing + crisp dark mullions)
     addBox(0.12, 2.18, 2.05, whiteFasciaMat, 0.98, 4.78, -1.0, false);
-    addBox(0.14, 1.96, 0.84, warmWinMat, 0.96, 4.76, -1.45, false, false);
-    addBox(0.14, 1.96, 0.84, warmWinMat, 0.96, 4.76, -0.55, false, false);
-    addBox(0.15, 1.96, 0.84, this.glassMat, 0.96, 4.76, -1.45, false, false);
-    addBox(0.15, 1.96, 0.84, this.glassMat, 0.96, 4.76, -0.55, false, false);
+    for (const fz of [-1.45, -0.55]) {
+      const fBack = addBox(0.04, 1.96, 0.84, interiorShadowMat, 0.97, 4.76, fz, false, false);
+      fBack.userData.__skipAnimeOutline = true;
+      const fCeilHint = addBox(0.008, 0.44, 0.78, interiorCeilingHintMat, 0.946, 5.48, fz, false, false);
+      fCeilHint.userData.__skipAnimeOutline = true;
+      const fWallHint = addBox(0.008, 0.72, 0.42, interiorWallHintMat, 0.946, 4.62, fz + (fz < -1.0 ? 0.1 : -0.1), false, false);
+      fWallHint.userData.__skipAnimeOutline = true;
+      const fCurtain = addBox(0.012, 1.90, 0.16, curtainMat, 0.934, 4.76, fz + (fz < -1.0 ? -0.32 : 0.32), false, false);
+      fCurtain.userData.__skipAnimeOutline = true;
+      const fPleat = addBox(0.010, 1.86, 0.06, curtainPleatMat, 0.926, 4.76, fz + (fz < -1.0 ? -0.27 : 0.27), false, false);
+      fPleat.userData.__skipAnimeOutline = true;
+      const fGlass = addBox(0.012, 1.96, 0.84, this.glassMat, 0.912, 4.76, fz, false, false);
+      fGlass.userData.__skipAnimeOutline = true;
+      // Full perimeter sash frame + crisp cross muntins for sharp contrast behind glass balustrade
+      const fSashTop = addBox(0.032, 0.04, 0.84, windowMullionMat, 0.898, 5.72, fz, false, false);
+      const fSashBot = addBox(0.032, 0.04, 0.84, windowMullionMat, 0.898, 3.80, fz, false, false);
+      const fSashL = addBox(0.032, 1.96, 0.04, windowMullionMat, 0.898, 4.76, fz - 0.40, false, false);
+      const fSashR = addBox(0.032, 1.96, 0.04, windowMullionMat, 0.898, 4.76, fz + 0.40, false, false);
+      const fMid = addBox(0.032, 0.036, 0.84, windowMullionMat, 0.898, 4.76, fz, false, false);
+      const fMidTop = addBox(0.030, 0.032, 0.84, windowMullionMat, 0.898, 5.24, fz, false, false);
+      const fMidBot = addBox(0.030, 0.032, 0.84, windowMullionMat, 0.898, 4.28, fz, false, false);
+      const fVert = addBox(0.030, 1.96, 0.032, windowMullionMat, 0.898, 4.76, fz, false, false);
+      for (const m of [fSashTop, fSashBot, fSashL, fSashR, fMid, fMidTop, fMidBot, fVert]) {
+        m.userData.__skipAnimeOutline = true;
+      }
+    }
 
     // Tall Multi-Pane Blue-Glass Windows across 1F & 2F Facades (with 1F flower planters!)
     addMultiPaneWindow(0.17, 1.82, -1.35, 2.55, 1.55, -Math.PI * 0.5, 3, 2, true);
@@ -518,13 +850,13 @@ export class MansionExteriorSystem {
     const sCabin = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.42, 1.62), sedanMat);
     sCabin.position.set(0, 0.90, -0.14);
     sCabin.castShadow = true;
-    const sWindFront = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.36, 0.14), this.glassMat);
+    const sWindFront = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.36, 0.14), sedanGlassMat);
     sWindFront.position.set(0, 0.88, 0.66);
     sWindFront.rotation.x = -0.34;
-    const sWindRear = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.34, 0.14), this.glassMat);
+    const sWindRear = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.34, 0.14), sedanGlassMat);
     sWindRear.position.set(0, 0.88, -0.94);
     sWindRear.rotation.x = 0.30;
-    const sSideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.30, 1.24), this.glassMat);
+    const sSideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.30, 1.24), sedanGlassMat);
     sSideGlass.position.set(0, 0.90, -0.14);
     const sFrontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.18, 0.14), ironMat);
     sFrontBumper.position.set(0, 0.28, 1.72);
@@ -582,43 +914,52 @@ export class MansionExteriorSystem {
     extCamHousing.add(led);
 
     // =========================================================================
-    // 6. NORTH GARDEN TRELLIS (connects cleanly from 2F Balcony down to Yard)
+    // 6. NORTH GARDEN TRELLIS (tucked flush against 1F North wall under the eave)
     // =========================================================================
-    addBox(1.15, 3.6, 0.14, this.trimMat, -0.9, 1.85, -4.3, false);
-    for (let r = 0; r < 6; r++) {
-      addBox(1.1, 0.06, 0.06, this.trimMat, -0.9, 0.55 + r * 0.54, -4.36, false);
+    const trellisX = 1.08;
+    const trellisZ = -4.27;
+    const trellisW = 1.02;
+    const trellisH = 3.04;
+    // Open timber perimeter frame + vertical center rail + slim cross slats (zero protruding solid slab!)
+    addBox(0.06, trellisH, 0.06, this.trimMat, trellisX - trellisW * 0.5, 0.08 + trellisH * 0.5, trellisZ, false);
+    addBox(0.06, trellisH, 0.06, this.trimMat, trellisX + trellisW * 0.5, 0.08 + trellisH * 0.5, trellisZ, false);
+    addBox(0.045, trellisH, 0.045, this.trimMat, trellisX, 0.08 + trellisH * 0.5, trellisZ, false);
+    addBox(trellisW + 0.06, 0.06, 0.06, this.trimMat, trellisX, 0.08 + trellisH, trellisZ, false);
+    addBox(trellisW + 0.06, 0.06, 0.06, this.trimMat, trellisX, 0.14, trellisZ, false);
+    for (let r = 0; r < 5; r++) {
+      addBox(trellisW, 0.045, 0.045, this.trimMat, trellisX, 0.62 + r * 0.52, trellisZ - 0.03, false);
     }
     const vineMat = mats.botanicalFoliage('bush', 'dark');
     const vineClusterGeo = createBotanicalLeafClusterGeometry();
     const vineBloomMat = mats.toon('#f472b6', 'trellisBloom');
     const vineCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-1.22, 0.08, -4.40),
-      new THREE.Vector3(-0.76, 1.05, -4.41),
-      new THREE.Vector3(-1.12, 2.02, -4.40),
-      new THREE.Vector3(-0.72, 2.86, -4.41),
-      new THREE.Vector3(-1.04, 3.45, -4.40),
+      new THREE.Vector3(trellisX - 0.28, 0.08, trellisZ - 0.07),
+      new THREE.Vector3(trellisX + 0.18, 0.96, trellisZ - 0.08),
+      new THREE.Vector3(trellisX - 0.22, 1.82, trellisZ - 0.07),
+      new THREE.Vector3(trellisX + 0.16, 2.52, trellisZ - 0.08),
+      new THREE.Vector3(trellisX - 0.12, 3.02, trellisZ - 0.07),
     ]);
     const vineStem = new THREE.Mesh(
-      new THREE.TubeGeometry(vineCurve, 18, 0.024, 6, false),
+      new THREE.TubeGeometry(vineCurve, 18, 0.022, 6, false),
       mats.treeBark('broadleaf')
     );
     this.group.add(vineStem);
     for (const [vx, vy, sc, ry] of [
-      [-1.08, 0.72, 0.28, 0.4],
-      [-0.78, 1.32, 0.31, 1.7],
-      [-1.14, 1.92, 0.32, 2.9],
-      [-0.74, 2.52, 0.30, 0.9],
-      [-1.05, 3.08, 0.28, 2.2],
-      [-0.86, 3.42, 0.24, 3.6],
+      [trellisX - 0.18, 0.64, 0.26, 0.4],
+      [trellisX + 0.14, 1.18, 0.28, 1.7],
+      [trellisX - 0.20, 1.72, 0.29, 2.9],
+      [trellisX + 0.16, 2.24, 0.27, 0.9],
+      [trellisX - 0.10, 2.72, 0.25, 2.2],
+      [trellisX + 0.06, 3.00, 0.22, 3.6],
     ]) {
       const cluster = new THREE.Mesh(vineClusterGeo, vineMat);
       cluster.scale.set(sc, sc * 0.85, sc * 0.65);
-      cluster.position.set(vx, vy, -4.44);
+      cluster.position.set(vx, vy, trellisZ - 0.11);
       cluster.rotation.y = ry;
       cluster.userData.__skipAnimeOutline = true;
       this.group.add(cluster);
-      const bl = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), vineBloomMat);
-      bl.position.set(vx + 0.07, vy + 0.04, -4.52);
+      const bl = new THREE.Mesh(new THREE.SphereGeometry(0.030, 6, 6), vineBloomMat);
+      bl.position.set(vx + 0.06, vy + 0.04, trellisZ - 0.18);
       bl.userData.__skipAnimeOutline = true;
       this.group.add(bl);
     }
@@ -628,37 +969,226 @@ export class MansionExteriorSystem {
     // (No `subLayer: 'walls'` on gates or gate piers so Main Entrance Gate is ALWAYS solid & visible!)
     // =========================================================================
     const fX = -12.2;
-    // Front Perimeter Stucco Walls along street:
+    // Front Perimeter Stucco Walls along street (with cast-stone splash skirts, weathered limestone base staining & coping trim):
+    const buildFrontWallSection = (wz: number, wLen: number) => {
+      addBox(0.36, 1.75, wLen, this.wallMat, fX, 0.88, wz, true);
+      addBox(0.48, 0.13, wLen + 0.04, splashPlinthMat, fX, 0.065, wz, false);
+      // Ground-contact damp moss/grime crease right where limestone meets street pavement
+      const mossCrease = addBox(0.505, 0.065, wLen + 0.05, mossStainMat, fX, 0.033, wz, false, false);
+      mossCrease.userData.__skipAnimeOutline = true;
+      addBox(0.42, 0.2, wLen + 0.02, plinthStoneMat, fX, 0.12, wz, false);
+      // Capillary rain-splash staining climbing slightly onto lower stucco above plinth
+      const baseStain = addBox(0.372, 0.17, wLen + 0.01, baseStainMat, fX, 0.285, wz, false, false);
+      baseStain.userData.__skipAnimeOutline = true;
+      const baseStainUpper = addBox(0.366, 0.09, wLen + 0.008, dripStainMat, fX, 0.405, wz, false, false);
+      baseStainUpper.userData.__skipAnimeOutline = true;
+      // Mid-course limestone stringer + subtle recessed stone bay molding so walls never read as flat blocks
+      addBox(0.39, 0.045, wLen + 0.02, this.stoneMat, fX, 0.92, wz, false);
+      const midDrip = addBox(0.370, 0.045, wLen + 0.008, dripStainMat, fX, 0.875, wz, false, false);
+      midDrip.userData.__skipAnimeOutline = true;
+      addBox(0.4, 0.06, wLen + 0.04, this.stoneMat, fX, 1.71, wz, false);
+      const topDrip = addBox(0.370, 0.055, wLen + 0.008, dripStainMat, fX, 1.655, wz, false, false);
+      topDrip.userData.__skipAnimeOutline = true;
+      addBox(0.435, 0.022, wLen + 0.06, bronzeMat, fX, 1.748, wz, false);
+      addBox(0.47, 0.095, wLen + 0.08, this.ridgeMat, fX, 1.805, wz, false);
+      addBox(0.30, 0.036, wLen + 0.04, this.ridgeMat, fX, 1.868, wz, false);
+      addBox(0.06, 0.012, wLen + 0.02, bronzeMat, fX, 1.89, wz, false);
+      if (wLen >= 2.0) {
+        const bayCount = Math.max(1, Math.round(wLen / 2.4));
+        const bayPitch = wLen / bayCount;
+        for (let b = 0; b < bayCount; b++) {
+          const bz = wz - wLen * 0.5 + bayPitch * (b + 0.5);
+          const panelW = bayPitch - 0.34;
+          const topTrim = addBox(0.022, 0.035, panelW, this.stoneMat, fX - 0.185, 1.54, bz, false);
+          const botTrim = addBox(0.022, 0.035, panelW, this.stoneMat, fX - 0.185, 1.04, bz, false);
+          const lTrim = addBox(0.022, 0.535, 0.035, this.stoneMat, fX - 0.185, 1.29, bz - panelW * 0.5, false);
+          const rTrim = addBox(0.022, 0.535, 0.035, this.stoneMat, fX - 0.185, 1.29, bz + panelW * 0.5, false);
+          // Subtle localized damp drip patch near base of each wall bay
+          const bayStain = addBox(0.008, 0.13, panelW * 0.58, baseStainMat, fX - 0.189, 0.34, bz + (b % 2 === 0 ? -0.14 : 0.16), false, false);
+          for (const t of [topTrim, botTrim, lTrim, rTrim, bayStain]) t.userData.__skipAnimeOutline = true;
+        }
+      }
+    };
     // North Garden section (z: -6.2 .. +1.6)
-    addBox(0.36, 1.75, 7.8, this.wallMat, fX, 0.88, -2.3, true);
-    addBox(0.44, 0.14, 7.86, this.ridgeMat, fX, 1.8, -2.3, false);
+    buildFrontWallSection(-2.3, 7.8);
     // Mid pier-wall between Main Gate (z=5.3) & Driveway Gate (z=7.4)
-    addBox(0.36, 1.75, 2.1, this.wallMat, fX, 0.88, 6.35, true);
-    addBox(0.44, 0.14, 2.16, this.ridgeMat, fX, 1.8, 6.35, false);
+    buildFrontWallSection(6.35, 2.1);
     // South end wall (z: 11.2 .. 12.2)
-    addBox(0.36, 1.75, 1.0, this.wallMat, fX, 0.88, 11.7, true);
-    addBox(0.44, 0.14, 1.06, this.ridgeMat, fX, 1.8, 11.7, false);
+    buildFrontWallSection(11.7, 1.0);
 
     // Side & Rear Perimeter Walls (North z=-6.2, East x=+12.4, South z=+12.2)
     addBox(24.6, 1.78, 0.34, this.wallMat, 0.1, 0.89, -6.2, true);
+    addBox(24.64, 0.13, 0.44, splashPlinthMat, 0.1, 0.065, -6.2, false);
+    addBox(24.66, 0.06, 0.46, mossStainMat, 0.1, 0.03, -6.2, false, false).userData.__skipAnimeOutline = true;
+    addBox(24.62, 0.14, 0.352, baseStainMat, 0.1, 0.19, -6.2, false, false).userData.__skipAnimeOutline = true;
     addBox(24.7, 0.14, 0.42, this.ridgeMat, 0.1, 1.82, -6.2, false);
     addBox(0.34, 1.78, 18.4, this.wallMat, 12.4, 0.89, 3.0, true);
+    addBox(0.44, 0.13, 18.44, splashPlinthMat, 12.4, 0.065, 3.0, false);
+    addBox(0.46, 0.06, 18.46, mossStainMat, 12.4, 0.03, 3.0, false, false).userData.__skipAnimeOutline = true;
+    addBox(0.352, 0.14, 18.42, baseStainMat, 12.4, 0.19, 3.0, false, false).userData.__skipAnimeOutline = true;
     addBox(0.42, 0.14, 18.5, this.ridgeMat, 12.4, 1.82, 3.0, false);
     addBox(24.6, 1.78, 0.34, this.wallMat, 0.1, 0.89, 12.2, true);
+    addBox(24.64, 0.13, 0.44, splashPlinthMat, 0.1, 0.065, 12.2, false);
+    addBox(24.66, 0.06, 0.46, mossStainMat, 0.1, 0.03, 12.2, false, false).userData.__skipAnimeOutline = true;
+    addBox(24.62, 0.14, 0.352, baseStainMat, 0.1, 0.19, 12.2, false, false).userData.__skipAnimeOutline = true;
     addBox(24.7, 0.14, 0.42, this.ridgeMat, 0.1, 1.82, 12.2, false);
 
-    // Monumental Stone-Capped Gatehouse Piers + Glowing Lanterns flanking Main Gate & Driveway Gate
+    // Monumental Cast-Limestone Gatehouse Piers + Framed Bronze Pier Lanterns flanking Main Gate & Driveway Gate
     for (const [pz, pierW] of [
       [1.7, 0.72],
       [5.3, 0.72],
       [7.4, 0.62],
       [11.2, 0.62],
     ] as Array<[number, number]>) {
-      addBox(pierW + 0.12, 0.26, pierW + 0.12, plinthStoneMat, fX, 0.13, pz, false);
+      addBox(pierW + 0.24, 0.14, pierW + 0.24, splashPlinthMat, fX, 0.07, pz, false);
+      const pMoss = addBox(pierW + 0.265, 0.065, pierW + 0.265, mossStainMat, fX, 0.033, pz, false, false);
+      pMoss.userData.__skipAnimeOutline = true;
+      addBox(pierW + 0.16, 0.22, pierW + 0.16, plinthStoneMat, fX, 0.12, pz, false);
+      addBox(pierW + 0.08, 0.08, pierW + 0.08, this.stoneMat, fX, 0.27, pz, false);
       addBox(pierW, 2.28, pierW, this.wallMat, fX, 1.24, pz, true);
-      addBox(pierW + 0.16, 0.16, pierW + 0.16, this.ridgeMat, fX, 2.44, pz, false);
-      addBox(0.26, 0.3, 0.26, warmWinMat, fX, 2.66, pz, false, false);
-      addBox(0.34, 0.08, 0.34, ironMat, fX, 2.84, pz, false);
+      const pBaseStain = addBox(pierW + 0.012, 0.16, pierW + 0.012, baseStainMat, fX, 0.39, pz, false, false);
+      const pCapDrip = addBox(pierW + 0.01, 0.055, pierW + 0.01, dripStainMat, fX, 2.255, pz, false, false);
+      pBaseStain.userData.__skipAnimeOutline = true;
+      pCapDrip.userData.__skipAnimeOutline = true;
+      // Ashlar limestone horizontal banding courses + vertical corner chamfers for carved masonry relief
+      for (const bandY of [0.68, 1.2, 1.72]) {
+        addBox(pierW + 0.045, 0.065, pierW + 0.045, this.stoneMat, fX, bandY, pz, false);
+      }
+      for (const ox of [-1, 1] as const) {
+        for (const oz of [-1, 1] as const) {
+          const q = addBox(0.055, 1.96, 0.055, this.stoneMat, fX + ox * (pierW * 0.5 - 0.01), 1.28, pz + oz * (pierW * 0.5 - 0.01), false);
+          q.userData.__skipAnimeOutline = true;
+        }
+      }
+      // Molded carved tablet frame on street-facing (-X) front face
+      const tabletW = pierW - 0.24;
+      const tabletH = 0.40;
+      const tabletY = 1.46;
+      const tabletFaceX = fX - pierW * 0.5;
+      const tabletFrame = addBox(0.02, tabletH, tabletW, this.stoneMat, tabletFaceX - 0.006, tabletY, pz, false);
+      tabletFrame.userData.__skipAnimeOutline = true;
+      const tTopLip = addBox(0.028, 0.022, tabletW + 0.02, this.stoneMat, tabletFaceX - 0.012, tabletY + tabletH * 0.5 - 0.011, pz, false);
+      const tBotLip = addBox(0.028, 0.022, tabletW + 0.02, this.stoneMat, tabletFaceX - 0.012, tabletY - tabletH * 0.5 + 0.011, pz, false);
+      const tLeftLip = addBox(0.026, tabletH - 0.044, 0.022, this.stoneMat, tabletFaceX - 0.011, tabletY, pz - tabletW * 0.5 + 0.011, false);
+      const tRightLip = addBox(0.026, tabletH - 0.044, 0.022, this.stoneMat, tabletFaceX - 0.011, tabletY, pz + tabletW * 0.5 - 0.011, false);
+      for (const lip of [tTopLip, tBotLip, tLeftLip, tRightLip]) lip.userData.__skipAnimeOutline = true;
+
+      // Recessed dark-bronze / granite / brushed-bronze estate plaques inside ALL street-facing pier frames (zero blank squares!)
+      const pW = tabletW - 0.12;
+      const pH = tabletH - 0.14;
+      const isMainRightNameplate = pz === 5.3;
+      const isMainLeftCrest = pz === 1.7;
+      const plaqueBack = addBox(0.008, pH + 0.016, pW + 0.016, bronzeMat, tabletFaceX - 0.015, tabletY, pz, false);
+      const plaquePlate = addBox(
+        0.008,
+        pH - 0.012,
+        pW - 0.012,
+        isMainRightNameplate ? brushedBronzeMat : plaqueGraniteMat,
+        tabletFaceX - 0.018,
+        tabletY,
+        pz,
+        false
+      );
+      const pRailT = addBox(0.014, 0.014, pW + 0.012, bronzeMat, tabletFaceX - 0.021, tabletY + pH * 0.5, pz, false);
+      const pRailB = addBox(0.014, 0.014, pW + 0.012, bronzeMat, tabletFaceX - 0.021, tabletY - pH * 0.5, pz, false);
+      const pRailL = addBox(0.014, pH - 0.014, 0.014, bronzeMat, tabletFaceX - 0.021, tabletY, pz - pW * 0.5, false);
+      const pRailR = addBox(0.014, pH - 0.014, 0.014, bronzeMat, tabletFaceX - 0.021, tabletY, pz + pW * 0.5, false);
+      for (const pPart of [plaqueBack, plaquePlate, pRailT, pRailB, pRailL, pRailR]) {
+        pPart.userData.__skipAnimeOutline = true;
+      }
+
+      if (isMainRightNameplate) {
+        // Subtle engraved horizontal rule + geometric nameplate & address numeral relief marks (no hardcoded names)
+        const pDivider = addBox(0.006, 0.008, pW - 0.09, bronzeMat, tabletFaceX - 0.022, tabletY - 0.018, pz, false, false);
+        const pTitleBar = addBox(0.006, 0.026, pW - 0.12, bronzeMat, tabletFaceX - 0.022, tabletY + 0.044, pz, false, false);
+        const pSubBar = addBox(0.006, 0.012, pW - 0.18, bronzeMat, tabletFaceX - 0.022, tabletY + 0.012, pz, false, false);
+        const pAddr1 = addBox(0.006, 0.020, 0.032, bronzeMat, tabletFaceX - 0.022, tabletY - 0.056, pz - 0.056, false, false);
+        const pAddr2 = addBox(0.006, 0.020, 0.044, bronzeMat, tabletFaceX - 0.022, tabletY - 0.056, pz, false, false);
+        const pAddr3 = addBox(0.006, 0.020, 0.032, bronzeMat, tabletFaceX - 0.022, tabletY - 0.056, pz + 0.056, false, false);
+        for (const pPart of [pDivider, pTitleBar, pSubBar, pAddr1, pAddr2, pAddr3]) {
+          pPart.userData.__skipAnimeOutline = true;
+        }
+      } else if (isMainLeftCrest) {
+        // Matching dark-granite & brushed-bronze estate crest/address relief plate mirroring the opposite main pier
+        const iW = pW - 0.048;
+        const iH = pH - 0.048;
+        const innerT = addBox(0.006, 0.007, iW, brushedBronzeMat, tabletFaceX - 0.022, tabletY + iH * 0.5, pz, false, false);
+        const innerB = addBox(0.006, 0.007, iW, brushedBronzeMat, tabletFaceX - 0.022, tabletY - iH * 0.5, pz, false, false);
+        const innerL = addBox(0.006, iH, 0.007, brushedBronzeMat, tabletFaceX - 0.022, tabletY, pz - iW * 0.5, false, false);
+        const innerR = addBox(0.006, iH, 0.007, brushedBronzeMat, tabletFaceX - 0.022, tabletY, pz + iW * 0.5, false, false);
+        // Centered diamond architectural emblem flanked by horizontal etched lines
+        const crestOuter = addBox(0.006, 0.068, 0.068, brushedBronzeMat, tabletFaceX - 0.022, tabletY + 0.028, pz, false, false);
+        crestOuter.rotation.x = Math.PI * 0.25;
+        const crestCore = addBox(0.006, 0.036, 0.036, plaqueGraniteMat, tabletFaceX - 0.024, tabletY + 0.028, pz, false, false);
+        crestCore.rotation.x = Math.PI * 0.25;
+        const crestDot = addBox(0.006, 0.015, 0.015, brassMat, tabletFaceX - 0.026, tabletY + 0.028, pz, false, false);
+        crestDot.rotation.x = Math.PI * 0.25;
+        const flankL = addBox(0.006, 0.007, 0.068, brushedBronzeMat, tabletFaceX - 0.022, tabletY + 0.028, pz - 0.095, false, false);
+        const flankR = addBox(0.006, 0.007, 0.068, brushedBronzeMat, tabletFaceX - 0.022, tabletY + 0.028, pz + 0.095, false, false);
+        const ruleLower = addBox(0.006, 0.007, pW - 0.11, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.036, pz, false, false);
+        const numL = addBox(0.006, 0.017, 0.034, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.068, pz - 0.052, false, false);
+        const numC = addBox(0.006, 0.017, 0.044, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.068, pz, false, false);
+        const numR = addBox(0.006, 0.017, 0.034, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.068, pz + 0.052, false, false);
+        for (const pPart of [innerT, innerB, innerL, innerR, crestOuter, crestCore, crestDot, flankL, flankR, ruleLower, numL, numC, numR]) {
+          pPart.userData.__skipAnimeOutline = true;
+        }
+      } else {
+        // Matching smaller driveway pier recessed crest relief plate so all 4 street piers stay cohesive
+        const dLine = addBox(0.006, 0.008, pW - 0.075, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.044, pz, false, false);
+        const dBar = addBox(0.006, 0.012, pW - 0.125, brushedBronzeMat, tabletFaceX - 0.022, tabletY - 0.072, pz, false, false);
+        const dBoss = addBox(0.006, 0.056, 0.056, brushedBronzeMat, tabletFaceX - 0.022, tabletY + 0.028, pz, false, false);
+        dBoss.rotation.x = Math.PI * 0.25;
+        const dInlay = addBox(0.006, 0.028, 0.028, plaqueGraniteMat, tabletFaceX - 0.024, tabletY + 0.028, pz, false, false);
+        dInlay.rotation.x = Math.PI * 0.25;
+        for (const pPart of [dLine, dBar, dBoss, dInlay]) pPart.userData.__skipAnimeOutline = true;
+      }
+
+      // Four corner brass mounting studs on every pier plaque
+      for (const sy of [-1, 1] as const) {
+        for (const sz of [-1, 1] as const) {
+          const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.008, 8), brassMat);
+          stud.rotation.z = Math.PI * 0.5;
+          stud.position.set(tabletFaceX - 0.022, tabletY + sy * (pH * 0.5 - 0.026), pz + sz * (pW * 0.5 - 0.026));
+          stud.userData.__skipAnimeOutline = true;
+          this.group.add(stud);
+        }
+      }
+      // Limestone capital cornice + faint bronze drip trim + overhanging dark slate-plum coping cap
+      addBox(pierW + 0.12, 0.09, pierW + 0.12, this.stoneMat, fX, 2.33, pz, false);
+      addBox(pierW + 0.18, 0.022, pierW + 0.18, bronzeMat, fX, 2.382, pz, false);
+      addBox(pierW + 0.22, 0.11, pierW + 0.22, this.ridgeMat, fX, 2.445, pz, false);
+      // Framed dark-bronze estate pier lantern: frosted warm glass + inner bulb core + crossed mullion bars
+      addBox(0.28, 0.046, 0.28, bronzeMat, fX, 2.523, pz, false);
+      addBox(0.23, 0.018, 0.23, bronzeMat, fX, 2.555, pz, false);
+      // Inner socket stem + subtle warm glowing bulb core seen through frosted panes
+      const bulbStem = addBox(0.036, 0.065, 0.036, bronzeMat, fX, 2.59, pz, false, false);
+      bulbStem.userData.__skipAnimeOutline = true;
+      const bulbCore = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), lanternBulbMat);
+      bulbCore.position.set(fX, 2.655, pz);
+      bulbCore.userData.__skipAnimeOutline = true;
+      this.group.add(bulbCore);
+      // Softer warm-frosted translucent glass enclosure
+      const lanternGlass = addBox(0.20, 0.26, 0.20, lanternGlassMat, fX, 2.68, pz, false, false);
+      lanternGlass.userData.__skipAnimeOutline = true;
+      // Corner cage posts
+      for (const ox of [-0.104, 0.104]) {
+        for (const oz of [-0.104, 0.104]) {
+          const post = addBox(0.022, 0.28, 0.022, bronzeMat, fX + ox, 2.68, pz + oz, false);
+          post.userData.__skipAnimeOutline = true;
+        }
+      }
+      // Delicate crossed vertical & horizontal dark-bronze mullions across all 4 glass faces
+      for (const faceOff of [-0.103, 0.103]) {
+        const vBarX = addBox(0.012, 0.26, 0.012, bronzeMat, fX + faceOff, 2.68, pz, false, false);
+        const vBarZ = addBox(0.012, 0.26, 0.012, bronzeMat, fX, 2.68, pz + faceOff, false, false);
+        const hBarZ = addBox(0.214, 0.012, 0.012, bronzeMat, fX, 2.68, pz + faceOff, false, false);
+        const hBarX = addBox(0.012, 0.012, 0.214, bronzeMat, fX + faceOff, 2.68, pz, false, false);
+        for (const bar of [vBarX, vBarZ, hBarZ, hBarX]) bar.userData.__skipAnimeOutline = true;
+      }
+      addBox(0.24, 0.02, 0.24, bronzeMat, fX, 2.805, pz, false);
+      addBox(0.32, 0.044, 0.32, bronzeMat, fX, 2.835, pz, false);
+      addBox(0.2, 0.052, 0.2, bronzeMat, fX, 2.88, pz, false);
+      addBox(0.056, 0.06, 0.056, brassMat, fX, 2.93, pz, false);
     }
 
     // GRAND SOLID DOUBLE-ARCHED MAIN ENTRANCE GATE (z: 2.06 .. 4.94, width = 2.88 m, swings inward!)
@@ -667,45 +1197,117 @@ export class MansionExteriorSystem {
       const leafW = 1.4; // spans along Z toward center 3.5
       const cz = dirSign * (leafW * 0.5);
 
-      // Solid warm oak lower door panel + carved stone/bronze frame (100% solid, zero invisibility!)
-      const lowerPanel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.22, leafW - 0.08), oakGateMat);
-      lowerPanel.position.set(0, 0.66, cz);
-      lowerPanel.castShadow = true;
-      pivot.add(lowerPanel);
+      // Recessed dark-oak backing core + vertical timber plank battens on both faces
+      const lowerCore = new THREE.Mesh(new THREE.BoxGeometry(0.095, 1.16, leafW - 0.12), oakBattenMat);
+      lowerCore.position.set(0, 0.67, cz);
+      lowerCore.castShadow = true;
+      lowerCore.receiveShadow = true;
+      pivot.add(lowerCore);
 
-      const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, leafW), ironMat);
+      const plankCount = 6;
+      const innerSpan = leafW - 0.18;
+      const plankPitch = innerSpan / plankCount;
+      const plankW = plankPitch - 0.026; // crisp recessed vertical groove between planks
+      for (const sideX of [-1, 1] as const) {
+        for (let p = 0; p < plankCount; p++) {
+          const pzLocal = dirSign * (0.09 + plankPitch * (p + 0.5));
+          const plank = new THREE.Mesh(
+            new THREE.BoxGeometry(0.028, 1.0, plankW),
+            p % 2 === 0 ? oakRailMat : oakGateMat
+          );
+          plank.position.set(sideX * 0.056, 0.68, pzLocal);
+          plank.castShadow = true;
+          plank.receiveShadow = true;
+          pivot.add(plank);
+          // Raised slender vertical batten covering seam accent (except outside edges)
+          if (p < plankCount - 1) {
+            const seamZ = dirSign * (0.09 + plankPitch * (p + 1));
+            const batten = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.96, 0.022), oakBattenMat);
+            batten.position.set(sideX * 0.048, 0.68, seamZ);
+            pivot.add(batten);
+          }
+        }
+        // Framing upper & lower horizontal timber cross-rails
+        const topWoodRail = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.085, innerSpan + 0.02), oakBattenMat);
+        topWoodRail.position.set(sideX * 0.06, 1.18, cz);
+        const botWoodRail = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.085, innerSpan + 0.02), oakBattenMat);
+        botWoodRail.position.set(sideX * 0.06, 0.18, cz);
+        // Subtle brushed-bronze lower kickplate trim band
+        const kickPlate = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.075, innerSpan - 0.02), brushedBronzeMat);
+        kickPlate.position.set(sideX * 0.074, 0.16, cz);
+        // Raised brushed-bronze crest plaque medallion
+        const crestRing = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.018, 16), bronzeMat);
+        crestRing.rotation.z = Math.PI * 0.5;
+        crestRing.position.set(sideX * 0.072, 0.9, dirSign * (leafW * 0.48));
+        const crestDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.022, 16), brushedBronzeMat);
+        crestDisc.rotation.z = Math.PI * 0.5;
+        crestDisc.position.set(sideX * 0.078, 0.9, dirSign * (leafW * 0.48));
+        // Brushed-bronze corner rivets along outer rail intersections
+        for (const ry of [1.18, 0.18]) {
+          for (const rz of [0.16, leafW - 0.16]) {
+            const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.016, 8), brushedBronzeMat);
+            rivet.rotation.z = Math.PI * 0.5;
+            rivet.position.set(sideX * 0.082, ry, dirSign * rz);
+            rivet.userData.__skipAnimeOutline = true;
+            pivot.add(rivet);
+          }
+        }
+        // Brushed-bronze lock escutcheon plate, keyhole slot, deadbolt cylinder & pull ring
+        const lockZ = dirSign * (leafW - 0.165);
+        const escutcheon = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.34, 0.085), brushedBronzeMat);
+        escutcheon.position.set(sideX * 0.076, 1.0, lockZ);
+        const keySlot = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.045, 0.014), ironMat);
+        keySlot.position.set(sideX * 0.08, 0.905, lockZ);
+        keySlot.userData.__skipAnimeOutline = true;
+        const deadbolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.026, 10), brassMat);
+        deadbolt.rotation.z = Math.PI * 0.5;
+        deadbolt.position.set(sideX * 0.084, 1.11, lockZ);
+        deadbolt.userData.__skipAnimeOutline = true;
+        const rosette = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.02, 12), bronzeMat);
+        rosette.rotation.z = Math.PI * 0.5;
+        rosette.position.set(sideX * 0.082, 1.01, lockZ);
+        const handle = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.014, 8, 16), brushedBronzeMat);
+        handle.rotation.y = Math.PI * 0.5;
+        handle.position.set(sideX * 0.098, 0.97, lockZ);
+        pivot.add(topWoodRail, botWoodRail, kickPlate, crestRing, crestDisc, escutcheon, keySlot, deadbolt, rosette, handle);
+      }
+
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.095, leafW), ironMat);
       midRail.position.set(0, 1.28, cz);
-      const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, leafW), ironMat);
+      const midRailTrim = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, leafW - 0.02), brushedBronzeMat);
+      midRailTrim.position.set(0, 1.32, cz);
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.09, leafW), ironMat);
       botRail.position.set(0, 0.08, cz);
-      const outerStile = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.85, 0.1), ironMat);
-      outerStile.position.set(0, 0.96, dirSign * 0.05);
-      const innerStile = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.1, 0.1), ironMat);
-      innerStile.position.set(0, 1.08, dirSign * (leafW - 0.05));
-      pivot.add(midRail, botRail, outerStile, innerStile);
+      const outerStile = new THREE.Mesh(new THREE.BoxGeometry(0.145, 1.92, 0.08), ironMat);
+      outerStile.position.set(0, 0.995, dirSign * 0.04);
+      const innerStile = new THREE.Mesh(new THREE.BoxGeometry(0.145, 2.16, 0.08), ironMat);
+      innerStile.position.set(0, 1.115, dirSign * (leafW - 0.04));
+      pivot.add(midRail, midRailTrim, botRail, outerStile, innerStile);
 
-      // Arched upper wrought-iron cresting bars rising smoothly toward center arch!
+      // Sleek anthracite wrought-iron cresting rods rising smoothly toward center arch (skip outline so speculars separate crisply)
       for (let i = 1; i <= 6; i++) {
         const frac = i / 7;
         const barZ = dirSign * (frac * leafW);
         const archH = 0.62 + frac * 0.24;
-        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, archH, 8), ironMat);
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, archH, 10), ironMat);
         bar.position.set(0, 1.32 + archH * 0.5, barZ);
-        pivot.add(bar);
-        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), brassMat);
+        bar.castShadow = true;
+        bar.userData.__skipAnimeOutline = true;
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 8), brushedBronzeMat);
+        collar.position.set(0, 1.32 + archH - 0.08, barZ);
+        collar.userData.__skipAnimeOutline = true;
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.027, 8, 6), brassMat);
+        finial.scale.set(1, 1.28, 1);
         finial.position.set(0, 1.34 + archH, barZ);
-        pivot.add(finial);
+        finial.userData.__skipAnimeOutline = true;
+        pivot.add(bar, collar, finial);
       }
-      // Arched top rail + ornate brass Honekawa crest medallion & handle
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, leafW + 0.04), ironMat);
-      topBar.position.set(0, 2.02, cz);
-      topBar.rotation.x = -dirSign * 0.14;
-      const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.18, 14), brassMat);
-      crest.rotation.z = Math.PI * 0.5;
-      crest.position.set(0, 0.92, dirSign * (leafW * 0.52));
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 8, 14), brassMat);
-      handle.rotation.y = Math.PI * 0.5;
-      handle.position.set(-0.1, 1.05, dirSign * (leafW - 0.16));
-      pivot.add(topBar, crest, handle);
+      // Sleek arched top rail
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.055, leafW + 0.04), ironMat);
+      topBar.position.set(0, 2.06, cz);
+      topBar.rotation.x = -dirSign * 0.17;
+      topBar.userData.__skipAnimeOutline = true;
+      pivot.add(topBar);
 
       this.group.add(pivot);
     };
@@ -717,37 +1319,157 @@ export class MansionExteriorSystem {
       pivot.position.set(fX, 0, pivotZ);
       const leafW = 1.56;
       const cz = dirSign * (leafW * 0.5);
-      const oakBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.65, leafW - 0.04), oakGateMat);
+      const oakBase = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.64, leafW - 0.06), oakBattenMat);
       oakBase.position.set(0, 0.36, cz);
       oakBase.castShadow = true;
-      const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, leafW), ironMat);
+      pivot.add(oakBase);
+      const drivePlanks = 6;
+      const dPitch = (leafW - 0.12) / drivePlanks;
+      for (const sideX of [-1, 1] as const) {
+        for (let p = 0; p < drivePlanks; p++) {
+          const plank = new THREE.Mesh(
+            new THREE.BoxGeometry(0.024, 0.54, dPitch - 0.024),
+            p % 2 === 0 ? oakRailMat : oakGateMat
+          );
+          plank.position.set(sideX * 0.056, 0.37, dirSign * (0.06 + dPitch * (p + 0.5)));
+          plank.castShadow = true;
+          pivot.add(plank);
+        }
+        const esc = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.22, 0.065), brushedBronzeMat);
+        esc.position.set(sideX * 0.072, 0.54, dirSign * (leafW - 0.12));
+        pivot.add(esc);
+      }
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.085, leafW), ironMat);
       midRail.position.set(0, 0.72, cz);
-      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.26), brassMat);
+      const midTrim = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.018, leafW - 0.02), brushedBronzeMat);
+      midTrim.position.set(0, 0.755, cz);
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.22), brushedBronzeMat);
       crest.position.set(0, 1.2, dirSign * (leafW * 0.6));
-      pivot.add(oakBase, midRail, crest);
+      pivot.add(midRail, midTrim, crest);
       for (let i = 1; i <= 6; i++) {
         const frac = i / 7;
         const barZ = dirSign * (frac * leafW);
         const archH = 1.05 + frac * 0.35;
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, archH, 0.06), ironMat);
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, archH, 10), ironMat);
         bar.position.set(0, 0.72 + archH * 0.5, barZ);
-        pivot.add(bar);
+        bar.castShadow = true;
+        bar.userData.__skipAnimeOutline = true;
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.02, 8), brushedBronzeMat);
+        collar.position.set(0, 0.72 + archH - 0.09, barZ);
+        collar.userData.__skipAnimeOutline = true;
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), brassMat);
+        finial.scale.set(1, 1.25, 1);
+        finial.position.set(0, 0.74 + archH, barZ);
+        finial.userData.__skipAnimeOutline = true;
+        pivot.add(bar, collar, finial);
       }
+      const driveTopBar = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.05, leafW + 0.02), ironMat);
+      driveTopBar.position.set(0, 1.94, cz);
+      driveTopBar.rotation.x = -dirSign * 0.22;
+      driveTopBar.userData.__skipAnimeOutline = true;
+      pivot.add(driveTopBar);
       this.group.add(pivot);
     };
     buildDriveGateLeaf(this.driveGateLeftPivot, 7.72, 1);
     buildDriveGateLeaf(this.driveGateRightPivot, 10.88, -1);
 
-    // Gate Intercom Panel on Left Main Gate Pier (street face -X)
-    addBox(0.14, 0.34, 0.26, ironMat, -12.64, 1.25, 1.15, false);
-    addBox(0.16, 0.08, 0.08, brassMat, -12.68, 1.2, 1.15, false);
+    // Gate Intercom Panel seated flush on Left Front Wall (street face -X)
+    addBox(0.055, 0.34, 0.19, bronzeMat, -12.405, 1.25, 1.15, false);
+    addBox(0.02, 0.28, 0.145, brushedMetalMat, -12.432, 1.25, 1.15, false);
+    // Small dark camera eye & horizontal speaker grille slats
+    const icomLens = addBox(0.016, 0.036, 0.036, ironMat, -12.444, 1.33, 1.15, false);
+    icomLens.userData.__skipAnimeOutline = true;
+    for (const gy of [1.26, 1.24, 1.22]) {
+      const slat = addBox(0.014, 0.008, 0.095, ironMat, -12.443, gy, 1.15, false);
+      slat.userData.__skipAnimeOutline = true;
+    }
+    const icomBtn = addBox(0.018, 0.034, 0.052, brassMat, -12.445, 1.155, 1.15, false);
+    icomBtn.userData.__skipAnimeOutline = true;
 
-    // Ornate Brass & Slate Mailbox outside Main Gate Right Wall (holds gate_key + Insurance Notice!)
-    addBox(0.24, 1.12, 0.24, ironMat, -12.68, 0.56, 6.05, false);
-    addBox(0.36, 0.34, 0.44, this.ridgeMat, -12.68, 1.12, 6.05, false);
-    this.mailboxFlap.position.set(-12.86, 1.12, 6.05);
-    const flapMesh = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.22, 0.36), brassMat);
-    this.mailboxFlap.add(flapMesh);
+    // Refined Weathered-Bronze, Brushed-Metal & Slate Postbox outside Main Gate Right Wall (holds gate_key + Insurance Notice!)
+    // Grounded contact skirt + cast-stone plinth + stepped pedestal collars
+    addBox(0.34, 0.06, 0.34, splashPlinthMat, -12.68, 0.04, 6.05, false);
+    addBox(0.28, 0.1, 0.28, plinthStoneMat, -12.68, 0.1, 6.05, false);
+    addBox(0.21, 0.038, 0.21, mailboxBodyMat, -12.68, 0.162, 6.05, false);
+    addBox(0.175, 0.022, 0.175, brushedBronzeMat, -12.68, 0.19, 6.05, false);
+    addBox(0.135, 0.035, 0.135, mailboxBodyMat, -12.68, 0.215, 6.05, false);
+    addBox(0.096, 0.72, 0.096, mailboxBodyMat, -12.68, 0.58, 6.05, false);
+    // Mid pedestal collar ring for extra silhouette relief
+    addBox(0.13, 0.022, 0.13, brushedBronzeMat, -12.68, 0.58, 6.05, false);
+    // Upper pedestal neck collar + mounting saddle
+    addBox(0.145, 0.028, 0.145, brushedBronzeMat, -12.68, 0.915, 6.05, false);
+    addBox(0.20, 0.036, 0.22, mailboxBodyMat, -12.68, 0.946, 6.05, false);
+    // Main postbox body + beveled brushed-bronze skirt, rim, corner posts & side inset trim
+    addBox(0.3, 0.31, 0.36, mailboxBodyMat, -12.68, 1.12, 6.05, false);
+    addBox(0.322, 0.022, 0.382, brushedBronzeMat, -12.68, 0.975, 6.05, false);
+    addBox(0.322, 0.024, 0.382, brushedBronzeMat, -12.68, 1.258, 6.05, false);
+    for (const cxOff of [-0.146, 0.146]) {
+      for (const czOff of [-0.176, 0.176]) {
+        const corner = addBox(0.022, 0.275, 0.022, brushedBronzeMat, -12.68 + cxOff, 1.116, 6.05 + czOff, false);
+        corner.userData.__skipAnimeOutline = true;
+      }
+    }
+    for (const szOff of [-0.184, 0.184]) {
+      const sideFrame = addBox(0.2, 0.19, 0.012, brushedBronzeMat, -12.68, 1.115, 6.05 + szOff, false);
+      sideFrame.userData.__skipAnimeOutline = true;
+      const sideInset = addBox(0.175, 0.165, 0.014, bronzeMat, -12.68, 1.115, 6.05 + szOff, false);
+      sideInset.userData.__skipAnimeOutline = true;
+    }
+    // Stepped slate roof cap with bronze overhang lip
+    addBox(0.365, 0.042, 0.425, this.ridgeMat, -12.68, 1.292, 6.05, false);
+    addBox(0.375, 0.012, 0.435, brushedBronzeMat, -12.68, 1.272, 6.05, false);
+    addBox(0.28, 0.032, 0.34, this.ridgeMat, -12.68, 1.326, 6.05, false);
+
+    this.mailboxFlap.position.set(-12.835, 1.12, 6.05);
+    const flapPlate = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.2, 0.28), mailboxBodyMat);
+    const flapBevelTop = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.014, 0.292), brushedBronzeMat);
+    flapBevelTop.position.set(-0.004, 0.098, 0);
+    const flapBevelBot = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.014, 0.292), brushedBronzeMat);
+    flapBevelBot.position.set(-0.004, -0.098, 0);
+    const flapBevelL = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.21, 0.014), brushedBronzeMat);
+    flapBevelL.position.set(-0.004, 0, -0.14);
+    const flapBevelR = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.21, 0.014), brushedBronzeMat);
+    flapBevelR.position.set(-0.004, 0, 0.14);
+    const flapSlotHood = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.03, 0.21), brushedMetalMat);
+    flapSlotHood.position.set(-0.008, 0.052, 0);
+    const flapSlotThroat = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.012, 0.18), ironMat);
+    flapSlotThroat.position.set(-0.01, 0.048, 0);
+    const flapNameFrame = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.042, 0.124), brushedBronzeMat);
+    flapNameFrame.position.set(-0.006, -0.046, 0);
+    const flapNameplate = new THREE.Mesh(new THREE.BoxGeometry(0.031, 0.028, 0.106), this.stoneMat);
+    flapNameplate.position.set(-0.008, -0.046, 0);
+    const flapLockBase = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 10), brushedBronzeMat);
+    flapLockBase.rotation.z = Math.PI * 0.5;
+    flapLockBase.position.set(-0.011, 0.005, 0.082);
+    const flapKnob = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.018, 0.05), brassMat);
+    flapKnob.position.set(-0.014, 0.005, 0);
+    for (const part of [
+      flapBevelTop,
+      flapBevelBot,
+      flapBevelL,
+      flapBevelR,
+      flapSlotHood,
+      flapSlotThroat,
+      flapNameFrame,
+      flapNameplate,
+      flapLockBase,
+      flapKnob,
+    ]) {
+      part.userData.__skipAnimeOutline = true;
+    }
+    this.mailboxFlap.add(
+      flapPlate,
+      flapBevelTop,
+      flapBevelBot,
+      flapBevelL,
+      flapBevelR,
+      flapSlotHood,
+      flapSlotThroat,
+      flapNameFrame,
+      flapNameplate,
+      flapLockBase,
+      flapKnob
+    );
     this.group.add(this.mailboxFlap);
 
     // =========================================================================
@@ -828,12 +1550,27 @@ export class MansionExteriorSystem {
       addBox(1.12, 0.09, 0.34, this.trimMat, bridgeX, archY, bz, false);
     }
     for (const railSide of [-0.52, 0.52]) {
+      const postTops: Array<{ y: number; z: number }> = [];
       for (let p = -2; p <= 2; p++) {
         const pf = p / 2;
         const py = 0.42 + (1 - pf * pf) * 0.28;
-        addBox(0.07, 0.48, 0.07, this.trimMat, bridgeX + railSide, py, pondCZ + pf * 1.3, false);
+        const pz = pondCZ + pf * 1.3;
+        addBox(0.07, 0.48, 0.07, this.trimMat, bridgeX + railSide, py, pz, false);
+        postTops.push({ y: py + 0.24, z: pz });
       }
-      addBox(0.07, 0.07, 2.75, this.trimMat, bridgeX + railSide, 0.78, pondCZ, false);
+      for (let i = 0; i < postTops.length - 1; i++) {
+        const a = postTops[i];
+        const b = postTops[i + 1];
+        const dy = b.y - a.y;
+        const dz = b.z - a.z;
+        const segLen = Math.hypot(dy, dz) + 0.05;
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, segLen), this.trimMat);
+        seg.position.set(bridgeX + railSide, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5);
+        seg.rotation.x = -Math.atan2(dy, dz);
+        seg.castShadow = true;
+        seg.receiveShadow = true;
+        this.group.add(seg);
+      }
     }
 
     // Hexagonal Purple-Roofed Garden Gazebo Pavilion beside Koi Pond (matches Panel A!)
@@ -1255,6 +1992,112 @@ export class MansionExteriorSystem {
     addBox(0.36, 0.44, 0.14, shutterMat, -1.8, 1.35, 6.08, false);
     addBox(0.14, 0.14, 0.16, ironMat, -1.8, 1.35, 6.06, false);
 
+    // Grounded dark-bronze outdoor conduit strip linking junction box to eave & villa plinth corner
+    const addConduitClamp = (cx: number, cy: number, cz: number, vertical: boolean) => {
+      const clamp = addBox(
+        vertical ? 0.072 : 0.024,
+        vertical ? 0.024 : 0.068,
+        0.044,
+        ironMat,
+        cx,
+        cy,
+        cz,
+        false,
+        false
+      );
+      clamp.userData.__skipAnimeOutline = true;
+    };
+    const conduitUp = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 1.44, 8), bronzeMat);
+    conduitUp.position.set(-1.8, 2.28, 6.055);
+    conduitUp.castShadow = true;
+    conduitUp.userData.__skipAnimeOutline = true;
+    this.group.add(conduitUp);
+    for (const cy of [1.82, 2.28, 2.74]) addConduitClamp(-1.8, cy, 6.068, true);
+
+    const conduitDown = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.80, 8), bronzeMat);
+    conduitDown.position.set(-1.8, 0.74, 6.055);
+    conduitDown.userData.__skipAnimeOutline = true;
+    this.group.add(conduitDown);
+    for (const cy of [0.56, 0.94]) addConduitClamp(-1.8, cy, 6.068, true);
+    const conduitElbow = addBox(0.068, 0.068, 0.062, ironMat, -1.8, 0.34, 6.058, false, false);
+    conduitElbow.userData.__skipAnimeOutline = true;
+    const conduitRunLen = 1.88;
+    const conduitRun = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, conduitRunLen, 8), bronzeMat);
+    conduitRun.rotation.z = Math.PI * 0.5;
+    conduitRun.position.set(-0.86, 0.34, 6.055);
+    conduitRun.userData.__skipAnimeOutline = true;
+    this.group.add(conduitRun);
+    for (const cx of [-1.42, -0.86, -0.32]) addConduitClamp(cx, 0.34, 6.068, false);
+
+    // Slim dark-bronze vertical rainwater downspouts with collector hoppers, wall brackets & stone splash blocks
+    const addDownspout = (px: number, pz: number, topY: number) => {
+      const botY = 0.14;
+      const pipeH = topY - botY;
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, pipeH, 10), bronzeMat);
+      pipe.position.set(px, botY + pipeH * 0.5, pz);
+      pipe.castShadow = true;
+      pipe.receiveShadow = true;
+      pipe.userData.__skipAnimeOutline = true;
+      this.group.add(pipe);
+
+      // Collector hopper tucked under eave fascia + gooseneck return toward wall
+      const hopper = addBox(0.135, 0.14, 0.14, bronzeMat, px + 0.01, topY - 0.08, pz, false);
+      hopper.userData.__skipAnimeOutline = true;
+      const hopperRim = addBox(0.165, 0.026, 0.165, ironMat, px + 0.01, topY - 0.005, pz, false);
+      hopperRim.userData.__skipAnimeOutline = true;
+      const neck = addBox(0.09, 0.055, 0.064, bronzeMat, px + 0.055, topY - 0.02, pz, false, false);
+      neck.userData.__skipAnimeOutline = true;
+
+      // Three horizontal wall-bracket strap bands anchoring straight back into wall masonry
+      for (const frac of [0.18, 0.50, 0.80]) {
+        const by = botY + pipeH * frac;
+        const strap = addBox(0.084, 0.032, 0.088, ironMat, px + 0.008, by, pz, false, false);
+        const anchor = addBox(0.105, 0.024, 0.042, bronzeMat, px + 0.06, by, pz, false, false);
+        strap.userData.__skipAnimeOutline = true;
+        anchor.userData.__skipAnimeOutline = true;
+      }
+
+      // Angled discharge elbow over a grounded cast-stone splash block
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.062, 0.068), bronzeMat);
+      shoe.position.set(px - 0.045, botY - 0.008, pz);
+      shoe.rotation.z = 0.42;
+      shoe.castShadow = true;
+      shoe.userData.__skipAnimeOutline = true;
+      this.group.add(shoe);
+
+      const splash = addBox(0.32, 0.055, 0.24, plinthStoneMat, px - 0.11, 0.082, pz, false);
+      splash.userData.__skipAnimeOutline = true;
+    };
+    addDownspout(0.085, -3.72, 3.46); // Villa front-left NW corner beside quoin
+    addDownspout(0.085, 5.48, 3.46);  // Villa front portico south flank
+    addDownspout(-3.89, 11.92, 3.06); // Garage front-right SW pier corner
+
+    // Subtle dark architectural wall-vent louvers on lower masonry facades
+    const addWallVent = (vx: number, vy: number, vz: number, rotY: number, vw: number, vh: number) => {
+      const vg = new THREE.Group();
+      vg.position.set(vx, vy, vz);
+      vg.rotation.y = rotY;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(vw, vh, 0.034), ironMat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(vw - 0.044, vh - 0.044, 0.018), darkBayMat);
+      back.position.set(0, 0, 0.012);
+      frame.userData.__skipAnimeOutline = true;
+      back.userData.__skipAnimeOutline = true;
+      vg.add(frame, back);
+      const slats = 5;
+      for (let i = 0; i < slats; i++) {
+        const sy = -vh * 0.5 + 0.048 + ((vh - 0.096) * i) / (slats - 1);
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(vw - 0.052, 0.014, 0.030), bronzeMat);
+        slat.position.set(0, sy, 0.019);
+        slat.rotation.x = 0.48;
+        slat.userData.__skipAnimeOutline = true;
+        vg.add(slat);
+      }
+      this.group.add(vg);
+    };
+    addWallVent(0.185, 0.72, -3.12, -Math.PI * 0.5, 0.42, 0.26); // Villa front-left lower wall
+    addWallVent(5.8, 0.72, -4.215, Math.PI, 0.44, 0.26);         // Villa north garden lower wall
+    addWallVent(-3.81, 0.62, 11.46, -Math.PI * 0.5, 0.36, 0.24); // Garage SW pier foundation vent
+
     // Merge static architectural, wall, roof, sedan, rock & foliage meshes by material before anime outline pass
     const batchExcludes: Array<THREE.Object3D | null> = [
       this.mainGateLeftPivot,
@@ -1530,5 +2373,6 @@ export class MansionExteriorSystem {
 
   public dispose(): void {
     this.texSet.dispose();
+    for (const tex of this.extraTextures) tex.dispose();
   }
 }

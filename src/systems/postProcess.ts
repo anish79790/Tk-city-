@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { GAME_CONFIG, QualityTier, TimeOfDayPhase } from '../config/gameConfig';
 
 /**
- * Lightweight single-pass custom post-processor (mobile-friendly):
- * - Subtle 5-tap emissive bloom highlight lift
- * - Warm day / orange dusk / cool blue night color grade
- * - Vignette (0.35)
- * - Animated subtle film grain (0.04)
+ * Lightweight single-pass cinematic post-processor (mobile-friendly):
+ * - Subtle 5-tap natural optical highlight bloom
+ * - ACES filmic tone mapping + subtle perceptual-pivot S-curve
+ * - Warm sunlit day / amber dusk / cool slate-blue night filmic grade
+ * - Exact linear-to-sRGB transfer curve
+ * - Natural lens vignette + micro film grain
  * Completely bypassed on Low quality or software WebGL.
  */
 export class LightweightPostProcessor {
@@ -19,8 +20,8 @@ export class LightweightPostProcessor {
   private readonly quadMesh: THREE.Mesh;
 
   private enabled = true;
-  private currentTint = new THREE.Color(1.03, 1.0, 0.96);
-  private targetTint = new THREE.Color(1.03, 1.0, 0.96);
+  private currentTint = new THREE.Color(1.03, 1.00, 0.95);
+  private targetTint = new THREE.Color(1.03, 1.00, 0.95);
 
   constructor(renderer: THREE.WebGLRenderer, width: number, height: number, isSoftwareGl: boolean) {
     this.renderer = renderer;
@@ -44,13 +45,14 @@ export class LightweightPostProcessor {
         tDiffuse: { value: this.target.texture },
         uTexel: { value: new THREE.Vector2(1 / Math.max(1, width * dpr), 1 / Math.max(1, height * dpr)) },
         uTime: { value: 0 },
-        uVignette: { value: 0.11 },
-        uGrain: { value: 0.0 },
-        uBloomStrength: { value: 0.06 },
-        uBloomThreshold: { value: 0.98 },
+        uVignette: { value: 0.15 },
+        uGrain: { value: 0.024 },
+        uBloomStrength: { value: 0.15 },
+        uBloomThreshold: { value: 0.76 },
         uGradeTint: { value: this.currentTint },
-        uSaturation: { value: 1.12 },
-        uExposure: { value: 0.90 },
+        uSaturation: { value: 0.93 },
+        uExposure: { value: 0.95 },
+        uContrast: { value: 0.16 },
         uLensWarp: { value: 0 },
         uBlurAmount: { value: 0 },
         uRedAlert: { value: 0 },
@@ -73,6 +75,7 @@ export class LightweightPostProcessor {
         uniform vec3 uGradeTint;
         uniform float uSaturation;
         uniform float uExposure;
+        uniform float uContrast;
         uniform float uLensWarp;
         uniform float uBlurAmount;
         uniform float uRedAlert;
@@ -99,6 +102,26 @@ export class LightweightPostProcessor {
           return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
         }
 
+        // Subtle cinematic S-curve pivoted around perceptual mid-gray (~0.25 linear)
+        // with a gentle shadow toe lift so dark tarmac and shutters retain crisp detail.
+        vec3 applyFilmicSCurve(vec3 c, float strength) {
+          vec3 safe = max(c, vec3(0.0));
+          vec3 p = sqrt(safe);
+          vec3 s = p * p * (3.0 - 2.0 * p);
+          vec3 toe = vec3(0.004) * (1.0 - smoothstep(0.0, 0.24, safe));
+          return mix(safe, s * s, strength) + toe;
+        }
+
+        // Exact IEC 61966-2-1 linear -> sRGB transfer curve (with NaN-safe clamp on pow branch)
+        vec3 linearToSRGB(vec3 c) {
+          vec3 safe = max(c, vec3(0.0));
+          return mix(
+            safe * 12.92,
+            1.055 * pow(max(safe, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055,
+            step(vec3(0.0031308), safe)
+          );
+        }
+
         void main() {
           // Subtle radial lens warp + peripheral chromatic split when creature is close
           vec2 centered = vUv * 2.0 - 1.0;
@@ -122,7 +145,8 @@ export class LightweightPostProcessor {
             acc += texture2D(tDiffuse, clamp(warpedUv + vec2(-bOff.x, bOff.y), vec2(0.001), vec2(0.999))).rgb * 0.06;
             base = acc;
           } else if (uLensWarp > 0.002) {
-            vec2 chromaOff = centered * (uLensWarp * 0.045);
+            // Peripheral chromatic split strictly on creature horror proximity (zero always-on fringe)
+            vec2 chromaOff = centered * (0.0 + uLensWarp * 0.045);
             base.r = texture2D(tDiffuse, clamp(warpedUv + chromaOff, vec2(0.001), vec2(0.999))).r;
             base.g = texture2D(tDiffuse, warpedUv).g;
             base.b = texture2D(tDiffuse, clamp(warpedUv - chromaOff, vec2(0.001), vec2(0.999))).b;
@@ -130,27 +154,31 @@ export class LightweightPostProcessor {
             base = texture2D(tDiffuse, warpedUv).rgb;
           }
 
-          // Lightweight 5-tap sunlit anime bloom
-          vec2 off = uTexel * 2.5;
+          // Lightweight 5-tap natural optical highlight bloom
+          vec2 off = uTexel * 3.0;
           vec3 b0 = extractBright(base, uBloomThreshold);
-          vec3 b1 = extractBright(texture2D(tDiffuse, warpedUv + vec2(off.x, off.y)).rgb, uBloomThreshold);
-          vec3 b2 = extractBright(texture2D(tDiffuse, warpedUv + vec2(-off.x, off.y)).rgb, uBloomThreshold);
-          vec3 b3 = extractBright(texture2D(tDiffuse, warpedUv + vec2(off.x, -off.y)).rgb, uBloomThreshold);
-          vec3 b4 = extractBright(texture2D(tDiffuse, warpedUv + vec2(-off.x, -off.y)).rgb, uBloomThreshold);
+          vec3 b1 = extractBright(texture2D(tDiffuse, clamp(warpedUv + vec2(off.x, off.y), vec2(0.001), vec2(0.999))).rgb, uBloomThreshold);
+          vec3 b2 = extractBright(texture2D(tDiffuse, clamp(warpedUv + vec2(-off.x, off.y), vec2(0.001), vec2(0.999))).rgb, uBloomThreshold);
+          vec3 b3 = extractBright(texture2D(tDiffuse, clamp(warpedUv + vec2(off.x, -off.y), vec2(0.001), vec2(0.999))).rgb, uBloomThreshold);
+          vec3 b4 = extractBright(texture2D(tDiffuse, clamp(warpedUv + vec2(-off.x, -off.y), vec2(0.001), vec2(0.999))).rgb, uBloomThreshold);
           vec3 bloom = (b0 + b1 + b2 + b3 + b4) * 0.2;
 
-          // Linear HDR exposure -> ACES Filmic -> clean anime saturation -> sRGB gamma encoding!
+          // Linear HDR exposure -> ACES Filmic -> cinematic S-curve -> split-tone -> grade tint & saturation -> exact sRGB
           vec3 col = (base + bloom * uBloomStrength) * uExposure;
           col = acesToneMap(col);
+          col = applyFilmicSCurve(col, uContrast);
+          float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          // Subtle filmic split-toning: cool slate shadows -> warm sunlit highlights
+          col *= mix(vec3(0.97, 0.99, 1.02), vec3(1.02, 1.00, 0.97), smoothstep(0.15, 0.72, lum));
           col *= uGradeTint;
 
-          // Anime vibrance boost so pastel walls, sky, grass & cel-shaded wood pop cleanly
-          float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          // Natural filmic saturation balance
+          lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
           col = mix(vec3(lum), col, uSaturation);
           col = clamp(col, 0.0, 1.0);
 
-          // Proper Linear -> sRGB encoding (fixes the dark crushed midtones on Medium/High!)
-          col = pow(col, vec3(1.0 / 2.2));
+          // Exact Linear -> sRGB encoding
+          col = linearToSRGB(col);
 
           // Collector security camera Red Alert wash
           if (uRedAlert > 0.005) {
@@ -158,11 +186,11 @@ export class LightweightPostProcessor {
             col = mix(col, col * redWash + vec3(0.18, 0.0, 0.0), clamp(uRedAlert * 0.55, 0.0, 0.6));
           }
 
-          // Clean minimal sunlit vignette in daytime; atmospheric darkening at night / chase
-          float vig = 1.0 - smoothstep(0.55, 1.65, r2) * (uVignette + uLensWarp * 1.4);
+          // Natural optical lens vignette; atmospheric darkening at night / chase
+          float vig = 1.0 - smoothstep(0.48, 1.70, r2) * (uVignette + uLensWarp * 1.4);
           col *= vig;
 
-          // Film grain only at night/dusk (crisp cel-shaded anime clarity during daytime)
+          // Micro film grain (ultra-subtle in daylight to avoid sterile CGI look, richer at dusk/night)
           if (uGrain > 0.001) {
             float n = hash12(vUv * 512.0 + fract(uTime * 17.3) * 113.0) - 0.5;
             col += n * uGrain;
@@ -214,46 +242,70 @@ export class LightweightPostProcessor {
     }
 
     if (timeOfDay === 'night') {
-      this.targetTint.setRGB(0.88, 0.94, 1.08);
+      this.targetTint.setRGB(0.90, 0.95, 1.07);
     } else if (timeOfDay === 'dusk') {
-      this.targetTint.setRGB(1.08, 0.94, 0.84);
+      this.targetTint.setRGB(1.07, 0.96, 0.87);
     } else {
-      this.targetTint.setRGB(1.00, 1.00, 0.98);
+      this.targetTint.setRGB(1.03, 1.00, 0.95);
     }
-    this.currentTint.lerp(this.targetTint, Math.min(1, dt * 4.0));
+    const gradeAlpha = Math.min(1, dt * 4.0);
+    this.currentTint.lerp(this.targetTint, gradeAlpha);
     this.material.uniforms.uTime.value = elapsed;
 
-    const targetSat = timeOfDay === 'day' ? 1.12 : timeOfDay === 'dusk' ? 1.10 : 0.96;
-    const targetExp = timeOfDay === 'day' ? 0.90 : timeOfDay === 'dusk' ? 0.94 : 0.94;
-    const targetGrain = timeOfDay === 'night' ? GAME_CONFIG.postProcess.filmGrainStrength : 0.0;
+    const targetSat = timeOfDay === 'day' ? 0.93 : timeOfDay === 'dusk' ? 1.05 : 0.93;
+    const targetExp = timeOfDay === 'day' ? 0.95 : timeOfDay === 'dusk' ? 0.96 : 0.97;
+    const targetContrast = timeOfDay === 'day' ? 0.16 : timeOfDay === 'dusk' ? 0.28 : 0.20;
+    const targetBloomStrength = timeOfDay === 'day' ? 0.15 : timeOfDay === 'dusk' ? 0.15 : 0.18;
+    const targetBloomThreshold = timeOfDay === 'day' ? 0.76 : timeOfDay === 'dusk' ? 0.80 : 0.74;
+    const targetGrain =
+      timeOfDay === 'night'
+        ? GAME_CONFIG.postProcess.filmGrainStrength
+        : timeOfDay === 'dusk'
+          ? 0.020
+          : 0.024;
     this.material.uniforms.uSaturation.value = THREE.MathUtils.lerp(
       this.material.uniforms.uSaturation.value as number,
       targetSat,
-      Math.min(1, dt * 4.0)
+      gradeAlpha
     );
     this.material.uniforms.uExposure.value = THREE.MathUtils.lerp(
       this.material.uniforms.uExposure.value as number,
       targetExp,
-      Math.min(1, dt * 4.0)
+      gradeAlpha
+    );
+    this.material.uniforms.uContrast.value = THREE.MathUtils.lerp(
+      this.material.uniforms.uContrast.value as number,
+      targetContrast,
+      gradeAlpha
+    );
+    this.material.uniforms.uBloomStrength.value = THREE.MathUtils.lerp(
+      this.material.uniforms.uBloomStrength.value as number,
+      targetBloomStrength,
+      gradeAlpha
+    );
+    this.material.uniforms.uBloomThreshold.value = THREE.MathUtils.lerp(
+      this.material.uniforms.uBloomThreshold.value as number,
+      targetBloomThreshold,
+      gradeAlpha
     );
     this.material.uniforms.uGrain.value = THREE.MathUtils.lerp(
       this.material.uniforms.uGrain.value as number,
       targetGrain,
-      Math.min(1, dt * 4.0)
+      gradeAlpha
     );
 
-    const dayVig = 0.10;
+    const dayVig = 0.15;
     const maxVig = GAME_CONFIG.postProcess.nightVignetteMax;
     const targetVig =
       timeOfDay === 'night'
-        ? 0.24 + (maxVig - 0.24) * Math.max(0.25, Math.min(1, nightVignetteBoost))
+        ? 0.26 + (maxVig - 0.26) * Math.max(0.25, Math.min(1, nightVignetteBoost))
         : timeOfDay === 'dusk'
-          ? 0.14
+          ? 0.22
           : dayVig;
     this.material.uniforms.uVignette.value = THREE.MathUtils.lerp(
       this.material.uniforms.uVignette.value as number,
       targetVig,
-      Math.min(1, dt * 4.0)
+      gradeAlpha
     );
 
     const targetWarp =

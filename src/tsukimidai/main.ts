@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   LANDMARK_LABELS,
   LANDMARKS,
@@ -475,6 +474,130 @@ function detectSoftwareWebGL(): boolean {
   }
 }
 
+/**
+ * Generates an outdoor late-afternoon PMREM environment map matching the world sky dome,
+ * horizon haze, warm earth bounce, directional solar lobe, and soft mid-elevation cloud wisps.
+ */
+function buildOutdoorSkyEnvMap(pmremGenerator: THREE.PMREMGenerator): THREE.Texture {
+  const envScene = new THREE.Scene();
+  const sunDir = new THREE.Vector3(-78, 38, 84).normalize();
+
+  const domeGeo = new THREE.SphereGeometry(40, 32, 20);
+  const domeMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      uZenith: { value: new THREE.Color('#2b5582') },
+      uMidSky: { value: new THREE.Color('#6b93b8') },
+      uHorizonCool: { value: new THREE.Color('#dfd9ce') },
+      uHorizonWarm: { value: new THREE.Color('#ecd6bc') },
+      uGround: { value: new THREE.Color('#4a473e') },
+      uGroundNadir: { value: new THREE.Color('#34312a') },
+      uSunColor: { value: new THREE.Color('#ffebc2') },
+      uCloudCool: { value: new THREE.Color('#f2f5fa') },
+      uCloudWarm: { value: new THREE.Color('#ffeed4') },
+      uSunDir: { value: sunDir },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vLocalDir;
+      void main() {
+        vLocalDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uZenith;
+      uniform vec3 uMidSky;
+      uniform vec3 uHorizonCool;
+      uniform vec3 uHorizonWarm;
+      uniform vec3 uGround;
+      uniform vec3 uGroundNadir;
+      uniform vec3 uSunColor;
+      uniform vec3 uCloudCool;
+      uniform vec3 uCloudWarm;
+      uniform vec3 uSunDir;
+      varying vec3 vLocalDir;
+
+      void main() {
+        vec3 dir = normalize(vLocalDir);
+        float y = dir.y;
+        float sunDot = max(0.0, dot(dir, uSunDir));
+        float sunFacing = clamp(dot(dir, uSunDir) * 0.5 + 0.5, 0.0, 1.0);
+
+        vec3 horizonCol = mix(uHorizonCool, uHorizonWarm, pow(max(1e-4, sunFacing), 2.2));
+        vec3 col;
+        if (y >= 0.0) {
+          vec3 skyCol = mix(horizonCol, uMidSky, smoothstep(0.0, 0.34, y));
+          skyCol = mix(skyCol, uZenith, smoothstep(0.28, 0.92, y));
+
+          // Soft mid-elevation cloud-bank wisps around the sky dome
+          float cloudBand = smoothstep(0.06, 0.22, y) * (1.0 - smoothstep(0.42, 0.68, y));
+          float c1 = smoothstep(0.80, 0.97, dot(dir, normalize(vec3(0.55, 0.28, -0.78))));
+          float c2 = smoothstep(0.79, 0.96, dot(dir, normalize(vec3(-0.72, 0.34, -0.60))));
+          float c3 = smoothstep(0.82, 0.97, dot(dir, normalize(vec3(0.84, 0.22, 0.49))));
+          float c4 = smoothstep(0.80, 0.96, dot(dir, normalize(vec3(-0.22, 0.42, 0.88))));
+          float wisp = 0.68 + 0.32 * sin(dir.x * 8.5 + dir.z * 5.5) * cos(dir.z * 7.0 - dir.y * 11.0);
+          float cloudMask = clamp((c1 * 0.65 + c2 * 0.55 + c3 * 0.50 + c4 * 0.45) * cloudBand * wisp, 0.0, 0.58);
+          vec3 cloudCol = mix(uCloudCool, uCloudWarm, pow(max(1e-4, sunFacing), 1.8));
+          col = mix(skyCol, cloudCol, cloudMask);
+        } else {
+          col = mix(horizonCol, uGround, smoothstep(0.0, -0.09, y));
+          col = mix(col, uGroundNadir, smoothstep(-0.10, -0.85, y));
+        }
+
+        // Broad atmospheric solar glow around the late-afternoon sun direction
+        float safeSunDot = max(1e-4, sunDot);
+        col += uSunColor * pow(safeSunDot, 7.0) * 0.42;
+        col += uSunColor * pow(safeSunDot, 48.0) * 1.15;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  const domeMesh = new THREE.Mesh(domeGeo, domeMat);
+  envScene.add(domeMesh);
+
+  // Soft golden emissive solar lobe disc aligned to the outdoor directional key light
+  const sunDiscGeo = new THREE.CircleGeometry(4.4, 24);
+  const sunDiscMat = new THREE.ShaderMaterial({
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    uniforms: {
+      uPeakColor: { value: new THREE.Color('#ffebc2') },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uPeakColor;
+      varying vec2 vUv;
+      void main() {
+        float r = length(vUv - vec2(0.5)) * 2.0;
+        float core = pow(max(1e-4, 1.0 - r), 2.4);
+        float halo = smoothstep(1.0, 0.0, r) * 0.35;
+        vec3 col = uPeakColor * (core * 3.6 + halo);
+        gl_FragColor = vec4(col, clamp(core + halo, 0.0, 1.0));
+      }
+    `,
+  });
+  const sunDiscMesh = new THREE.Mesh(sunDiscGeo, sunDiscMat);
+  sunDiscMesh.position.copy(sunDir).multiplyScalar(36);
+  sunDiscMesh.lookAt(0, 0, 0);
+  envScene.add(sunDiscMesh);
+
+  const envTex = pmremGenerator.fromScene(envScene, 0.04).texture;
+  domeGeo.dispose();
+  domeMat.dispose();
+  sunDiscGeo.dispose();
+  sunDiscMat.dispose();
+  return envTex;
+}
+
 export type { CharacterGallerySnapshot };
 
 export interface DevFurnitureAuditBundle {
@@ -803,24 +926,24 @@ export class TsukimidaiEngine {
     this.renderer.setSize(width, height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.86;
+    this.renderer.toneMappingExposure = 0.95;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
     this.renderer.domElement.style.touchAction = 'none';
     container.appendChild(this.renderer.domElement);
 
-    // Procedural Studio IBL Environment (RoomEnvironment) kept subtle so metallic chrome & glass gleam without washing out daylight
+    // Procedural Outdoor Sky IBL Environment matching the late-afternoon sky, horizon haze, clouds, sun lobe, and earth bounce
     const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-    this.studioEnvMap = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.studioEnvMap = buildOutdoorSkyEnvMap(pmremGenerator);
     pmremGenerator.dispose();
 
-    // Scene + warm vertical morning haze fog
+    // Scene + warm late-afternoon misty horizon haze
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(PALETTE.skyBottom);
-    this.scene.fog = new THREE.Fog(PALETTE.fog, 140, 360);
+    this.scene.fog = new THREE.Fog('#d7cfc2', 75, 250);
     this.scene.environment = this.studioEnvMap;
-    this.scene.environmentIntensity = 0.24;
+    this.scene.environmentIntensity = 0.62;
 
     this.perspCam = new THREE.PerspectiveCamera(
       this.settings.fov,
@@ -839,12 +962,12 @@ export class TsukimidaiEngine {
     );
     this.updateOrthoCamera();
 
-    // Warm vibrant Doraemon summer anime lighting: golden sunlight + cool sky-blue shadow fill
-    this.hemiLight = new THREE.HemisphereLight(0x82c2ff, 0x8b8ca3, 0.56);
+    // Golden late-afternoon sunlight: warm front-cross raking key + softer sky/ground bounce fill
+    this.hemiLight = new THREE.HemisphereLight(0x9bc0e0, 0x5e584e, 0.54);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xffde8f, 1.48);
-    this.sunLight.position.set(92, 68, -60);
+    this.sunLight = new THREE.DirectionalLight(0xffd9a3, 2.25);
+    this.sunLight.position.set(-78, 38, 84);
     this.sunLight.shadow.camera.near = 10;
     this.sunLight.shadow.camera.far = 310;
     const d = 98;
@@ -852,8 +975,8 @@ export class TsukimidaiEngine {
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0004;
-    this.sunLight.shadow.normalBias = 0.032;
+    this.sunLight.shadow.bias = -0.0003;
+    this.sunLight.shadow.normalBias = 0.022;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
@@ -1455,7 +1578,7 @@ export class TsukimidaiEngine {
         } else if (this.cutsceneHadOverrideLights) {
           this.cutsceneHadOverrideLights = false;
           this.lastCutsceneLightPhase = null;
-          this.renderer.toneMappingExposure = 0.86;
+          this.renderer.toneMappingExposure = 0.95;
           this.activeSchoolInterior?.applyCutsceneMood(null);
           this.applyTimeOfDayVisuals(this.timeOfDay);
         }
@@ -1779,7 +1902,7 @@ export class TsukimidaiEngine {
       this.scene.fog = new THREE.Fog('#e0936a', near * 0.76, far * 0.84);
     } else {
       this.scene.background = new THREE.Color(PALETTE.skyBottom);
-      this.scene.fog = new THREE.Fog(PALETTE.fog, near, far);
+      this.scene.fog = new THREE.Fog('#d7cfc2', 75 * farScale, 250 * farScale);
     }
   }
 
@@ -2928,19 +3051,22 @@ export class TsukimidaiEngine {
       this.sunLight.color.setHex(0x88aae0);
       this.hemiLight.intensity = 0.40;
       this.hemiLight.color.setHex(0x6b82b5);
+      this.scene.environmentIntensity = 0.22;
     } else if (phase === 'dusk') {
       this.nightCreature.setActive(false);
       this.sunLight.intensity = 1.02;
       this.sunLight.color.setHex(0xff9c5c);
       this.hemiLight.intensity = 0.54;
       this.hemiLight.color.setHex(0xffcfb0);
+      this.scene.environmentIntensity = 0.38;
     } else {
       this.nightCreature.setActive(false);
-      this.sunLight.intensity = 1.48;
-      this.sunLight.color.setHex(0xffde8f);
-      this.hemiLight.intensity = 0.56;
-      this.hemiLight.color.setHex(0x82c2ff);
-      this.hemiLight.groundColor.setHex(0x8b8ca3);
+      this.sunLight.intensity = 2.25;
+      this.sunLight.color.setHex(0xffd9a3);
+      this.hemiLight.intensity = 0.54;
+      this.hemiLight.color.setHex(0x9bc0e0);
+      this.hemiLight.groundColor.setHex(0x5e584e);
+      this.scene.environmentIntensity = 0.62;
     }
   }
 

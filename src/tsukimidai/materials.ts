@@ -30,13 +30,18 @@ export class MaterialLibrary {
     this.gradientMap = grad;
     this.textures.push(grad);
 
-    // Bold dark anime ink outline (inverted hull BackSide with polygon offset to prevent Z-fighting)
+    // Inverted-hull ink outlines disabled to prevent thick black comic-book borders
     this.outlineMaterial = new THREE.MeshBasicMaterial({
       color: new THREE.Color('#110d0c'),
       side: THREE.BackSide,
       polygonOffset: true,
       polygonOffsetFactor: 1.4,
       polygonOffsetUnits: 1.4,
+      visible: false,
+      transparent: true,
+      opacity: 0,
+      colorWrite: false,
+      depthWrite: false,
     });
     this.materials.set('__outline', this.outlineMaterial);
   }
@@ -166,41 +171,124 @@ export class MaterialLibrary {
     ) as THREE.MeshStandardMaterial;
   }
 
-  /** HD Plaster wall material with crisp stucco grain & subtle architectural panel seams */
+  /** HD Japanese stucco plaster wall with seamless trowel micro-grain, delicate eave/base weathering & bump map */
   public plasterWall(color: string): THREE.MeshStandardMaterial {
     const key = `plaster:${color}`;
     return this.getOrCreate(key, () => {
+      const size = 512;
       const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 512;
+      c.width = size;
+      c.height = size;
       const ctx = c.getContext('2d')!;
+      const b = document.createElement('canvas');
+      b.width = size;
+      b.height = size;
+      const bctx = b.getContext('2d')!;
+
+      // Fill base color via canvas so any CSS color format stays in exact sRGB space
       ctx.fillStyle = color;
-      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillRect(0, 0, size, size);
+      const img = ctx.getImageData(0, 0, size, size);
+      const data = img.data;
+      const bimg = bctx.createImageData(size, size);
+      const bdata = bimg.data;
 
-      // Fine warm/cool hand-troweled plaster mottling
-      for (let i = 0; i < 1600; i++) {
-        const x = (i * 137 + (i >> 2) * 31) % 512;
-        const y = (i * 223 + (i >> 3) * 19) % 512;
-        const r = 2 + (i % 6);
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.055)' : 'rgba(55,42,28,0.048)';
-        ctx.fillRect(x, y, r, r);
+      const hash2 = (ix: number, iy: number, seed: number) => {
+        let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+      };
+      const tileNoise = (x: number, y: number, px: number, py: number, seed: number) => {
+        const fx = (x / size) * px;
+        const fy = (y / size) * py;
+        const x0 = Math.floor(fx);
+        const y0 = Math.floor(fy);
+        const tx = fx - x0;
+        const ty = fy - y0;
+        const ux = tx * tx * (3 - 2 * tx);
+        const uy = ty * ty * (3 - 2 * ty);
+        const ix0 = ((x0 % px) + px) % px;
+        const iy0 = ((y0 % py) + py) % py;
+        const ix1 = (ix0 + 1) % px;
+        const iy1 = (iy0 + 1) % py;
+        const a = hash2(ix0, iy0, seed);
+        const bVal = hash2(ix1, iy0, seed);
+        const cVal = hash2(ix0, iy1, seed);
+        const d = hash2(ix1, iy1, seed);
+        return a + (bVal - a) * ux + (cVal - a) * uy + (a - bVal - cVal + d) * ux * uy;
+      };
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = (y * size + x) * 4;
+          // Gentle broad plaster tone variation + subtle horizontal trowel sweep + crisp stucco sand grain
+          const broad = tileNoise(x, y, 4, 4, 11) - 0.5;
+          const trowel = tileNoise(x, y, 8, 24, 29) - 0.5;
+          const med = tileNoise(x, y, 32, 32, 47) - 0.5;
+          const grain = hash2(x, y, 83) - 0.5;
+
+          const toneDelta = broad * 11 + trowel * 7 + med * 6 + grain * 9;
+          const warmShift = broad * 2.5;
+          data[idx] = Math.max(0, Math.min(255, data[idx] + toneDelta + warmShift));
+          data[idx + 1] = Math.max(0, Math.min(255, data[idx + 1] + toneDelta + warmShift * 0.4));
+          data[idx + 2] = Math.max(0, Math.min(255, data[idx + 2] + toneDelta - warmShift * 0.8));
+
+          const bv = Math.max(0, Math.min(255, 128 + trowel * 38 + med * 42 + grain * 56));
+          bdata[idx] = bv;
+          bdata[idx + 1] = bv;
+          bdata[idx + 2] = bv;
+          bdata[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      bctx.putImageData(bimg, 0, 0);
+
+      // Delicate eave rain-shadow & soot patina at top edge
+      const topGrad = ctx.createLinearGradient(0, 0, 0, 74);
+      topGrad.addColorStop(0, 'rgba(54, 46, 38, 0.13)');
+      topGrad.addColorStop(0.55, 'rgba(64, 56, 46, 0.045)');
+      topGrad.addColorStop(1, 'rgba(64, 56, 46, 0)');
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, size, 74);
+
+      // Subtle faint vertical rain streaks descending from top eave
+      for (let i = 0; i < 42; i++) {
+        const sx = Math.floor(hash2(i, 3, 191) * size);
+        const sh = 24 + hash2(i, 7, 191) * 96;
+        const sw = 1 + (i % 3);
+        const sg = ctx.createLinearGradient(0, 0, 0, sh);
+        sg.addColorStop(0, 'rgba(58, 50, 42, 0.065)');
+        sg.addColorStop(1, 'rgba(58, 50, 42, 0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(sx, 0, sw, sh);
       }
 
-      // Subtle architectural stucco joints & light rain patina near top/bottom
-      ctx.strokeStyle = 'rgba(65,52,40,0.085)';
-      ctx.lineWidth = 1.5;
-      for (let y = 64; y < 512; y += 64) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(512, y);
-        ctx.stroke();
-      }
+      // Delicate ground splash / dust darkening along bottom base
+      const botGrad = ctx.createLinearGradient(0, size - 84, 0, size);
+      botGrad.addColorStop(0, 'rgba(62, 54, 42, 0)');
+      botGrad.addColorStop(0.55, 'rgba(58, 50, 38, 0.055)');
+      botGrad.addColorStop(1, 'rgba(46, 40, 31, 0.16)');
+      ctx.fillStyle = botGrad;
+      ctx.fillRect(0, size - 84, size, 84);
 
-      const tex = this.registerTex(c, 2, 2);
+      // Single crisp hairline architectural control joint
+      ctx.fillStyle = 'rgba(58, 50, 42, 0.11)';
+      ctx.fillRect(0, 255, size, 1);
+      ctx.fillStyle = 'rgba(255, 252, 246, 0.07)';
+      ctx.fillRect(0, 256, size, 1);
+      bctx.fillStyle = '#585858';
+      bctx.fillRect(0, 255, size, 2);
+
+      const tex = this.registerTex(c, 1, 1);
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      const bumpTex = this.registerDataTex(b, 1, 1);
+      bumpTex.wrapT = THREE.ClampToEdgeWrapping;
       return makeAnimeToonMaterial({
         map: tex,
-        roughness: 0.82,
-        metalness: 0.02,
+        bumpMap: bumpTex,
+        bumpScale: 0.018,
+        roughness: 0.88,
+        metalness: 0.0,
       });
     }) as THREE.MeshStandardMaterial;
   }
@@ -287,8 +375,8 @@ export class MaterialLibrary {
     return this.woodSlats(baseColor);
   }
 
-  /** HD Warm cream/beige Japanese concrete block wall pattern (ultra-matte with bump depth) */
-  public concreteBlock(color: string = PALETTE.blockWall): THREE.MeshStandardMaterial {
+  /** HD Warm grey-beige Japanese concrete block wall pattern (ultra-matte with bump depth) */
+  public concreteBlock(color: string = '#c8c0b1'): THREE.MeshStandardMaterial {
     return this.boundaryMasonry('concrete_block', color);
   }
 
@@ -318,18 +406,24 @@ export class MaterialLibrary {
       };
 
       if (variant === 'concrete_block') {
-        const base = colorOverride ?? PALETTE.blockWall;
-        // Deep recessed mortar bed
-        ctx.fillStyle = '#8b8173';
+        const base = colorOverride ?? '#c8c0b1';
+        // Softened weathered sandy-cement mortar bed so joints blend naturally instead of stark grid lines
+        ctx.fillStyle = '#857d71';
         ctx.fillRect(0, 0, 512, 512);
-        bctx.fillStyle = '#242424';
+        for (let m = 0; m < 2000; m++) {
+          const mx = (m * 97 + (m >> 3) * 43) % 512;
+          const my = (m * 163 + (m >> 2) * 29) % 512;
+          ctx.fillStyle = m % 2 === 0 ? 'rgba(62,56,48,0.14)' : 'rgba(182,174,160,0.14)';
+          ctx.fillRect(mx, my, 3, 2);
+        }
+        bctx.fillStyle = '#3c3c3c';
         bctx.fillRect(0, 0, 512, 512);
 
         const rows = 8;
         const cols = 4;
         const rowH = 512 / rows;
         const colW = 512 / cols;
-        const mortar = 5;
+        const mortar = 6.0;
 
         for (let r = 0; r < rows; r++) {
           const y = r * rowH;
@@ -346,39 +440,129 @@ export class MaterialLibrary {
             ctx.fillStyle = base;
             ctx.fillRect(bx, by, bw, bh);
 
+            // Warm aged concrete grey-beige grounding wash so blocks never read as stark or pasted-on
+            ctx.fillStyle = 'rgba(136, 129, 118, 0.28)';
+            ctx.fillRect(bx, by, bw, bh);
+
             // Individual block tonal shift & porous aggregate shading
-            if (h < 0.38) {
-              ctx.fillStyle = `rgba(92,82,68,${0.05 + h * 0.14})`;
-            } else if (h > 0.68) {
-              ctx.fillStyle = `rgba(255,250,238,${0.06 + (h - 0.68) * 0.25})`;
+            if (h < 0.42) {
+              ctx.fillStyle = `rgba(82,76,65,${0.06 + h * 0.13})`;
+            } else if (h > 0.72) {
+              ctx.fillStyle = `rgba(218,210,196,${0.06 + (h - 0.72) * 0.14})`;
             } else {
-              ctx.fillStyle = `rgba(128,118,104,${0.04 + h2 * 0.06})`;
+              ctx.fillStyle = `rgba(116,109,98,${0.05 + h2 * 0.07})`;
             }
             ctx.fillRect(bx, by, bw, bh);
 
-            // Soft top highlight + bottom recessed shadow chamfer per block
-            ctx.fillStyle = 'rgba(255,252,244,0.22)';
-            ctx.fillRect(bx, by, bw, 3);
-            ctx.fillStyle = 'rgba(54,48,40,0.24)';
-            ctx.fillRect(bx, by + bh - 4, bw, 4);
-            ctx.fillStyle = 'rgba(54,48,40,0.16)';
-            ctx.fillRect(bx + bw - 3, by, 3, bh);
+            // Soft feathered mortar-edge weathering bleeding gently across block rims
+            ctx.strokeStyle = `rgba(92,86,76,${0.14 + h2 * 0.08})`;
+            ctx.lineWidth = 4.5;
+            ctx.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
 
-            // Bump height per block with beveled perimeter
-            const bTone = Math.round(175 + (h - 0.5) * 44);
+            // Subtle recessed inner bevel shadows (soft top/left highlight + gradual bottom/right recess)
+            const topBevel = ctx.createLinearGradient(0, by, 0, by + 9);
+            topBevel.addColorStop(0, 'rgba(232,225,212,0.12)');
+            topBevel.addColorStop(1, 'rgba(232,225,212,0)');
+            ctx.fillStyle = topBevel;
+            ctx.fillRect(bx, by, bw, 9);
+
+            const botBevel = ctx.createLinearGradient(0, by + bh - 10, 0, by + bh);
+            botBevel.addColorStop(0, 'rgba(54,49,42,0)');
+            botBevel.addColorStop(1, 'rgba(54,49,42,0.19)');
+            ctx.fillStyle = botBevel;
+            ctx.fillRect(bx, by + bh - 10, bw, 10);
+
+            const rightBevel = ctx.createLinearGradient(bx + bw - 8, 0, bx + bw, 0);
+            rightBevel.addColorStop(0, 'rgba(54,49,42,0)');
+            rightBevel.addColorStop(1, 'rgba(54,49,42,0.13)');
+            ctx.fillStyle = rightBevel;
+            ctx.fillRect(bx + bw - 8, by, 8, bh);
+
+            const leftBevel = ctx.createLinearGradient(bx, 0, bx + 7, 0);
+            leftBevel.addColorStop(0, 'rgba(58,53,45,0.08)');
+            leftBevel.addColorStop(1, 'rgba(58,53,45,0)');
+            ctx.fillStyle = leftBevel;
+            ctx.fillRect(bx, by, 7, bh);
+
+            // Fine vertical micro-streaks inside individual weathered blocks
+            if (h2 > 0.5) {
+              const sx = bx + 10 + h * (bw - 20);
+              ctx.fillStyle = 'rgba(68,62,53,0.065)';
+              ctx.fillRect(sx, by + 2, 2 + (h2 > 0.8 ? 2 : 0), bh - 4);
+            }
+
+            // Softened beveled bump height per block (no razor-sharp cliff edge)
+            const bTone = Math.round(166 + (h - 0.5) * 34);
             bctx.fillStyle = `rgb(${bTone},${bTone},${bTone})`;
-            bctx.fillRect(bx + 2, by + 2, bw - 4, bh - 4);
-            bctx.strokeStyle = 'rgb(115,115,115)';
-            bctx.lineWidth = 2;
-            bctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+            bctx.fillRect(bx + 3, by + 3, bw - 6, bh - 6);
+            bctx.strokeStyle = 'rgb(122,122,122)';
+            bctx.lineWidth = 3;
+            bctx.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
+            bctx.strokeStyle = 'rgb(88,88,88)';
+            bctx.lineWidth = 1.5;
+            bctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
           }
         }
-        // Subtle rain streaks & damp moss-mineral patina along bottom 20%
-        const patina = ctx.createLinearGradient(0, 390, 0, 512);
-        patina.addColorStop(0, 'rgba(72,74,56,0)');
-        patina.addColorStop(1, 'rgba(66,70,52,0.24)');
+
+        // Cross-joint aged warm grey concrete patina blotches unifying adjacent blocks & mortar joints
+        for (let i = 0; i < 34; i++) {
+          const px = hash(i * 43 + 7) * 512;
+          const py = hash(i * 67 + 19) * 512;
+          const prx = 28 + hash(i * 17 + 31) * 52;
+          const pry = 18 + hash(i * 29 + 37) * 38;
+          const pg = ctx.createRadialGradient(px, py, 2, px, py, prx);
+          const warm = i % 2 === 0;
+          pg.addColorStop(0, warm ? 'rgba(138, 129, 114, 0.13)' : 'rgba(92, 87, 78, 0.11)');
+          pg.addColorStop(0.6, warm ? 'rgba(138, 129, 114, 0.05)' : 'rgba(92, 87, 78, 0.04)');
+          pg.addColorStop(1, 'rgba(116, 108, 96, 0)');
+          ctx.fillStyle = pg;
+          ctx.beginPath();
+          ctx.ellipse(px, py, prx, pry, (hash(i * 11) - 0.5) * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Faint vertical rain-streak grime & coping shadow dripping from top edge
+        const topGrime = ctx.createLinearGradient(0, 0, 0, 104);
+        topGrime.addColorStop(0, 'rgba(58, 53, 45, 0.20)');
+        topGrime.addColorStop(0.45, 'rgba(66, 61, 52, 0.08)');
+        topGrime.addColorStop(1, 'rgba(66, 61, 52, 0)');
+        ctx.fillStyle = topGrime;
+        ctx.fillRect(0, 0, 512, 104);
+
+        for (let i = 0; i < 46; i++) {
+          const sx = Math.floor(hash(i * 19 + 3) * 512);
+          const sw = 3 + Math.floor(hash(i * 29 + 7) * 8);
+          const sh = 65 + hash(i * 41 + 11) * 195;
+          const op = 0.035 + hash(i * 53 + 17) * 0.06;
+          const sg = ctx.createLinearGradient(0, 0, 0, sh);
+          sg.addColorStop(0, `rgba(62, 57, 48, ${op.toFixed(3)})`);
+          sg.addColorStop(0.65, `rgba(66, 61, 52, ${(op * 0.45).toFixed(3)})`);
+          sg.addColorStop(1, 'rgba(66, 61, 52, 0)');
+          ctx.fillStyle = sg;
+          ctx.fillRect(sx, 0, sw, sh);
+        }
+
+        // Ground splash darkening & damp moss-mineral patina along bottom 26%
+        const patina = ctx.createLinearGradient(0, 372, 0, 512);
+        patina.addColorStop(0, 'rgba(62, 58, 46, 0)');
+        patina.addColorStop(0.55, 'rgba(58, 55, 44, 0.13)');
+        patina.addColorStop(1, 'rgba(46, 43, 34, 0.30)');
         ctx.fillStyle = patina;
-        ctx.fillRect(0, 390, 512, 122);
+        ctx.fillRect(0, 372, 512, 140);
+
+        for (let i = 0; i < 28; i++) {
+          const bx = hash(i * 37 + 5) * 512;
+          const by = 415 + hash(i * 61 + 13) * 90;
+          const brx = 18 + hash(i * 17 + 19) * 34;
+          const bry = 12 + hash(i * 23 + 29) * 26;
+          const mg = ctx.createRadialGradient(bx, by, 2, bx, by, brx);
+          mg.addColorStop(0, i % 3 === 0 ? 'rgba(64, 72, 50, 0.12)' : 'rgba(52, 47, 39, 0.13)');
+          mg.addColorStop(1, 'rgba(52, 47, 39, 0)');
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.ellipse(bx, by, brx, bry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (variant === 'red_brick') {
         // Warm sandy lime mortar joints
         ctx.fillStyle = '#c4baa8';
@@ -558,7 +742,14 @@ export class MaterialLibrary {
       return makeAnimeToonMaterial({
         map: mapTex,
         bumpMap: bumpTex,
-        bumpScale: variant === 'cobble_stone' ? 0.055 : variant === 'red_brick' ? 0.048 : 0.042,
+        bumpScale:
+          variant === 'cobble_stone'
+            ? 0.055
+            : variant === 'red_brick'
+              ? 0.048
+              : variant === 'concrete_block'
+                ? 0.034
+                : 0.042,
         roughness: 0.97,
         metalness: 0.0,
       });
@@ -750,69 +941,230 @@ export class MaterialLibrary {
     }) as THREE.MeshStandardMaterial;
   }
 
-  /** Realistic matte poured concrete ground/sidewalk/curb material with pores, joints, bump depth & world variation */
+  /** Realistic matte poured concrete ground/sidewalk/curb material with fine-grain noise, hairline joints, weathering & bump depth */
   public detailedConcrete(baseColor: string = '#c9c4ba', repeat = 4): THREE.MeshStandardMaterial {
     const key = `detailedConcrete:${baseColor}:${repeat}`;
     return this.getOrCreate(key, () => {
+      const size = 512;
       const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 512;
+      c.width = size;
+      c.height = size;
       const ctx = c.getContext('2d')!;
       const b = document.createElement('canvas');
-      b.width = 512;
-      b.height = 512;
+      b.width = size;
+      b.height = size;
       const bctx = b.getContext('2d')!;
 
       ctx.fillStyle = baseColor;
-      ctx.fillRect(0, 0, 512, 512);
-      bctx.fillStyle = '#8e8e8e';
-      bctx.fillRect(0, 0, 512, 512);
+      ctx.fillRect(0, 0, size, size);
+      const img = ctx.getImageData(0, 0, size, size);
+      const data = img.data;
+      const bimg = bctx.createImageData(size, size);
+      const bdata = bimg.data;
 
-      // Soft trowel cloud mottling
-      for (let i = 0; i < 65; i++) {
-        const x = (i * 137 + 43) % 512;
-        const y = (i * 211 + 19) % 512;
-        const r = 24 + (i % 5) * 14;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(72,68,62,0.055)' : 'rgba(255,252,245,0.05)';
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
+      const hash2 = (ix: number, iy: number, seed: number) => {
+        let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+      };
+      const tileNoise = (x: number, y: number, period: number, seed: number) => {
+        const fx = (x / size) * period;
+        const fy = (y / size) * period;
+        const x0 = Math.floor(fx);
+        const y0 = Math.floor(fy);
+        const tx = fx - x0;
+        const ty = fy - y0;
+        const ux = tx * tx * (3 - 2 * tx);
+        const uy = ty * ty * (3 - 2 * ty);
+        const ix0 = ((x0 % period) + period) % period;
+        const iy0 = ((y0 % period) + period) % period;
+        const ix1 = (ix0 + 1) % period;
+        const iy1 = (iy0 + 1) % period;
+        const a = hash2(ix0, iy0, seed);
+        const bVal = hash2(ix1, iy0, seed);
+        const cVal = hash2(ix0, iy1, seed);
+        const d = hash2(ix1, iy1, seed);
+        return a + (bVal - a) * ux + (cVal - a) * uy + (a - bVal - cVal + d) * ux * uy;
+      };
+
+      // Seamless multi-octave poured concrete hydration mottling + fine mineral sand grit (no polka dots)
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = (y * size + x) * 4;
+          const nLow = tileNoise(x, y, 4, 17) - 0.5;
+          const nMid = tileNoise(x, y, 16, 43) - 0.5;
+          const nFine = tileNoise(x, y, 64, 79) - 0.5;
+          const grit = hash2(x, y, 131) - 0.5;
+          const poreCheck = hash2(x, y, 211);
+
+          let delta = nLow * 18 + nMid * 11 + nFine * 9.5 + grit * 15;
+          let bv = 132 + nMid * 28 + nFine * 38 + grit * 52;
+
+          // Subtle natural dark air-pore pinholes & rare pale quartz speck
+          if (poreCheck > 0.990) {
+            delta -= 26;
+            bv -= 56;
+          } else if (poreCheck < 0.014) {
+            delta += 16;
+            bv += 32;
+          }
+
+          const warm = nLow * 3.5;
+          data[idx] = Math.max(0, Math.min(255, data[idx] + delta + warm));
+          data[idx + 1] = Math.max(0, Math.min(255, data[idx + 1] + delta + warm * 0.45));
+          data[idx + 2] = Math.max(0, Math.min(255, data[idx + 2] + delta - warm * 0.7));
+
+          const bClamped = Math.max(0, Math.min(255, bv));
+          bdata[idx] = bClamped;
+          bdata[idx + 1] = bClamped;
+          bdata[idx + 2] = bClamped;
+          bdata[idx + 3] = 255;
+        }
       }
-      // Subtle expansion joints
-      ctx.fillStyle = 'rgba(66,62,56,0.22)';
-      ctx.fillRect(0, 254, 512, 3);
-      ctx.fillRect(254, 0, 3, 512);
-      bctx.fillStyle = '#383838';
-      bctx.fillRect(0, 254, 512, 4);
-      bctx.fillRect(254, 0, 4, 512);
+      ctx.putImageData(img, 0, 0);
+      bctx.putImageData(bimg, 0, 0);
 
-      // Fine mineral sand grit & tiny concrete air-pores
-      for (let i = 0; i < 4200; i++) {
-        const x = (i * 113 + (i >> 3) * 37) % 512;
-        const y = (i * 227 + (i >> 2) * 59) % 512;
+      // Subtle mineral aggregate speckles (fine 1–2px sand & crushed gravel flecks)
+      for (let i = 0; i < 3400; i++) {
+        const x = Math.floor(hash2(i, 5, 307) * size);
+        const y = Math.floor(hash2(i, 11, 307) * size);
         const sz = i % 7 === 0 ? 2 : 1;
-        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,252,244,0.09)' : 'rgba(56,52,48,0.10)';
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(248,244,235,0.17)' : 'rgba(48,45,40,0.19)';
         ctx.fillRect(x, y, sz, sz);
-        bctx.fillStyle = i % 2 === 0 ? 'rgba(220,220,220,0.22)' : 'rgba(64,64,64,0.24)';
+        bctx.fillStyle = i % 3 === 0 ? 'rgba(196,196,196,0.28)' : 'rgba(60,60,60,0.30)';
         bctx.fillRect(x, y, sz, sz);
       }
 
+      // Faint hairline weathered micro-cracks (short & organic so they never read as repeating stamps)
+      for (let cr = 0; cr < 6; cr++) {
+        let cx = hash2(cr, 17, 503) * size;
+        let cy = hash2(cr, 29, 503) * size;
+        let ang = hash2(cr, 41, 503) * Math.PI * 2;
+        const pts: Array<[number, number]> = [[cx, cy]];
+        const steps = 8 + Math.floor(hash2(cr, 53, 503) * 8);
+        for (let st = 0; st < steps; st++) {
+          ang += (hash2(cr, st * 7 + 3, 541) - 0.5) * 0.95;
+          cx += Math.cos(ang) * (7 + hash2(cr, st * 11, 557) * 6);
+          cy += Math.sin(ang) * (7 + hash2(cr, st * 11, 557) * 6);
+          pts.push([cx, cy]);
+        }
+        // Subtle weathered edge highlight
+        ctx.strokeStyle = 'rgba(240, 236, 228, 0.11)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px + 0.8, py + 0.8) : ctx.lineTo(px + 0.8, py + 0.8)));
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(54, 50, 44, 0.21)';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+        ctx.stroke();
+
+        bctx.strokeStyle = '#525252';
+        bctx.lineWidth = 1.5;
+        bctx.beginPath();
+        pts.forEach(([px, py], i) => (i === 0 ? bctx.moveTo(px, py) : bctx.lineTo(px, py)));
+        bctx.stroke();
+      }
+
+      // Faint weathering streaks near expansion-joint edges
+      for (let i = 0; i < 48; i++) {
+        const alongX = Math.floor(hash2(i, 2, 409) * size);
+        const streakLen = 14 + hash2(i, 9, 409) * 44;
+        const streakW = 1 + (i % 4);
+        const fromJoint = i % 2 === 0 ? 256 : 0;
+        const sg = ctx.createLinearGradient(0, fromJoint, 0, fromJoint + streakLen);
+        sg.addColorStop(0, 'rgba(62, 58, 52, 0.065)');
+        sg.addColorStop(1, 'rgba(62, 58, 52, 0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(alongX, fromJoint, streakW, streakLen);
+      }
+      for (let i = 0; i < 32; i++) {
+        const alongY = Math.floor(hash2(i, 13, 419) * size);
+        const streakLen = 10 + hash2(i, 19, 419) * 30;
+        const sg = ctx.createLinearGradient(255, 0, 255 + streakLen, 0);
+        sg.addColorStop(0, 'rgba(62, 58, 52, 0.05)');
+        sg.addColorStop(1, 'rgba(62, 58, 52, 0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(255, alongY, streakLen, 1 + (i % 3));
+      }
+
+      // Crisp hairline expansion joints (subtle dark recess + faint worn chamfer lip)
+      const drawJointH = (yPos: number) => {
+        ctx.fillStyle = 'rgba(54,50,45,0.20)';
+        ctx.fillRect(0, yPos, size, 1);
+        ctx.fillStyle = 'rgba(244,240,232,0.11)';
+        ctx.fillRect(0, yPos + 1, size, 1);
+        bctx.fillStyle = '#484848';
+        bctx.fillRect(0, yPos, size, 2);
+      };
+      const drawJointV = (xPos: number) => {
+        ctx.fillStyle = 'rgba(54,50,45,0.20)';
+        ctx.fillRect(xPos, 0, 1, size);
+        ctx.fillStyle = 'rgba(244,240,232,0.11)';
+        ctx.fillRect(xPos + 1, 0, 1, size);
+        bctx.fillStyle = '#484848';
+        bctx.fillRect(xPos, 0, 2, size);
+      };
+      drawJointH(0);
+      drawJointH(255);
+      drawJointV(0);
+      drawJointV(255);
+
       const tex = this.registerTex(c, repeat, repeat);
       const bumpTex = this.registerDataTex(b, repeat, repeat);
-      return this.applyWorldSpaceVariation(
+      const mat = this.applyWorldSpaceVariation(
         makeAnimeToonMaterial({
           map: tex,
           bumpMap: bumpTex,
-          bumpScale: 0.032,
-          roughness: 0.95,
+          bumpScale: 0.030,
+          roughness: 0.91,
           metalness: 0.0,
         }) as THREE.MeshStandardMaterial,
         `conc_${baseColor}`,
-        0.08,
-        0.02,
+        0.075,
+        0.018,
         0.18,
         0.055
       );
+      const prevCompile = mat.onBeforeCompile;
+      mat.customProgramCacheKey = () => `conc_oil_wear_${baseColor}`;
+      mat.onBeforeCompile = (shader, renderer) => {
+        if (prevCompile) prevCompile(shader, renderer);
+        shader.vertexShader =
+          'varying vec3 vConcWearPos;\n' +
+          shader.vertexShader.replace(
+            '#include <worldpos_vertex>',
+            `#include <worldpos_vertex>
+            vConcWearPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+          );
+        shader.fragmentShader =
+          'varying vec3 vConcWearPos;\n' +
+          shader.fragmentShader
+            .replace(
+              '#include <map_fragment>',
+              `#include <map_fragment>
+              {
+                vec2 _cwp = vConcWearPos.xz;
+                float _oilBand = pow(0.5 + 0.5 * sin(_cwp.x * 1.45 + sin(_cwp.y * 0.13) * 0.65), 4.0);
+                float _oilBreak = smoothstep(0.25, 0.82, 0.5 + 0.5 * sin(_cwp.y * 0.27 + _cwp.x * 0.19) * cos(_cwp.x * 0.11 - _cwp.y * 0.23));
+                float _oilMask = _oilBand * _oilBreak;
+                diffuseColor.rgb *= (1.0 - _oilMask * 0.045);
+              }`
+            )
+            .replace(
+              '#include <roughnessmap_fragment>',
+              `#include <roughnessmap_fragment>
+              {
+                vec2 _crwp = vConcWearPos.xz;
+                float _cTrack = pow(0.5 + 0.5 * sin(_crwp.x * 1.45 + sin(_crwp.y * 0.13) * 0.65), 4.0);
+                float _cBreak = smoothstep(0.25, 0.82, 0.5 + 0.5 * sin(_crwp.y * 0.27 + _crwp.x * 0.19) * cos(_crwp.x * 0.11 - _crwp.y * 0.23));
+                roughnessFactor = clamp(roughnessFactor - _cTrack * _cBreak * 0.11, 0.74, 0.96);
+              }`
+            );
+      };
+      return mat;
     }) as THREE.MeshStandardMaterial;
   }
 
@@ -847,7 +1199,7 @@ export class MaterialLibrary {
     }) as THREE.MeshStandardMaterial;
   }
 
-  /** Ultra-detailed realistic Japanese asphalt road with 1024px mineral aggregate, dual-scale rotated world-space anti-tiling & crisp bump depth */
+  /** Ultra-detailed realistic weathered grey Japanese asphalt (#555a62-#666b73) with high-frequency aggregate, tire-track sheen & bump depth */
   public asphalt(): THREE.MeshStandardMaterial {
     return this.getOrCreate('asphalt', () => {
       const size = 1024;
@@ -860,113 +1212,169 @@ export class MaterialLibrary {
       b.height = size;
       const bctx = b.getContext('2d')!;
 
-      // Authentic sun-weathered Japanese residential asphalt slate-charcoal base
-      ctx.fillStyle = '#5a5e66';
-      ctx.fillRect(0, 0, size, size);
-      bctx.fillStyle = '#808080';
-      bctx.fillRect(0, 0, size, size);
+      const img = ctx.createImageData(size, size);
+      const data = img.data;
+      const bimg = bctx.createImageData(size, size);
+      const bdata = bimg.data;
 
+      const hash2 = (ix: number, iy: number, seed: number) => {
+        let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+      };
+      const tileNoise = (x: number, y: number, period: number, seed: number) => {
+        const fx = (x / size) * period;
+        const fy = (y / size) * period;
+        const x0 = Math.floor(fx);
+        const y0 = Math.floor(fy);
+        const tx = fx - x0;
+        const ty = fy - y0;
+        const ux = tx * tx * (3 - 2 * tx);
+        const uy = ty * ty * (3 - 2 * ty);
+        const ix0 = ((x0 % period) + period) % period;
+        const iy0 = ((y0 % period) + period) % period;
+        const ix1 = (ix0 + 1) % period;
+        const iy1 = (iy0 + 1) % period;
+        const a = hash2(ix0, iy0, seed);
+        const bVal = hash2(ix1, iy0, seed);
+        const cVal = hash2(ix0, iy1, seed);
+        const d = hash2(ix1, iy1, seed);
+        return a + (bVal - a) * ux + (cVal - a) * uy + (a - bVal - cVal + d) * ux * uy;
+      };
+
+      // Weathered medium-grey Japanese tarmac base (#555a62 - #666b73) with crisp high-frequency mineral aggregate
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = (y * size + x) * 4;
+          const nMacro = tileNoise(x, y, 4, 13) - 0.5;
+          const nMid = tileNoise(x, y, 16, 37) - 0.5;
+          const nFine = tileNoise(x, y, 64, 71) - 0.5;
+          const chip = hash2(x, y, 109);
+          const subChip = hash2(x >> 1, y >> 1, 167);
+
+          // Center #5e636a (94, 99, 106), modulated across #555a62–#666b73
+          let r = 94 + nMacro * 14 + nMid * 10 + nFine * 8;
+          let g = 99 + nMacro * 14 + nMid * 10 + nFine * 8;
+          let bl = 106 + nMacro * 14 + nMid * 10 + nFine * 8;
+          let bv = 128 + nMid * 24 + nFine * 36;
+
+          // High-frequency crushed basalt/granite/feldspar mineral speckle
+          if (chip > 0.85) {
+            // Crisp cool slate-quartz aggregate glint
+            const s = 13 + (chip - 0.85) * 205;
+            r += s * 0.96;
+            g += s * 0.98;
+            bl += s * 1.01;
+            bv += 66;
+          } else if (chip < 0.25) {
+            // Bitumen & basalt pit (softened so shaded tarmac stays legible)
+            const d = 7 + (0.25 - chip) * 52;
+            r -= d;
+            g -= d;
+            bl -= d;
+            bv -= 64;
+          } else {
+            const gMicro = (chip - 0.5) * 24;
+            r += gMicro;
+            g += gMicro;
+            bl += gMicro;
+            bv += gMicro * 2.5;
+          }
+
+          // Subtle 2x2 coarse crushed-stone gravel rhythm
+          if (subChip > 0.91) {
+            r += 11;
+            g += 11;
+            bl += 12;
+            bv += 34;
+          } else if (subChip < 0.09) {
+            r -= 8;
+            g -= 8;
+            bl -= 8;
+            bv -= 34;
+          }
+
+          // Subtle longitudinal tire-track wear hint (tile-seamless)
+          const tTrack = Math.sin((x / size) * Math.PI * 4) * 0.5 + 0.5;
+          const trackDark = Math.pow(tTrack, 4.0) * 4.5;
+          r -= trackDark;
+          g -= trackDark;
+          bl -= trackDark * 0.9;
+
+          data[idx] = Math.max(0, Math.min(255, r));
+          data[idx + 1] = Math.max(0, Math.min(255, g));
+          data[idx + 2] = Math.max(0, Math.min(255, bl));
+          data[idx + 3] = 255;
+
+          const bClamped = Math.max(0, Math.min(255, bv));
+          bdata[idx] = bClamped;
+          bdata[idx + 1] = bClamped;
+          bdata[idx + 2] = bClamped;
+          bdata[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      bctx.putImageData(bimg, 0, 0);
+
+      // Subtle weathered hairline tar-sealed micro-cracks (with occasional fine fork)
       const hash = (n: number) => {
         const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
         return s - Math.floor(s);
       };
-
-      // Tile-seamless helper: wraps shapes near canvas borders so zero seam line ever forms
-      const fillSeamlessEllipse = (
-        targetCtx: CanvasRenderingContext2D,
-        x: number,
-        y: number,
-        rx: number,
-        ry: number,
-        rot: number
-      ) => {
-        for (const ox of [-size, 0, size]) {
-          for (const oy of [-size, 0, size]) {
-            const px = x + ox;
-            const py = y + oy;
-            if (px + rx < 0 || px - rx > size || py + ry < 0 || py - ry > size) continue;
-            targetCtx.beginPath();
-            targetCtx.ellipse(px, py, rx, ry, rot, 0, Math.PI * 2);
-            targetCtx.fill();
-          }
-        }
-      };
-
-      // Broad uneven weathered bitumen tone clouds (organic paving variation, tile-seamless)
-      for (let i = 0; i < 140; i++) {
-        const x = hash(i * 19.3 + 3) * size;
-        const y = hash(i * 37.7 + 11) * size;
-        const rx = 28 + hash(i * 53.1) * 78;
-        const ry = 22 + hash(i * 71.9) * 64;
-        const rot = hash(i * 13.7) * Math.PI;
-        const tone = i % 3;
-        ctx.fillStyle =
-          tone === 0
-            ? 'rgba(34,37,43,0.095)'
-            : tone === 1
-              ? 'rgba(198,196,192,0.06)'
-              : 'rgba(92,88,82,0.065)';
-        fillSeamlessEllipse(ctx, x, y, rx, ry, rot);
-        bctx.fillStyle = tone === 0 ? 'rgba(104,104,104,0.14)' : 'rgba(148,148,148,0.12)';
-        fillSeamlessEllipse(bctx, x, y, rx * 0.75, ry * 0.75, rot);
-      }
-
-      // Multi-grade crushed stone mineral aggregate (coarse 4-6px pebbles + medium 2-3px grit + fine quartz sand)
-      for (let i = 0; i < 36000; i++) {
-        const x = hash(i * 11.3 + 5.1) * size;
-        const y = hash(i * 23.7 + 9.4) * size;
-        const isCoarse = i % 14 === 0;
-        const isMed = i % 3 === 0;
-        const w = isCoarse ? 3.2 + hash(i * 3.1) * 2.4 : isMed ? 2.1 : 1.3;
-        const h = isCoarse ? 2.6 + hash(i * 7.3) * 2.2 : isMed ? 1.8 : 1.3;
-        const pick = i % 11;
-        if (pick === 0) {
-          // Pale quartz / feldspar mineral grain
-          ctx.fillStyle = 'rgba(228,225,218,0.28)';
-          bctx.fillStyle = 'rgba(242,242,242,0.52)';
-        } else if (pick <= 3) {
-          // Light warm granite chip
-          ctx.fillStyle = 'rgba(166,164,158,0.23)';
-          bctx.fillStyle = 'rgba(196,196,196,0.42)';
-        } else if (pick <= 6) {
-          // Dark basalt gravel & bitumen pit
-          ctx.fillStyle = 'rgba(30,33,38,0.32)';
-          bctx.fillStyle = 'rgba(42,42,42,0.48)';
-        } else if (pick <= 8) {
-          // Cool grey slate aggregate
-          ctx.fillStyle = 'rgba(116,120,128,0.22)';
-          bctx.fillStyle = 'rgba(155,155,155,0.32)';
-        } else {
-          // Subtle warm dust-settled ochre aggregate
-          ctx.fillStyle = 'rgba(128,118,104,0.18)';
-          bctx.fillStyle = 'rgba(112,112,112,0.30)';
-        }
-        ctx.fillRect(x, y, w, h);
-        bctx.fillRect(x, y, w, h);
-      }
-
-      // Realistic branched weathered micro-cracks (thin dark tar crevice + subtle bright worn rim)
-      for (let cr = 0; cr < 10; cr++) {
+      for (let cr = 0; cr < 12; cr++) {
         let cx = hash(cr * 83.1 + 17) * size;
         let cy = hash(cr * 97.3 + 29) * size;
         let ang = hash(cr * 41.9) * Math.PI * 2;
-        ctx.strokeStyle = 'rgba(24,26,30,0.42)';
-        ctx.lineWidth = 1.6;
-        bctx.strokeStyle = '#181818';
-        bctx.lineWidth = 2.6;
-        ctx.beginPath();
-        bctx.beginPath();
-        ctx.moveTo(cx, cy);
-        bctx.moveTo(cx, cy);
-        for (let st = 0; st < 16; st++) {
-          ang += (hash(cr * 19.7 + st * 13.3) - 0.5) * 0.95;
-          cx += Math.cos(ang) * 16;
-          cy += Math.sin(ang) * 16;
-          ctx.lineTo(cx, cy);
-          bctx.lineTo(cx, cy);
+        const steps = 10 + Math.floor(hash(cr * 59.3) * 10);
+        const pts: Array<[number, number]> = [[cx, cy]];
+        for (let st = 0; st < steps; st++) {
+          ang += (hash(cr * 19.7 + st * 13.3) - 0.5) * 0.92;
+          const stepLen = 10 + hash(cr * 23.1 + st * 7.7) * 9;
+          cx += Math.cos(ang) * stepLen;
+          cy += Math.sin(ang) * stepLen;
+          pts.push([cx, cy]);
         }
+        // Faint lighter weathered rim alongside the recessed fissure
+        ctx.strokeStyle = 'rgba(138,143,150,0.20)';
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px + 0.9, py + 0.9) : ctx.lineTo(px + 0.9, py + 0.9)));
         ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(42,46,52,0.42)';
+        ctx.lineWidth = cr % 3 === 0 ? 1.25 : 0.9;
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+        ctx.stroke();
+
+        bctx.strokeStyle = '#202020';
+        bctx.lineWidth = 2.0;
+        bctx.beginPath();
+        pts.forEach(([px, py], i) => (i === 0 ? bctx.moveTo(px, py) : bctx.lineTo(px, py)));
         bctx.stroke();
+
+        // Occasional delicate hairline branch fork
+        if (cr % 4 === 0 && pts.length > 5) {
+          let [bx, by] = pts[Math.floor(pts.length * 0.45)];
+          let bang = ang + (hash(cr * 71.3) > 0.5 ? 0.65 : -0.65);
+          ctx.strokeStyle = 'rgba(44,48,54,0.34)';
+          ctx.lineWidth = 0.75;
+          bctx.strokeStyle = '#363636';
+          bctx.lineWidth = 1.4;
+          ctx.beginPath();
+          bctx.beginPath();
+          ctx.moveTo(bx, by);
+          bctx.moveTo(bx, by);
+          for (let fst = 0; fst < 6; fst++) {
+            bang += (hash(cr * 31.7 + fst * 11.9) - 0.5) * 0.8;
+            bx += Math.cos(bang) * 9;
+            by += Math.sin(bang) * 9;
+            ctx.lineTo(bx, by);
+            bctx.lineTo(bx, by);
+          }
+          ctx.stroke();
+          bctx.stroke();
+        }
       }
 
       // Repeat 1x1 because buildRoadsChunk assigns true world-meter UVs (1 tile = 2.8m x 2.8m)
@@ -976,15 +1384,14 @@ export class MaterialLibrary {
       const mat = makeAnimeToonMaterial({
         map: tex,
         bumpMap: bumpTex,
-        bumpScale: 0.062,
-        roughness: 0.93,
-        metalness: 0.0,
+        bumpScale: 0.056,
+        roughness: 0.91,
+        metalness: 0.03,
       }) as THREE.MeshStandardMaterial;
 
-      // Dual-scale rotated world-space stochastic sampling + organic road weathering
-      // Completely eliminates ANY visible tiling/repetition across 220m roads!
+      // Dual-scale rotated world-space stochastic sampling + weathered tarmac & tire-oil sheen variation
       const prevCompile = mat.onBeforeCompile;
-      mat.customProgramCacheKey = () => 'japanese_asphalt_stochastic_v2';
+      mat.customProgramCacheKey = () => 'japanese_asphalt_stochastic_v5';
       mat.onBeforeCompile = (shader, renderer) => {
         if (prevCompile) prevCompile(shader, renderer);
         shader.vertexShader =
@@ -996,40 +1403,52 @@ export class MaterialLibrary {
           );
         shader.fragmentShader =
           'varying vec3 vAsphaltWorldPos;\n' +
-          shader.fragmentShader.replace(
-            '#include <map_fragment>',
-            `#ifdef USE_MAP
-              vec2 _awp = vAsphaltWorldPos.xz;
-              // Primary world-space aggregate (1 tile = 2.8m)
-              vec2 _uvA = _awp * 0.357;
-              // Secondary rotated non-harmonic aggregate (37 deg, 1 tile = 6.4m) to kill repetition
-              mat2 _rot37 = mat2(0.7986, -0.6018, 0.6018, 0.7986);
-              vec2 _uvB = (_rot37 * _awp) * 0.156 + vec2(0.37, 0.71);
-              // Smooth organic blend mask between the two rotated scales
-              float _blendN = 0.5 + 0.5 * sin(_awp.x * 0.21 + sin(_awp.y * 0.17)) * cos(_awp.y * 0.19 - cos(_awp.x * 0.13));
-              float _blendW = smoothstep(0.22, 0.78, _blendN) * 0.46;
-              vec4 _sampA = texture2D( map, _uvA );
-              vec4 _sampB = texture2D( map, _uvB );
-              vec4 sampledDiffuseColor = mix( _sampA, _sampB, _blendW );
+          shader.fragmentShader
+            .replace(
+              '#include <map_fragment>',
+              `#ifdef USE_MAP
+                vec2 _awp = vAsphaltWorldPos.xz;
+                // Primary world-space aggregate (1 tile = 2.8m)
+                vec2 _uvA = _awp * 0.357;
+                // Secondary rotated non-harmonic aggregate (37 deg, 1 tile = 6.4m) to kill repetition
+                mat2 _rot37 = mat2(0.7986, -0.6018, 0.6018, 0.7986);
+                vec2 _uvB = (_rot37 * _awp) * 0.156 + vec2(0.37, 0.71);
+                float _blendN = 0.5 + 0.5 * sin(_awp.x * 0.21 + sin(_awp.y * 0.17)) * cos(_awp.y * 0.19 - cos(_awp.x * 0.13));
+                float _blendW = smoothstep(0.22, 0.78, _blendN) * 0.45;
+                vec4 _sampA = texture2D( map, _uvA );
+                vec4 _sampB = texture2D( map, _uvB );
+                vec4 sampledDiffuseColor = mix( _sampA, _sampB, _blendW );
 
-              // Multi-octave weathered asphalt patina (subtle sun-fade, tire polish, damp/tar variation)
-              float _m1 = sin(_awp.x * 0.085 + sin(_awp.y * 0.063)) * cos(_awp.y * 0.077 - cos(_awp.x * 0.051));
-              float _m2 = sin(_awp.x * 0.29 + _awp.y * 0.23) * cos(_awp.x * 0.19 - _awp.y * 0.31);
-              float _m3 = sin(_awp.x * 0.91 - _awp.y * 0.73) * cos(_awp.x * 0.67 + _awp.y * 0.83);
-              float _wear = _m1 * 0.52 + _m2 * 0.32 + _m3 * 0.16;
-
-              // Occasional subtle darker bitumen resurfacing patches in world space
-              float _patchMask = smoothstep(0.54, 0.82, _m1 * 0.65 + _m2 * 0.35);
-              float _shade = (1.0 + _wear * 0.11) * (1.0 - _patchMask * 0.10);
-              vec3 _warmCool = vec3(
-                _shade + _m2 * 0.014,
-                _shade + _m1 * 0.008,
-                _shade - _m2 * 0.012
-              );
-              sampledDiffuseColor.rgb = clamp(sampledDiffuseColor.rgb * _warmCool, 0.0, 1.0);
-              diffuseColor *= sampledDiffuseColor;
-            #endif`
-          );
+                // Subtle weathered grey tarmac patina & bitumen patch variation (#555a62–#666b73)
+                float _m1 = sin(_awp.x * 0.085 + sin(_awp.y * 0.063)) * cos(_awp.y * 0.077 - cos(_awp.x * 0.051));
+                float _m2 = sin(_awp.x * 0.29 + _awp.y * 0.23) * cos(_awp.x * 0.19 - _awp.y * 0.31);
+                float _wear = _m1 * 0.58 + _m2 * 0.42;
+                float _patchMask = smoothstep(0.58, 0.85, _m1 * 0.65 + _m2 * 0.35);
+                // Faint rubber/tire-oil track darkening along drifted lane paths
+                float _oilLane = pow(0.5 + 0.5 * sin(_awp.x * 1.85 + sin(_awp.y * 0.09) * 0.45), 3.5);
+                float _oilPatch = smoothstep(0.3, 0.85, 0.5 + 0.5 * sin(_awp.y * 0.16 + _awp.x * 0.11));
+                float _shade = (1.0 + _wear * 0.075) * (1.0 - _patchMask * 0.06) * (1.0 - _oilLane * _oilPatch * 0.032);
+                vec3 _warmCool = vec3(
+                  _shade + _m2 * 0.008,
+                  _shade + _m1 * 0.005,
+                  _shade - _m2 * 0.006
+                );
+                sampledDiffuseColor.rgb = clamp(sampledDiffuseColor.rgb * _warmCool, 0.0, 1.0);
+                diffuseColor *= sampledDiffuseColor;
+              #endif`
+            )
+            .replace(
+              '#include <roughnessmap_fragment>',
+              `#include <roughnessmap_fragment>
+              {
+                // Subtle tire-track & oil sheen polish along drifted road lanes vs rougher aggregate
+                vec2 _rwp = vAsphaltWorldPos.xz;
+                float _tireWave = pow(0.5 + 0.5 * sin(_rwp.x * 1.85 + sin(_rwp.y * 0.09) * 0.45), 3.0);
+                float _oilBreak = smoothstep(0.28, 0.82, 0.5 + 0.5 * sin(_rwp.y * 0.16 + _rwp.x * 0.11));
+                float _macroPolish = 0.5 + 0.5 * sin(_rwp.x * 0.11 + _rwp.y * 0.09);
+                roughnessFactor = clamp(roughnessFactor - _tireWave * (0.14 + _oilBreak * 0.07) - _macroPolish * 0.05, 0.66, 0.96);
+              }`
+            );
       };
       return mat;
     }) as THREE.MeshStandardMaterial;
@@ -1086,37 +1505,66 @@ export class MaterialLibrary {
     }) as THREE.MeshStandardMaterial;
   }
 
-  /** Weathered matte thermoplastic white Japanese street lane/crosswalk paint (shows asphalt grit subtly underneath) */
+  /** Weathered matte thermoplastic off-white Japanese street lane/crosswalk paint (worn asphalt grit & tire scuffing) */
   public roadPaint(): THREE.MeshStandardMaterial {
     return this.getOrCreate('roadPaint', () => {
       const c = document.createElement('canvas');
       c.width = 256;
       c.height = 256;
       const ctx = c.getContext('2d')!;
-      ctx.fillStyle = '#ece9df';
+      ctx.fillStyle = '#d8d5cc';
       ctx.fillRect(0, 0, 256, 256);
 
-      // Subtle tire-scuff & asphalt peek-through flecks so paint looks painted onto road, not plastic strips
-      for (let i = 0; i < 2400; i++) {
+      // Soft mottled asphalt patches showing lightly through aged paint
+      for (let i = 0; i < 42; i++) {
+        const px = (i * 67 + (i >> 2) * 37) % 256;
+        const py = (i * 113 + (i >> 1) * 53) % 256;
+        const r = 10 + (i % 5) * 6;
+        const g = ctx.createRadialGradient(px, py, 1, px, py, r);
+        g.addColorStop(0, 'rgba(84, 86, 92, 0.16)');
+        g.addColorStop(1, 'rgba(84, 86, 92, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Subtle scuffed tire-track wear bands
+      for (const tx of [48, 92, 164, 206]) {
+        const tg = ctx.createLinearGradient(tx - 16, 0, tx + 16, 0);
+        tg.addColorStop(0, 'rgba(72, 74, 80, 0)');
+        tg.addColorStop(0.5, 'rgba(68, 70, 76, 0.14)');
+        tg.addColorStop(1, 'rgba(72, 74, 80, 0)');
+        ctx.fillStyle = tg;
+        ctx.fillRect(tx - 16, 0, 32, 256);
+      }
+
+      // Asphalt aggregate grain & tire-scuff flecks bleeding through worn paint
+      for (let i = 0; i < 3800; i++) {
         const x = (i * 89 + (i >> 3) * 29) % 256;
         const y = (i * 173 + (i >> 2) * 41) % 256;
-        const sz = i % 7 === 0 ? 3 : 1.5;
-        ctx.fillStyle = i % 4 === 0 ? 'rgba(92,94,100,0.22)' : 'rgba(130,128,122,0.14)';
+        const sz = i % 9 === 0 ? 3 : i % 4 === 0 ? 2 : 1.3;
+        ctx.fillStyle =
+          i % 5 === 0
+            ? 'rgba(72, 74, 80, 0.30)'
+            : i % 3 === 0
+            ? 'rgba(104, 102, 98, 0.22)'
+            : 'rgba(150, 146, 138, 0.16)';
         ctx.fillRect(x, y, sz, sz);
       }
       const tex = this.registerTex(c, 1, 1);
       return this.applyWorldSpaceVariation(
         makeAnimeToonMaterial({
           map: tex,
-          roughness: 0.92,
+          roughness: 0.94,
           metalness: 0.0,
           polygonOffset: true,
           polygonOffsetFactor: -2,
           polygonOffsetUnits: -2,
         }) as THREE.MeshStandardMaterial,
         'roadPaint',
-        0.075,
-        0.012,
+        0.09,
+        0.014,
         0.24,
         0.07
       );
@@ -1216,93 +1664,110 @@ export class MaterialLibrary {
     }) as THREE.MeshStandardMaterial;
   }
 
-  /** Realistic 512x512 Japanese architectural window glass with interior depth, soft lace curtains & sky sheen */
+  /** Realistic 512x512 Japanese architectural window glass with deep sky-blue/charcoal depth, horizon reflection & dark interior gradient */
   public windowGlass(tint: string = PALETTE.windowGlass): THREE.MeshStandardMaterial {
-    const key = `glassV2:${tint}`;
+    const key = `glassV3:${tint}`;
     return this.getOrCreate(key, () => {
       const c = document.createElement('canvas');
       c.width = 512;
       c.height = 512;
       const ctx = c.getContext('2d')!;
 
-      // Deep shaded room interior base (realistic dark architectural glazing, not flat bright blue)
+      // Deeper sky-blue/charcoal glazing base with realistic dark interior vertical gradient
       const bg = ctx.createLinearGradient(0, 0, 0, 512);
-      bg.addColorStop(0, '#304558');
-      bg.addColorStop(0.38, '#3f5b72');
-      bg.addColorStop(0.76, '#2b3e4f');
-      bg.addColorStop(1, '#1e2c39');
+      bg.addColorStop(0, '#182635');
+      bg.addColorStop(0.32, '#243a4f');
+      bg.addColorStop(0.56, '#1b2c3d');
+      bg.addColorStop(0.80, '#131e2a');
+      bg.addColorStop(1, '#0e151e');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 512, 512);
 
-      // Subtle warm sunlit room depth glow inside (gives convincing interior volume behind glass)
-      const roomGlow = ctx.createRadialGradient(256, 330, 26, 256, 310, 265);
-      roomGlow.addColorStop(0, 'rgba(242, 220, 182, 0.24)');
-      roomGlow.addColorStop(0.55, 'rgba(180, 168, 146, 0.10)');
-      roomGlow.addColorStop(1, 'rgba(22, 32, 44, 0)');
+      // Blend subtle caller tint without ever flattening into opaque blue paint
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.restore();
+
+      // Subtle shaded room interior depth behind glass (deep low-key volume)
+      const roomGlow = ctx.createRadialGradient(256, 330, 20, 256, 315, 250);
+      roomGlow.addColorStop(0, 'rgba(218, 198, 166, 0.12)');
+      roomGlow.addColorStop(0.55, 'rgba(130, 134, 138, 0.05)');
+      roomGlow.addColorStop(1, 'rgba(12, 18, 26, 0)');
       ctx.fillStyle = roomGlow;
       ctx.fillRect(0, 0, 512, 512);
 
-      // Faint horizontal tatami/interior room silhouette hint deep inside
-      ctx.fillStyle = 'rgba(28, 36, 44, 0.26)';
-      ctx.fillRect(0, 365, 512, 147);
-      ctx.fillStyle = 'rgba(228, 212, 184, 0.08)';
-      ctx.fillRect(58, 86, 396, 260);
+      // Subtle interior floor/ceiling silhouette depth behind glazing
+      ctx.fillStyle = 'rgba(8, 12, 18, 0.34)';
+      ctx.fillRect(0, 356, 512, 156);
+      ctx.fillStyle = 'rgba(195, 206, 218, 0.05)';
+      ctx.fillRect(68, 92, 376, 224);
 
-      // Authentic Japanese translucent pleated lace curtains (レースカーテン) along left & right sides
+      // Understated translucent lace curtain edges (subtle depth cue, never milky white blocks)
       const drawCurtain = (xStart: number, width: number, dir: 1 | -1) => {
         ctx.save();
         const cg = ctx.createLinearGradient(xStart, 0, xStart + width * dir, 0);
-        cg.addColorStop(0, 'rgba(246, 244, 236, 0.50)');
-        cg.addColorStop(0.68, 'rgba(235, 234, 228, 0.34)');
-        cg.addColorStop(1, 'rgba(225, 228, 232, 0.04)');
+        cg.addColorStop(0, 'rgba(216, 224, 232, 0.22)');
+        cg.addColorStop(0.65, 'rgba(192, 206, 218, 0.12)');
+        cg.addColorStop(1, 'rgba(160, 180, 198, 0)');
         ctx.fillStyle = cg;
         ctx.fillRect(dir > 0 ? xStart : xStart - width, 16, width, 480);
 
-        // Soft vertical pleat folds
-        for (let f = 0; f < 6; f++) {
-          const fx = xStart + dir * (10 + f * (width / 6.2));
-          ctx.fillStyle = f % 2 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(62,78,94,0.16)';
-          ctx.fillRect(fx, 18, 7, 476);
+        for (let f = 0; f < 5; f++) {
+          const fx = xStart + dir * (10 + f * (width / 5.4));
+          ctx.fillStyle = f % 2 === 0 ? 'rgba(235,242,250,0.08)' : 'rgba(18,26,34,0.14)';
+          ctx.fillRect(fx, 18, 6, 476);
         }
         ctx.restore();
       };
-      drawCurtain(14, 118, 1);
-      drawCurtain(498, 118, -1);
+      drawCurtain(14, 96, 1);
+      drawCurtain(498, 96, -1);
 
-      // Subtle exterior sky + bright cloud reflection gradient across upper half of glass
-      const skyRefl = ctx.createLinearGradient(0, 0, 140, 320);
-      skyRefl.addColorStop(0, 'rgba(186, 224, 250, 0.42)');
-      skyRefl.addColorStop(0.45, 'rgba(148, 194, 228, 0.16)');
-      skyRefl.addColorStop(1, 'rgba(120, 160, 195, 0)');
+      // Soft horizon reflection band (gives exterior windows convincing glossy sky/horizon bounce)
+      const horizonBand = ctx.createLinearGradient(0, 148, 0, 326);
+      horizonBand.addColorStop(0, 'rgba(128, 178, 216, 0)');
+      horizonBand.addColorStop(0.32, 'rgba(142, 194, 232, 0.20)');
+      horizonBand.addColorStop(0.56, 'rgba(196, 226, 246, 0.30)');
+      horizonBand.addColorStop(0.66, 'rgba(54, 78, 102, 0.22)');
+      horizonBand.addColorStop(1, 'rgba(18, 28, 40, 0)');
+      ctx.fillStyle = horizonBand;
+      ctx.fillRect(0, 148, 512, 178);
+
+      // Upper sky-zenith reflection sheen fading diagonally downward
+      const skyRefl = ctx.createLinearGradient(0, 0, 160, 290);
+      skyRefl.addColorStop(0, 'rgba(146, 198, 238, 0.32)');
+      skyRefl.addColorStop(0.45, 'rgba(104, 152, 194, 0.14)');
+      skyRefl.addColorStop(1, 'rgba(64, 98, 130, 0)');
       ctx.fillStyle = skyRefl;
-      ctx.fillRect(0, 0, 512, 340);
+      ctx.fillRect(0, 0, 512, 290);
 
-      // Soft oblique realistic specular reflection bands (subtle, never cartoonish)
-      ctx.fillStyle = 'rgba(255,255,255,0.13)';
+      // Subtle oblique specular glass sheen streaks
+      ctx.fillStyle = 'rgba(228,242,255,0.11)';
       ctx.beginPath();
-      ctx.moveTo(56, 0);
-      ctx.lineTo(148, 0);
-      ctx.lineTo(0, 164);
-      ctx.lineTo(0, 72);
+      ctx.moveTo(64, 0);
+      ctx.lineTo(156, 0);
+      ctx.lineTo(0, 172);
+      ctx.lineTo(0, 82);
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.fillStyle = 'rgba(228,242,255,0.06)';
       ctx.beginPath();
-      ctx.moveTo(212, 0);
-      ctx.lineTo(252, 0);
-      ctx.lineTo(0, 272);
-      ctx.lineTo(0, 232);
+      ctx.moveTo(218, 0);
+      ctx.lineTo(260, 0);
+      ctx.lineTo(0, 284);
+      ctx.lineTo(0, 240);
       ctx.closePath();
       ctx.fill();
 
-      // Subtle inner sash perimeter ambient occlusion shadow
-      ctx.strokeStyle = 'rgba(16, 24, 32, 0.48)';
+      // Inner sash gasket ambient occlusion frame
+      ctx.strokeStyle = 'rgba(8, 14, 20, 0.58)';
       ctx.lineWidth = 18;
       ctx.strokeRect(4, 4, 504, 504);
 
       // Crisp inner aluminum bead highlight
-      ctx.strokeStyle = 'rgba(220, 232, 242, 0.25)';
+      ctx.strokeStyle = 'rgba(198, 218, 234, 0.24)';
       ctx.lineWidth = 2;
       ctx.strokeRect(14, 14, 484, 484);
 
@@ -1311,9 +1776,9 @@ export class MaterialLibrary {
       tex.wrapT = THREE.ClampToEdgeWrapping;
       return new THREE.MeshStandardMaterial({
         map: tex,
-        roughness: 0.09,
-        metalness: 0.28,
-        envMapIntensity: 1.32,
+        roughness: 0.08,
+        metalness: 0.36,
+        envMapIntensity: 1.35,
       });
     }) as THREE.MeshStandardMaterial;
   }
@@ -1989,88 +2454,143 @@ export class MaterialLibrary {
     }) as THREE.MeshStandardMaterial;
   }
 
-  /** Detailed sandy dirt / kachi jameen (Empty Lot, Schoolyard & paths) with pebbles, soil depth, bump relief & zero tiling */
+  /** Detailed sandy dirt / kachi jameen (Empty Lot, Schoolyard & paths) with seamless multi-octave soil grit, dust micro-noise & tiny 1-2px mineral flecks */
   public dirtGround(baseColor: string = PALETTE.dirt, sparseGrass = true): THREE.MeshStandardMaterial {
     const key = `dirt:${baseColor}:${sparseGrass}`;
     return this.getOrCreate(key, () => {
+      const size = 512;
       const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 512;
+      c.width = size;
+      c.height = size;
       const ctx = c.getContext('2d')!;
       const b = document.createElement('canvas');
-      b.width = 512;
-      b.height = 512;
+      b.width = size;
+      b.height = size;
       const bctx = b.getContext('2d')!;
 
+      // Fill base color via canvas so any CSS color format stays in exact sRGB space
       ctx.fillStyle = baseColor;
-      ctx.fillRect(0, 0, 512, 512);
-      bctx.fillStyle = '#808080';
-      bctx.fillRect(0, 0, 512, 512);
+      ctx.fillRect(0, 0, size, size);
+      const img = ctx.getImageData(0, 0, size, size);
+      const data = img.data;
+      const bimg = bctx.createImageData(size, size);
+      const bdata = bimg.data;
+
+      const hash2 = (ix: number, iy: number, seed: number) => {
+        let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+      };
+      const tileNoise = (x: number, y: number, period: number, seed: number) => {
+        const fx = (x / size) * period;
+        const fy = (y / size) * period;
+        const x0 = Math.floor(fx);
+        const y0 = Math.floor(fy);
+        const tx = fx - x0;
+        const ty = fy - y0;
+        const ux = tx * tx * (3 - 2 * tx);
+        const uy = ty * ty * (3 - 2 * ty);
+        const ix0 = ((x0 % period) + period) % period;
+        const iy0 = ((y0 % period) + period) % period;
+        const ix1 = (ix0 + 1) % period;
+        const iy1 = (iy0 + 1) % period;
+        const a = hash2(ix0, iy0, seed);
+        const bVal = hash2(ix1, iy0, seed);
+        const cVal = hash2(ix0, iy1, seed);
+        const d = hash2(ix1, iy1, seed);
+        return a + (bVal - a) * ux + (cVal - a) * uy + (a - bVal - cVal + d) * ux * uy;
+      };
+
+      // Seamless multi-octave granular soil, compacted dust & grit micro-noise (ZERO circular blotches/spots)
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = (y * size + x) * 4;
+          const nMacro = tileNoise(x, y, 4, 17) - 0.5;
+          const nBroad = tileNoise(x, y, 8, 41) - 0.5;
+          const nMed = tileNoise(x, y, 24, 73) - 0.5;
+          const nFine = tileNoise(x, y, 64, 109) - 0.5;
+          const nMicro = tileNoise(x, y, 128, 151) - 0.5;
+          const grain = hash2(x, y, 211);
+          const subGrain = hash2(x >> 1, y >> 1, 257);
+
+          let r = data[idx];
+          let g = data[idx + 1];
+          let bl = data[idx + 2];
+
+          const soilShift =
+            nMacro * 18 +
+            nBroad * 14 +
+            nMed * 11 +
+            nFine * 9 +
+            nMicro * 7 +
+            (grain - 0.5) * 18 +
+            (subGrain - 0.5) * 10;
+          const warm = nMacro * 6 + nBroad * 4;
+          r += soilShift + warm;
+          g += soilShift + warm * 0.45;
+          bl += soilShift - warm * 0.65;
+
+          let bv =
+            128 +
+            nMed * 36 +
+            nFine * 42 +
+            nMicro * 34 +
+            (grain - 0.5) * 60 +
+            (subGrain - 0.5) * 26;
+
+          // Tiny crisp 1px mineral sand / quartz / dark loam flecks
+          if (grain > 0.945) {
+            const glint = 14 + ((grain - 0.945) / 0.055) * 20;
+            r += glint * 1.04;
+            g += glint * 0.98;
+            bl += glint * 0.88;
+            bv += 46;
+          } else if (grain < 0.055) {
+            const pit = 14 + ((0.055 - grain) / 0.055) * 18;
+            r -= pit;
+            g -= pit * 0.96;
+            bl -= pit * 0.92;
+            bv -= 46;
+          }
+
+          data[idx] = Math.max(0, Math.min(255, r));
+          data[idx + 1] = Math.max(0, Math.min(255, g));
+          data[idx + 2] = Math.max(0, Math.min(255, bl));
+          data[idx + 3] = 255;
+
+          const bClamped = Math.max(0, Math.min(255, bv));
+          bdata[idx] = bClamped;
+          bdata[idx + 1] = bClamped;
+          bdata[idx + 2] = bClamped;
+          bdata[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      bctx.putImageData(bimg, 0, 0);
 
       const hash = (n: number) => {
         const s = Math.sin(n * 91.7 + 157.3) * 43758.5453;
         return s - Math.floor(s);
       };
 
-      // Natural compacted soil moisture & warm sandy drift patches
-      for (let i = 0; i < 110; i++) {
-        const x = hash(i * 17 + 1) * 512;
-        const y = hash(i * 29 + 7) * 512;
-        const rx = 18 + hash(i * 43) * 52;
-        const ry = 14 + hash(i * 61) * 40;
-        const ang = hash(i * 11) * Math.PI;
-        ctx.fillStyle =
-          i % 3 === 0
-            ? 'rgba(128,88,46,0.10)'
-            : i % 3 === 1
-              ? 'rgba(248,232,196,0.10)'
-              : 'rgba(162,126,78,0.08)';
-        ctx.beginPath();
-        ctx.ellipse(x, y, rx, ry, ang, 0, Math.PI * 2);
-        ctx.fill();
-        bctx.fillStyle = i % 2 === 0 ? 'rgba(160,160,160,0.16)' : 'rgba(98,98,98,0.16)';
-        bctx.beginPath();
-        bctx.ellipse(x, y, rx * 0.7, ry * 0.7, ang, 0, Math.PI * 2);
-        bctx.fill();
-      }
-
-      // Fine sandy earth grains & grit
-      for (let i = 0; i < 11000; i++) {
-        const x = hash(i * 13.7 + 3) * 512;
-        const y = hash(i * 27.1 + 11) * 512;
-        const r = i % 11 === 0 ? 2.6 : i % 3 === 0 ? 1.8 : 1.2;
-        const pick = i % 5;
+      // Additional crisp 1-2px angular mineral grit flecks (no circles/ellipses/blotches)
+      for (let i = 0; i < 1800; i++) {
+        const fx = Math.floor(hash(i * 19.3 + 5) * size);
+        const fy = Math.floor(hash(i * 37.7 + 11) * size);
+        const w = i % 5 === 0 ? 2 : 1;
+        const h = i % 7 === 0 ? 2 : 1;
+        const pick = i % 4;
         ctx.fillStyle =
           pick === 0
-            ? 'rgba(96,64,28,0.18)'
+            ? 'rgba(222,208,182,0.44)'
             : pick === 1
-              ? 'rgba(255,244,214,0.18)'
+              ? 'rgba(116,92,66,0.36)'
               : pick === 2
-                ? 'rgba(154,116,66,0.14)'
-                : 'rgba(118,86,48,0.14)';
-        ctx.fillRect(x, y, r, r);
-        bctx.fillStyle = pick < 2 ? 'rgba(225,225,225,0.32)' : 'rgba(55,55,55,0.32)';
-        bctx.fillRect(x, y, r, r);
-      }
-
-      // Scattered tiny natural sandy pebbles (3D shaded dots + bright bump peaks)
-      for (let i = 0; i < 420; i++) {
-        const x = hash(i * 47 + 2) * 512;
-        const y = hash(i * 67 + 9) * 512;
-        const rx = 1.6 + hash(i * 19) * 3.0;
-        const ry = 1.2 + hash(i * 31) * 2.2;
-        ctx.fillStyle = 'rgba(72,48,22,0.22)';
-        ctx.beginPath();
-        ctx.ellipse(x + 1, y + 1.2, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = i % 3 === 0 ? 'rgba(186,174,154,0.52)' : i % 3 === 1 ? 'rgba(136,118,92,0.48)' : 'rgba(226,214,188,0.46)';
-        ctx.beginPath();
-        ctx.ellipse(x, y, rx, ry, hash(i * 7) * Math.PI, 0, Math.PI * 2);
-        ctx.fill();
-        bctx.fillStyle = 'rgba(248,248,248,0.65)';
-        bctx.beginPath();
-        bctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-        bctx.fill();
+                ? 'rgba(182,168,144,0.38)'
+                : 'rgba(92,70,46,0.34)';
+        ctx.fillRect(fx, fy, w, h);
+        bctx.fillStyle = pick === 0 || pick === 2 ? 'rgba(232,232,232,0.52)' : 'rgba(64,64,64,0.46)';
+        bctx.fillRect(fx, fy, w, h);
       }
 
       // Optional organic sparse grass wisps along dirt patches (empty lot / yard dirt)
@@ -2097,7 +2617,7 @@ export class MaterialLibrary {
         makeAnimeToonMaterial({
           map: tex,
           bumpMap: bumpTex,
-          bumpScale: 0.052,
+          bumpScale: 0.042,
           roughness: 0.97,
           metalness: 0.0,
         }) as THREE.MeshStandardMaterial,
@@ -2130,15 +2650,25 @@ export class MaterialLibrary {
       b.height = size;
       const bctx = b.getContext('2d')!;
 
-      const baseCol = new THREE.Color(color);
-      const darkSoil = baseCol.clone().multiplyScalar(0.54).lerp(new THREE.Color('#3b3220'), 0.36);
-      const shadeGreen = baseCol.clone().multiplyScalar(0.68);
-      const midGreen = baseCol.clone().multiplyScalar(0.96);
-      const brightGreen = baseCol.clone().lerp(new THREE.Color('#b6db62'), 0.42);
-      const cloverGreen = baseCol.clone().lerp(new THREE.Color('#3e8a42'), 0.48);
-      const dryStraw = new THREE.Color('#ccb86e');
+      // Shift incoming color strongly toward natural late-summer Japanese olive-sage turf (#567540–#628249)
+      const incoming = new THREE.Color(color);
+      const oliveAnchor = new THREE.Color('#5a7843');
+      const baseCol = incoming.clone().lerp(oliveAnchor, 0.72);
+      const darkSoil = baseCol.clone().multiplyScalar(0.56).lerp(new THREE.Color('#3b3222'), 0.48);
+      const shadeGreen = baseCol.clone().lerp(new THREE.Color('#3f5630'), 0.45);
+      const midGreen = baseCol.clone().lerp(new THREE.Color('#567540'), 0.42);
+      const brightGreen = baseCol.clone().lerp(new THREE.Color('#6f884f'), 0.50);
+      const cloverGreen = baseCol.clone().lerp(new THREE.Color('#4a6739'), 0.48);
+      const dryStraw = new THREE.Color('#a49464');
+      const dryEarth = new THREE.Color('#5e4e38');
 
-      // Rich deep shaded soil & thatch foundation (gives micro-depth between blades)
+      const rgbTmp = { r: 0, g: 0, b: 0 };
+      const toRgba = (col: THREE.Color, a: number) => {
+        col.getRGB(rgbTmp, THREE.SRGBColorSpace);
+        return `rgba(${Math.round(rgbTmp.r * 255)},${Math.round(rgbTmp.g * 255)},${Math.round(rgbTmp.b * 255)},${a})`;
+      };
+
+      // Rich shaded loam & thatch foundation (gives micro-depth between blades)
       ctx.fillStyle = `#${darkSoil.getHexString()}`;
       ctx.fillRect(0, 0, size, size);
       bctx.fillStyle = '#383838';
@@ -2157,24 +2687,26 @@ export class MaterialLibrary {
         }
       };
 
-      // 1. Seamless organic turf & soil-mottling sub-layers
+      // 1. Seamless organic turf & subtle dry-earth mottling sub-layers
       for (let i = 0; i < 240; i++) {
         const x = hash(i * 19.3 + 5) * size;
         const y = hash(i * 37.7 + 13) * size;
         const rx = 24 + hash(i * 53.1) * 68;
         const ry = 20 + hash(i * 71.9) * 58;
         const ang = hash(i * 11.7) * Math.PI;
-        const pick = i % 5;
+        const pick = i % 6;
         const fill =
           pick === 0
-            ? 'rgba(72,58,34,0.22)' // peeking dark soil pocket
+            ? toRgba(dryEarth, 0.24) // subtle peeking dry-earth pocket
             : pick === 1
-              ? `rgba(${Math.round(shadeGreen.r * 255)},${Math.round(shadeGreen.g * 255)},${Math.round(shadeGreen.b * 255)},0.30)`
+              ? toRgba(shadeGreen, 0.30)
               : pick === 2
-                ? `rgba(${Math.round(midGreen.r * 255)},${Math.round(midGreen.g * 255)},${Math.round(midGreen.b * 255)},0.34)`
+                ? toRgba(midGreen, 0.36)
                 : pick === 3
-                  ? `rgba(${Math.round(brightGreen.r * 255)},${Math.round(brightGreen.g * 255)},${Math.round(brightGreen.b * 255)},0.22)`
-                  : `rgba(${Math.round(cloverGreen.r * 255)},${Math.round(cloverGreen.g * 255)},${Math.round(cloverGreen.b * 255)},0.24)`;
+                  ? toRgba(brightGreen, 0.24)
+                  : pick === 4
+                    ? toRgba(cloverGreen, 0.26)
+                    : toRgba(dryStraw, 0.14);
         drawWrapped((ox, oy) => {
           ctx.fillStyle = fill;
           ctx.beginPath();
@@ -2192,7 +2724,7 @@ export class MaterialLibrary {
         const dx = Math.cos(ang) * len;
         const dy = Math.sin(ang) * len;
         const col = i % 3 === 0 ? shadeGreen : i % 3 === 1 ? midGreen : cloverGreen;
-        ctx.strokeStyle = `rgba(${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)},0.58)`;
+        ctx.strokeStyle = toRgba(col, 0.58);
         ctx.lineWidth = 1.6 + hash(i * 59.3) * 1.1;
         ctx.beginPath();
         ctx.moveTo(x, y);
@@ -2209,12 +2741,12 @@ export class MaterialLibrary {
 
       // 3. 16,500+ crisp fine individual grass tufts & curving blades (authentic realistic scale!)
       const bladePalette = [
-        `rgba(${Math.round(shadeGreen.r * 255)},${Math.round(shadeGreen.g * 255)},${Math.round(shadeGreen.b * 255)},0.72)`,
-        `rgba(${Math.round(midGreen.r * 255)},${Math.round(midGreen.g * 255)},${Math.round(midGreen.b * 255)},0.70)`,
-        `rgba(${Math.round(brightGreen.r * 255)},${Math.round(brightGreen.g * 255)},${Math.round(brightGreen.b * 255)},0.64)`,
-        `rgba(${Math.round(cloverGreen.r * 255)},${Math.round(cloverGreen.g * 255)},${Math.round(cloverGreen.b * 255)},0.66)`,
-        `rgba(${Math.round(dryStraw.r * 255)},${Math.round(dryStraw.g * 255)},${Math.round(dryStraw.b * 255)},0.42)`,
-        'rgba(44,82,32,0.68)',
+        toRgba(shadeGreen, 0.72),
+        toRgba(midGreen, 0.70),
+        toRgba(brightGreen, 0.60),
+        toRgba(cloverGreen, 0.64),
+        toRgba(dryStraw, 0.44),
+        'rgba(58,76,42,0.68)',
       ];
       for (let i = 0; i < 16500; i++) {
         const x = hash(i * 13.7 + 3) * size;
@@ -2229,7 +2761,7 @@ export class MaterialLibrary {
         const pick = i % bladePalette.length;
 
         // Subtle dark root shadow at blade base
-        ctx.fillStyle = 'rgba(24,38,16,0.22)';
+        ctx.fillStyle = 'rgba(32,38,22,0.22)';
         ctx.fillRect(x - 0.8, y - 0.8, 1.8, 1.8);
 
         ctx.strokeStyle = bladePalette[pick];
@@ -2249,28 +2781,25 @@ export class MaterialLibrary {
         bctx.stroke();
       }
 
-      // 4. Subtle wild clover rosettes & tiny natural soil/seed flecks (seamless wrapped)
-      for (let cl = 0; cl < 180; cl++) {
+      // 4. Subtle muted wild clover rosettes & tiny natural dry-earth/seed flecks (seamless wrapped)
+      for (let cl = 0; cl < 140; cl++) {
         const cx = hash(cl * 83.1 + 2) * size;
         const cy = hash(cl * 97.7 + 15) * size;
-        const leafR = 2.0 + hash(cl * 31.3) * 2.4;
-        const isDandelion = cl % 23 === 0;
+        const leafR = 1.6 + hash(cl * 31.3) * 1.9;
         drawWrapped((ox, oy) => {
           const px = cx + ox;
           const py = cy + oy;
-          if (px < -12 || px > size + 12 || py < -12 || py > size + 12) return;
+          if (px < -10 || px > size + 10 || py < -10 || py > size + 10) return;
           for (let lf = 0; lf < 3; lf++) {
             const a = (lf / 3) * Math.PI * 2 + cl * 0.7;
-            ctx.fillStyle = cl % 2 === 0 ? 'rgba(56,118,48,0.64)' : 'rgba(92,152,62,0.58)';
+            ctx.fillStyle = cl % 2 === 0 ? 'rgba(66,92,48,0.52)' : 'rgba(82,106,58,0.48)';
             ctx.beginPath();
-            ctx.arc(px + Math.cos(a) * leafR, py + Math.sin(a) * leafR, leafR * 0.85, 0, Math.PI * 2);
+            ctx.arc(px + Math.cos(a) * leafR, py + Math.sin(a) * leafR, leafR * 0.78, 0, Math.PI * 2);
             ctx.fill();
           }
-          if (isDandelion) {
-            ctx.fillStyle = cl % 46 === 0 ? 'rgba(248,244,224,0.72)' : 'rgba(245,214,88,0.65)';
-            ctx.beginPath();
-            ctx.arc(px, py, 1.8, 0, Math.PI * 2);
-            ctx.fill();
+          if (cl % 31 === 0) {
+            ctx.fillStyle = 'rgba(218,210,180,0.48)';
+            ctx.fillRect(px - 1, py - 1, 2, 2);
           }
         });
       }
@@ -2361,13 +2890,13 @@ export class MaterialLibrary {
               float _dryWisp = smoothstep(0.64, 0.88, _gFbm(_wp * 0.095 + vec2(31.2, 8.6)));
               float _microSoil = smoothstep(0.74, 0.94, _gNoise(_wp * 0.72 + _warp * 1.4));
 
-              // Rich natural shade modulation (zero flat uniform green!)
-              _grassCol *= mix(0.84, 1.15, _lushShade);
-              _grassCol = mix(_grassCol, _grassCol * vec3(1.09, 1.04, 0.84), smoothstep(0.45, 0.82, _meadowWarm) * 0.48);
-              _grassCol = mix(_grassCol, _grassCol * vec3(0.84, 0.98, 0.86), smoothstep(0.55, 0.85, 1.0 - _meadowWarm) * 0.35);
-              // Faint golden summer straw & tiny earthy ground flecks
-              _grassCol = mix(_grassCol, vec3(0.56, 0.54, 0.31), _dryWisp * 0.22);
-              _grassCol = mix(_grassCol, vec3(0.32, 0.27, 0.18), _microSoil * 0.18);
+              // Rich natural late-summer olive-sage modulation (zero flat neon green!)
+              _grassCol *= mix(0.84, 1.07, _lushShade);
+              _grassCol = mix(_grassCol, _grassCol * vec3(1.06, 1.02, 0.86), smoothstep(0.45, 0.82, _meadowWarm) * 0.44);
+              _grassCol = mix(_grassCol, _grassCol * vec3(0.89, 0.96, 0.86), smoothstep(0.55, 0.85, 1.0 - _meadowWarm) * 0.30);
+              // Subtle late-summer dry straw & organic earth variation
+              _grassCol = mix(_grassCol, vec3(0.48, 0.45, 0.28), _dryWisp * 0.25);
+              _grassCol = mix(_grassCol, vec3(0.30, 0.25, 0.17), _microSoil * 0.22);
 
               diffuseColor.rgb *= clamp(_grassCol, 0.0, 1.0);
             }
@@ -3156,7 +3685,7 @@ export class MaterialLibrary {
     }) as THREE.MeshStandardMaterial;
   }
 
-  /** Painted Japanese "止まれ" road stop sign decal */
+  /** Painted Japanese "止まれ" road stop sign decal (weathered off-white paint with asphalt wear) */
   public tomareMarking(): THREE.MeshBasicMaterial {
     return this.getOrCreate('tomare', () => {
       const c = document.createElement('canvas');
@@ -3165,15 +3694,43 @@ export class MaterialLibrary {
       const ctx = c.getContext('2d')!;
       ctx.clearRect(0, 0, 256, 256);
 
-      // White stop bar
-      ctx.fillStyle = '#f4f4f6';
+      // Worn off-white stop bar
+      ctx.fillStyle = '#d8d5cc';
       ctx.fillRect(16, 18, 224, 24);
 
-      // Triangle + Kanji
+      // Kanji marking
       ctx.font = 'bold 46px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('止まれ', 128, 128);
+
+      // Punch subtle asphalt aggregate grain & tire-track scuffing through the painted marking
+      ctx.globalCompositeOperation = 'destination-out';
+      for (const tx of [74, 182]) {
+        const tg = ctx.createLinearGradient(tx - 24, 0, tx + 24, 0);
+        tg.addColorStop(0, 'rgba(0,0,0,0)');
+        tg.addColorStop(0.5, 'rgba(0,0,0,0.24)');
+        tg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = tg;
+        ctx.fillRect(tx - 24, 0, 48, 256);
+      }
+      for (let i = 0; i < 1600; i++) {
+        const x = (i * 83 + (i >> 3) * 37) % 256;
+        const y = (i * 157 + (i >> 2) * 29) % 256;
+        const sz = i % 7 === 0 ? 3 : i % 3 === 0 ? 2 : 1.2;
+        ctx.fillStyle = i % 4 === 0 ? 'rgba(0,0,0,0.42)' : 'rgba(0,0,0,0.20)';
+        ctx.fillRect(x, y, sz, sz);
+      }
+
+      // Light warm-grey road-dust grime speckles seated on top of remaining paint
+      ctx.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < 650; i++) {
+        const x = (i * 109 + (i >> 2) * 43) % 256;
+        const y = (i * 191 + (i >> 3) * 31) % 256;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(72,74,80,0.22)' : 'rgba(128,122,110,0.16)';
+        ctx.fillRect(x, y, 2.5, 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
 
       const tex = this.registerTex(c, 1, 1);
       tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -3181,47 +3738,90 @@ export class MaterialLibrary {
       return new THREE.MeshBasicMaterial({
         map: tex,
         transparent: true,
+        opacity: 0.9,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
       });
     }) as THREE.MeshBasicMaterial;
   }
 
-  /** School clock tower face */
+  /** School clock tower face (warm ivory dial + crisp high-contrast dark charcoal markings) */
   public clockFace(): THREE.MeshBasicMaterial {
     return this.getOrCreate('clockFace', () => {
       const c = document.createElement('canvas');
       c.width = 256;
       c.height = 256;
       const ctx = c.getContext('2d')!;
-      ctx.fillStyle = '#fdfaf2';
+
+      // Soft warm-ivory dial (avoids harsh pure-white blowout under direct sun)
+      const faceGrad = ctx.createRadialGradient(128, 120, 18, 128, 128, 122);
+      faceGrad.addColorStop(0, '#e6e3da');
+      faceGrad.addColorStop(0.78, '#e2dfd5');
+      faceGrad.addColorStop(1, '#cbc7bb');
+      ctx.fillStyle = faceGrad;
       ctx.beginPath();
       ctx.arc(128, 128, 120, 0, Math.PI * 2);
       ctx.fill();
-      ctx.lineWidth = 10;
-      ctx.strokeStyle = '#3b3530';
+
+      // Crisp dark charcoal outer bezel & hairline inner chapter ring
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = '#151b24';
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(21, 27, 36, 0.35)';
+      ctx.beginPath();
+      ctx.arc(128, 128, 92, 0, Math.PI * 2);
       ctx.stroke();
 
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2;
-        ctx.strokeStyle = '#2b2622';
-        ctx.lineWidth = i % 3 === 0 ? 7 : 3;
+      // Minute ticks (subtle) & hour ticks (crisp bold charcoal)
+      for (let m = 0; m < 60; m++) {
+        const ang = (m / 60) * Math.PI * 2 - Math.PI * 0.5;
+        const isHour = m % 5 === 0;
+        const rInner = isHour ? 93 : 101;
+        const rOuter = 109;
+        ctx.strokeStyle = '#151b24';
+        ctx.lineWidth = isHour ? (m % 15 === 0 ? 6.5 : 4.5) : 1.8;
         ctx.beginPath();
-        ctx.moveTo(128 + Math.cos(ang) * 86, 128 + Math.sin(ang) * 86);
-        ctx.lineTo(128 + Math.cos(ang) * 106, 128 + Math.sin(ang) * 106);
+        ctx.moveTo(128 + Math.cos(ang) * rInner, 128 + Math.sin(ang) * rInner);
+        ctx.lineTo(128 + Math.cos(ang) * rOuter, 128 + Math.sin(ang) * rOuter);
         ctx.stroke();
       }
-      // 8:20 morning school time
-      ctx.strokeStyle = '#2b2622';
-      ctx.lineWidth = 8;
+
+      // Crisp dark charcoal hour numerals
+      ctx.fillStyle = '#151b24';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let h = 1; h <= 12; h++) {
+        const ang = (h / 12) * Math.PI * 2 - Math.PI * 0.5;
+        ctx.fillText(String(h), 128 + Math.cos(ang) * 73, 128 + Math.sin(ang) * 73);
+      }
+
+      // 8:20 morning school time (crisp dark charcoal hands)
+      ctx.strokeStyle = '#151b24';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 9;
       ctx.beginPath();
       ctx.moveTo(128, 128);
-      ctx.lineTo(74, 152);
+      ctx.lineTo(78, 149);
       ctx.stroke();
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 5.5;
       ctx.beginPath();
       ctx.moveTo(128, 128);
-      ctx.lineTo(192, 162);
+      ctx.lineTo(192, 164);
       ctx.stroke();
+
+      // Center pin cap
+      ctx.fillStyle = '#151b24';
+      ctx.beginPath();
+      ctx.arc(128, 128, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e2dfd5';
+      ctx.beginPath();
+      ctx.arc(128, 128, 2.5, 0, Math.PI * 2);
+      ctx.fill();
 
       const tex = this.registerTex(c, 1, 1);
       return new THREE.MeshBasicMaterial({ map: tex });
@@ -3391,30 +3991,156 @@ export class MaterialLibrary {
     }) as THREE.MeshStandardMaterial;
   }
 
-  /** Yellow/black hazard stripe texture for railway crossing bars */
+  /** Weathered 45-degree diagonal yellow/black safety wrap bands for utility poles & railway crossings */
   public hazardStripe(): THREE.MeshStandardMaterial {
     return this.getOrCreate('hazard', () => {
+      const size = 256;
       const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 64;
+      c.width = size;
+      c.height = size;
       const ctx = c.getContext('2d')!;
-      ctx.fillStyle = '#f2cc38';
-      ctx.fillRect(0, 0, 256, 64);
-      ctx.fillStyle = '#262422';
-      for (let x = -64; x < 320; x += 48) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x + 24, 0);
-        ctx.lineTo(x + 48, 64);
-        ctx.lineTo(x + 24, 64);
-        ctx.closePath();
-        ctx.fill();
+      const b = document.createElement('canvas');
+      b.width = size;
+      b.height = size;
+      const bctx = b.getContext('2d')!;
+
+      const img = ctx.createImageData(size, size);
+      const data = img.data;
+      const bimg = bctx.createImageData(size, size);
+      const bdata = bimg.data;
+
+      const hash2 = (ix: number, iy: number, seed: number) => {
+        let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+      };
+      const tileNoise = (x: number, y: number, period: number, seed: number) => {
+        const fx = (x / size) * period;
+        const fy = (y / size) * period;
+        const x0 = Math.floor(fx);
+        const y0 = Math.floor(fy);
+        const tx = fx - x0;
+        const ty = fy - y0;
+        const ux = tx * tx * (3 - 2 * tx);
+        const uy = ty * ty * (3 - 2 * ty);
+        const ix0 = ((x0 % period) + period) % period;
+        const iy0 = ((y0 % period) + period) % period;
+        const ix1 = (ix0 + 1) % period;
+        const iy1 = (iy0 + 1) % period;
+        const a = hash2(ix0, iy0, seed);
+        const bVal = hash2(ix1, iy0, seed);
+        const cVal = hash2(ix0, iy1, seed);
+        const d = hash2(ix1, iy1, seed);
+        return a + (bVal - a) * ux + (cVal - a) * uy + (a - bVal - cVal + d) * ux * uy;
+      };
+
+      // Sun-bleached safety yellow #bfa038 (191,160,56) & faded charcoal-slate #26282b (38,40,43)
+      const period = 64;
+      const half = 32;
+      for (let y = 0; y < size; y++) {
+        // Pronounced dusty wrap-sleeve edge grime near top and bottom edges
+        const edgeDist = Math.min(y, size - 1 - y) / 48;
+        const edgeGrime = edgeDist < 1 ? (1 - edgeDist) * (1 - edgeDist) * 0.36 : 0;
+        // Subtle sun-fade drift along vertical sleeve face
+        const sunFade = Math.max(0, Math.sin((y / size) * Math.PI)) * 0.08;
+        for (let x = 0; x < size; x++) {
+          const idx = (y * size + x) * 4;
+          const phase = (x + y) % period;
+          // Slightly softened anti-aliased 45-degree edge transition (weathered outdoor vinyl, not crisp sticker)
+          let mask = 0; // 1 = yellow, 0 = dark slate
+          if (phase < half - 1.5) {
+            mask = 1;
+          } else if (phase < half + 1.5) {
+            mask = Math.max(0, Math.min(1, (half + 1.5 - phase) / 3));
+          } else if (phase >= period - 1.5) {
+            mask = Math.max(0, Math.min(1, (phase - (period - 1.5)) / 3));
+          }
+
+          let r = 38 + (191 - 38) * mask;
+          let g = 40 + (160 - 40) * mask;
+          let bl = 43 + (56 - 43) * mask;
+
+          // Subtle UV sun-bleaching & dusty chalk haze
+          const fadeN = tileNoise(x, y, 6, 37) - 0.5;
+          const chalkAmt = Math.max(0, sunFade + fadeN * 0.07);
+          r = r * (1 - chalkAmt) + 196 * chalkAmt;
+          g = g * (1 - chalkAmt) + 188 * chalkAmt;
+          bl = bl * (1 - chalkAmt) + 162 * chalkAmt;
+
+          // Outdoor grime, fine scuff grit & matte vinyl grain
+          const grimeN = tileNoise(x, y, 8, 53) - 0.5;
+          const scuffN = tileNoise(x, y, 32, 97) - 0.5;
+          const fineScuff = tileNoise(x, y, 64, 131) - 0.5;
+          const grain = hash2(x, y, 149) - 0.5;
+          const gritCheck = hash2(x, y, 223);
+          const grimeAmt = Math.max(0, grimeN * 0.28 + scuffN * 0.20 + fineScuff * 0.12) + edgeGrime;
+
+          // Pull toward dusty warm grey-olive outdoor grime
+          r = r * (1 - grimeAmt * 0.52) + 78 * (grimeAmt * 0.52) + grain * 10;
+          g = g * (1 - grimeAmt * 0.52) + 75 * (grimeAmt * 0.52) + grain * 10;
+          bl = bl * (1 - grimeAmt * 0.48) + 66 * (grimeAmt * 0.48) + grain * 9;
+
+          // Occasional faint pale scuff / grit speck
+          let scuffBump = 0;
+          if (gritCheck > 0.975) {
+            r += 16;
+            g += 15;
+            bl += 12;
+            scuffBump = 20;
+          } else if (gritCheck < 0.025) {
+            r -= 14;
+            g -= 14;
+            bl -= 12;
+            scuffBump = -20;
+          }
+
+          data[idx] = Math.max(0, Math.min(255, r));
+          data[idx + 1] = Math.max(0, Math.min(255, g));
+          data[idx + 2] = Math.max(0, Math.min(255, bl));
+          data[idx + 3] = 255;
+
+          // Matte weathered vinyl grain + faint seam along band edge
+          const edgeBead = Math.abs(phase - half) < 1.3 || phase < 1.1 ? -14 : 0;
+          const bv = Math.max(0, Math.min(255, 128 + scuffN * 28 + fineScuff * 22 + grain * 34 + edgeBead + scuffBump));
+          bdata[idx] = bv;
+          bdata[idx + 1] = bv;
+          bdata[idx + 2] = bv;
+          bdata[idx + 3] = 255;
+        }
       }
-      const tex = this.registerTex(c, 3, 1);
+      ctx.putImageData(img, 0, 0);
+      bctx.putImageData(bimg, 0, 0);
+
+      // Faint horizontal abrasion scuff streaks from outdoor wear
+      for (let i = 0; i < 28; i++) {
+        const sy = Math.floor(hash2(i, 7, 313) * size);
+        const sx = Math.floor(hash2(i, 13, 313) * size);
+        const sw = 14 + Math.floor(hash2(i, 19, 313) * 44);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(218, 210, 186, 0.085)' : 'rgba(34, 32, 28, 0.11)';
+        ctx.fillRect(sx, sy, sw, 1 + (i % 2));
+      }
+
+      // Soft weathered wrap sleeve border grime at top/bottom
+      const topBorder = ctx.createLinearGradient(0, 0, 0, 14);
+      topBorder.addColorStop(0, 'rgba(26, 25, 22, 0.42)');
+      topBorder.addColorStop(1, 'rgba(26, 25, 22, 0)');
+      ctx.fillStyle = topBorder;
+      ctx.fillRect(0, 0, size, 14);
+
+      const botBorder = ctx.createLinearGradient(0, size - 14, 0, size);
+      botBorder.addColorStop(0, 'rgba(26, 25, 22, 0)');
+      botBorder.addColorStop(1, 'rgba(26, 25, 22, 0.44)');
+      ctx.fillStyle = botBorder;
+      ctx.fillRect(0, size - 14, size, 14);
+
+      const tex = this.registerTex(c, 1, 1);
+      const bumpTex = this.registerDataTex(b, 1, 1);
       return makeAnimeToonMaterial({
         map: tex,
-        roughness: 0.55,
-        metalness: 0.12,
+        bumpMap: bumpTex,
+        bumpScale: 0.016,
+        roughness: 0.68,
+        metalness: 0.03,
       });
     }) as THREE.MeshStandardMaterial;
   }
@@ -3786,22 +4512,22 @@ export class MaterialLibrary {
         typeof species,
         { dark: string; mid: string; bright: string; vein: string; twig: string; accent?: string }
       > = {
-        zelkova: { dark: '#2e5d2c', mid: '#4d873e', bright: '#80b954', vein: '#a4d378', twig: '#4b3626' },
-        oak: { dark: '#274f29', mid: '#437939', bright: '#6ea64d', vein: '#91c26b', twig: '#4d3726' },
-        maple: { dark: '#356b2e', mid: '#599b3f', bright: '#96c959', vein: '#bee07f', twig: '#573c28' },
-        maple_red: { dark: '#7c281f', mid: '#ba422c', bright: '#e27441', vein: '#f4a36e', twig: '#4b2d22' },
+        zelkova: { dark: '#273c24', mid: '#3f5b34', bright: '#667d43', vein: '#7f9558', twig: '#453528' },
+        oak: { dark: '#223522', mid: '#375131', bright: '#586f3e', vein: '#748a53', twig: '#463526' },
+        maple: { dark: '#2c4425', mid: '#486536', bright: '#738845', vein: '#91a35d', twig: '#4d3728' },
+        maple_red: { dark: '#65241d', mid: '#963a29', bright: '#bd5e37', vein: '#d3835a', twig: '#452b21' },
         sakura: {
-          dark: '#d67e9d',
-          mid: '#f4b5cb',
-          bright: '#ffe4ee',
-          vein: '#c25b80',
-          twig: '#4b332d',
-          accent: '#6fa653',
+          dark: '#b86f88',
+          mid: '#daa0b4',
+          bright: '#f1d3dd',
+          vein: '#9c526e',
+          twig: '#46312c',
+          accent: '#4d683b',
         },
-        pine: { dark: '#1e422b', mid: '#2f613b', bright: '#4f854d', vein: '#6fa468', twig: '#4d3525' },
-        cedar: { dark: '#224933', mid: '#366b46', bright: '#58905a', vein: '#79af72', twig: '#4a3525' },
-        bamboo: { dark: '#396f32', mid: '#5fa047', bright: '#92cc65', vein: '#bce48f', twig: '#58783a' },
-        bush: { dark: '#326330', mid: '#548e44', bright: '#83ba5c', vein: '#a8d37e', twig: '#4a3726' },
+        pine: { dark: '#1a3122', mid: '#2a4930', bright: '#44633e', vein: '#5d7c52', twig: '#453224' },
+        cedar: { dark: '#1e3525', mid: '#304f35', bright: '#4c6b44', vein: '#67845b', twig: '#433124' },
+        bamboo: { dark: '#2d4b27', mid: '#486c36', bright: '#6c8b47', vein: '#8aa65f', twig: '#4c6034' },
+        bush: { dark: '#263b23', mid: '#3d5832', bright: '#627a41', vein: '#7e9456', twig: '#423326' },
       };
 
       const pal = palettes[species];
@@ -3832,7 +4558,7 @@ export class MaterialLibrary {
       drawTwig(256, 405, 148, 342, 4.0);
       drawTwig(256, 398, 368, 336, 4.0);
 
-      // Individual veined broad/elliptical leaf helper
+      // Individual veined broad/elliptical leaf helper with subtle natural edge serration
       const drawVeinedLeaf = (
         cx: number,
         cy: number,
@@ -3849,34 +4575,48 @@ export class MaterialLibrary {
         ctx.beginPath();
         ctx.moveTo(-len * 0.5, 0);
         if (pointed) {
-          ctx.bezierCurveTo(-len * 0.15, -wid, len * 0.28, -wid * 0.82, len * 0.55, 0);
-          ctx.bezierCurveTo(len * 0.28, wid * 0.82, -len * 0.15, wid, -len * 0.5, 0);
+          const steps = 6;
+          for (let s = 1; s < steps; s++) {
+            const t = s / steps;
+            const px = -len * 0.5 + len * 1.05 * t;
+            const env = Math.sin(t * Math.PI);
+            const jag = s % 2 === 0 ? 1.08 : 0.9;
+            ctx.lineTo(px, -wid * env * jag);
+          }
+          ctx.lineTo(len * 0.55, 0);
+          for (let s = steps - 1; s >= 1; s--) {
+            const t = s / steps;
+            const px = -len * 0.5 + len * 1.05 * t;
+            const env = Math.sin(t * Math.PI);
+            const jag = s % 2 === 0 ? 1.07 : 0.91;
+            ctx.lineTo(px, wid * env * jag);
+          }
         } else {
           ctx.quadraticCurveTo(0, -wid, len * 0.5, 0);
           ctx.quadraticCurveTo(0, wid, -len * 0.5, 0);
         }
         ctx.closePath();
         ctx.fill();
-        // Crisp bold anime ink contour around every leaf silhouette
-        ctx.strokeStyle = 'rgba(16, 22, 14, 0.86)';
-        ctx.lineWidth = 2.2;
+        // Subtle natural botanical rim shading instead of heavy comic ink outline
+        ctx.strokeStyle = 'rgba(26, 34, 20, 0.28)';
+        ctx.lineWidth = 1.0;
         ctx.stroke();
 
-        // Crisp subtle leaf midrib & lateral veins
-        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-        ctx.lineWidth = 1.4;
+        // Delicate leaf midrib & lateral veins
+        ctx.strokeStyle = 'rgba(218, 224, 186, 0.16)';
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.moveTo(-len * 0.44, 0);
         ctx.lineTo(len * 0.46, 0);
         ctx.stroke();
-        ctx.lineWidth = 0.9;
+        ctx.lineWidth = 0.8;
         for (let v = -1; v <= 1; v++) {
           const vx = v * len * 0.16;
           ctx.beginPath();
           ctx.moveTo(vx, 0);
-          ctx.lineTo(vx + len * 0.12, -wid * 0.42);
+          ctx.lineTo(vx + len * 0.12, -wid * 0.4);
           ctx.moveTo(vx, 0);
-          ctx.lineTo(vx + len * 0.12, wid * 0.42);
+          ctx.lineTo(vx + len * 0.12, wid * 0.4);
           ctx.stroke();
         }
         ctx.restore();
@@ -3903,11 +4643,11 @@ export class MaterialLibrary {
         }
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(22, 16, 14, 0.84)';
-        ctx.lineWidth = 2.0;
+        ctx.strokeStyle = 'rgba(30, 22, 18, 0.28)';
+        ctx.lineWidth = 1.0;
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.20)';
-        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = 'rgba(225, 220, 195, 0.15)';
+        ctx.lineWidth = 0.9;
         for (let i = 0; i < lobes.length; i++) {
           const a = lobes[i] - Math.PI * 0.5;
           const lr = r * lobeLens[i] * 0.85;
@@ -3925,8 +4665,8 @@ export class MaterialLibrary {
         ctx.translate(cx, cy);
         ctx.rotate(ang);
         ctx.fillStyle = fill;
-        ctx.strokeStyle = 'rgba(66, 26, 40, 0.78)';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = 'rgba(84, 38, 52, 0.28)';
+        ctx.lineWidth = 0.9;
         for (let p = 0; p < 5; p++) {
           const a = (p / 5) * Math.PI * 2;
           ctx.save();
@@ -3942,7 +4682,7 @@ export class MaterialLibrary {
           ctx.stroke();
           ctx.restore();
         }
-        ctx.fillStyle = '#cf5a83';
+        ctx.fillStyle = '#b45676';
         ctx.beginPath();
         ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2);
         ctx.fill();
@@ -4036,7 +4776,7 @@ export class MaterialLibrary {
             52,
             19,
             theta,
-            pal.accent ?? '#6ca652'
+            pal.accent ?? '#4d683b'
           );
         }
         for (let i = 0; i < 58; i++) {
@@ -4062,28 +4802,43 @@ export class MaterialLibrary {
           drawVeinedLeaf(x, y, 92 + (i % 4) * 14, 11.5, theta + (h1 - 0.5) * 0.5, col, true);
         }
       } else {
-        // Broadleaf species: Zelkova (crisp serrated elliptical), Oak (broad lobed ovate), Bush (lush garden leaves)
-        const count = species === 'oak' ? 54 : 68;
-        const baseLen = species === 'oak' ? 76 : species === 'bush' ? 62 : 64;
-        const baseWid = species === 'oak' ? 30 : species === 'bush' ? 24 : 21;
+        // Broadleaf species: Zelkova (crisp serrated elliptical), Oak (broad lobed ovate), Bush (layered garden leaves)
+        const count = species === 'oak' ? 62 : species === 'bush' ? 84 : 74;
+        const baseLen = species === 'oak' ? 72 : species === 'bush' ? 54 : 60;
+        const baseWid = species === 'oak' ? 27 : species === 'bush' ? 20 : 19;
         for (let i = 0; i < count; i++) {
           const h1 = hash(i * 29 + 11);
           const h2 = hash(i * 59 + 5);
-          const rad = Math.sqrt(h1) * 192;
+          const rad = Math.sqrt(h1) * 194;
           const theta = h2 * Math.PI * 2;
           const x = 256 + Math.cos(theta) * rad;
           const y = 248 + Math.sin(theta) * rad * 0.92;
-          const col = i < count * 0.3 ? shadowColor : i < count * 0.72 ? primaryColor : secondaryColor;
-          const sz = 0.8 + (i % 5) * 0.1;
-          drawVeinedLeaf(x, y, baseLen * sz, baseWid * sz, theta + (h1 - 0.5) * 0.9, col, true);
+          const col = i < count * 0.34 ? shadowColor : i < count * 0.74 ? primaryColor : secondaryColor;
+          const sz = 0.72 + (i % 5) * 0.11;
+          drawVeinedLeaf(x, y, baseLen * sz, baseWid * sz, theta + (h1 - 0.5) * 1.1, col, true);
         }
       }
+
+      // Fine dappled leaf-edge noise inside painted alpha silhouette for organic depth
+      ctx.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < 1400; i++) {
+        const px = (i * 97 + (i >> 3) * 43) % 512;
+        const py = (i * 179 + (i >> 2) * 31) % 512;
+        ctx.fillStyle =
+          i % 3 === 0
+            ? 'rgba(26, 36, 18, 0.14)'
+            : i % 3 === 1
+            ? 'rgba(138, 152, 88, 0.11)'
+            : 'rgba(64, 78, 42, 0.10)';
+        ctx.fillRect(px, py, 2.5, 2.5);
+      }
+      ctx.globalCompositeOperation = 'source-over';
 
       const tex = this.registerTex(c, 1, 1, true);
       const mat = makeAnimeToonMaterial({
         map: tex,
         side: THREE.DoubleSide,
-        roughness: 0.93,
+        roughness: 0.82,
         metalness: 0.0,
       });
       mat.alphaTest = 0.42;
@@ -4092,7 +4847,7 @@ export class MaterialLibrary {
   }
 
   /**
-   * Matte Doraemon anime leafy canopy material with painted layered individual leaves & warm sunlit tips.
+   * Natural matte layered Japanese leafy canopy material (deep olive, forest sage, warm sunlit moss tips).
    */
   public foliageLeaves(
     baseColor: string,
@@ -4102,11 +4857,24 @@ export class MaterialLibrary {
   ): THREE.MeshStandardMaterial {
     const key = `foliageLeaves:${baseColor}:${darkColor}:${sunColor}:${keySuffix}`;
     return this.getOrCreate(key, () => {
+      // Gently pull saturated lime-green caller colors toward richer natural Japanese olive/sage/moss
+      const naturalize = (hex: string, targetHex: string, mix: number): string => {
+        const c = new THREE.Color(hex);
+        if (c.g > c.r * 1.05 && c.g > c.b * 1.05) {
+          c.lerp(new THREE.Color(targetHex), mix);
+          return `#${c.getHexString()}`;
+        }
+        return hex;
+      };
+      const natDark = naturalize(darkColor, '#243822', 0.48);
+      const natBase = naturalize(baseColor, '#3f5a33', 0.46);
+      const natSun = naturalize(sunColor, '#6e8346', 0.50);
+
       const c = document.createElement('canvas');
       c.width = 256;
       c.height = 256;
       const ctx = c.getContext('2d')!;
-      ctx.fillStyle = darkColor;
+      ctx.fillStyle = natDark;
       ctx.fillRect(0, 0, 256, 256);
 
       const drawLeaf = (cx: number, cy: number, rx: number, ry: number, ang: number, fill: string) => {
@@ -4116,49 +4884,74 @@ export class MaterialLibrary {
         ctx.fillStyle = fill;
         ctx.beginPath();
         ctx.moveTo(-rx, 0);
-        ctx.quadraticCurveTo(0, -ry, rx, 0);
-        ctx.quadraticCurveTo(0, ry, -rx, 0);
+        ctx.lineTo(-rx * 0.42, -ry * 0.84);
+        ctx.lineTo(0, -ry * 0.96);
+        ctx.lineTo(rx * 0.46, -ry * 0.72);
+        ctx.lineTo(rx, 0);
+        ctx.lineTo(rx * 0.44, ry * 0.76);
+        ctx.lineTo(0, ry * 0.94);
+        ctx.lineTo(-rx * 0.4, ry * 0.8);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(16, 24, 14, 0.78)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(24, 34, 20, 0.22)';
+        ctx.lineWidth = 0.8;
         ctx.stroke();
         ctx.restore();
       };
 
-      for (let i = 0; i < 160; i++) {
-        const x = ((i * 73 + 19) % 256);
-        const y = ((i * 139 + 41) % 256);
-        const rx = 10 + (i % 7) * 1.4;
-        const ry = 5.5 + (i % 5) * 0.9;
+      const drawWrapped = (x: number, y: number, rx: number, ry: number, ang: number, fill: string) => {
+        drawLeaf(x, y, rx, ry, ang, fill);
+        if (x < 18) drawLeaf(x + 256, y, rx, ry, ang, fill);
+        if (x > 238) drawLeaf(x - 256, y, rx, ry, ang, fill);
+        if (y < 18) drawLeaf(x, y + 256, rx, ry, ang, fill);
+        if (y > 238) drawLeaf(x, y - 256, rx, ry, ang, fill);
+      };
+
+      // Deep interior olive shadow leaves
+      for (let i = 0; i < 210; i++) {
+        const x = (i * 73 + 19) % 256;
+        const y = (i * 139 + 41) % 256;
+        const rx = 8.5 + (i % 7) * 1.1;
+        const ry = 4.2 + (i % 5) * 0.7;
         const ang = (i * 0.87) % (Math.PI * 2);
-        drawLeaf(x, y, rx, ry, ang, darkColor);
+        drawWrapped(x, y, rx, ry, ang, natDark);
       }
-      for (let i = 0; i < 260; i++) {
-        const x = ((i * 97 + 13) % 256);
-        const y = ((i * 173 + 29) % 256);
-        const rx = 9 + (i % 6) * 1.3;
-        const ry = 4.8 + (i % 4) * 0.85;
+      // Mid-canopy forest sage leaves
+      for (let i = 0; i < 320; i++) {
+        const x = (i * 97 + 13) % 256;
+        const y = (i * 173 + 29) % 256;
+        const rx = 7.2 + (i % 6) * 1.0;
+        const ry = 3.6 + (i % 4) * 0.65;
         const ang = (i * 1.19) % (Math.PI * 2);
-        drawLeaf(x, y, rx, ry, ang, baseColor);
-        if (x < 16) drawLeaf(x + 256, y, rx, ry, ang, baseColor);
-        if (x > 240) drawLeaf(x - 256, y, rx, ry, ang, baseColor);
-        if (y < 16) drawLeaf(x, y + 256, rx, ry, ang, baseColor);
-        if (y > 240) drawLeaf(x, y - 256, rx, ry, ang, baseColor);
+        drawWrapped(x, y, rx, ry, ang, natBase);
       }
-      for (let i = 0; i < 150; i++) {
-        const x = ((i * 131 + 53) % 256);
-        const y = ((i * 89 + 17) % 256);
-        const rx = 6.5 + (i % 5) * 1.1;
-        const ry = 3.5 + (i % 3) * 0.7;
+      // Warm sunlit moss tips
+      for (let i = 0; i < 180; i++) {
+        const x = (i * 131 + 53) % 256;
+        const y = (i * 89 + 17) % 256;
+        const rx = 5.4 + (i % 5) * 0.85;
+        const ry = 2.8 + (i % 3) * 0.55;
         const ang = (i * 1.47) % (Math.PI * 2);
-        drawLeaf(x, y, rx, ry, ang, sunColor);
+        drawWrapped(x, y, rx, ry, ang, natSun);
+      }
+
+      // Fine organic leaf-edge noise & micro shadow dapple
+      for (let i = 0; i < 2200; i++) {
+        const px = (i * 107 + (i >> 3) * 37) % 256;
+        const py = (i * 199 + (i >> 2) * 53) % 256;
+        ctx.fillStyle =
+          i % 4 === 0
+            ? 'rgba(20, 30, 16, 0.22)'
+            : i % 4 === 1
+            ? 'rgba(138, 152, 92, 0.14)'
+            : 'rgba(56, 74, 38, 0.16)';
+        ctx.fillRect(px, py, 2, 1.5);
       }
 
       const tex = this.registerTex(c, 2, 2);
       return makeAnimeToonMaterial({
         map: tex,
-        roughness: 0.95,
+        roughness: 0.84,
         metalness: 0.0,
       });
     }) as THREE.MeshStandardMaterial;

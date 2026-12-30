@@ -78,8 +78,8 @@ export const TEXTURE_MANIFEST: Record<NobitaTextureKey, TextureSlotMeta> = {
   woodDark: { slot: 'woodDark', label: 'Dark Red-Brown Wood Grain', tileW: 0.6, tileH: 0.6, roughness: 0.52, metalness: 0.0, bumpScale: 0.01 },
   woodPine: { slot: 'woodPine', label: 'Light Pine Desk Wood (#e8d49a)', tileW: 0.6, tileH: 0.6, roughness: 0.58, metalness: 0.0, bumpScale: 0.008 },
   woodSideboard: { slot: 'woodSideboard', label: 'Warm Sideboard Wood (#c98f5a)', tileW: 0.6, tileH: 0.6, roughness: 0.5, metalness: 0.0, bumpScale: 0.009 },
-  concreteBlockDiamond: { slot: 'concreteBlockDiamond', label: 'Concrete Blocks w/ Diamond Cutout', tileW: 1.2, tileH: 1.2, roughness: 0.94, metalness: 0.0, bumpScale: 0.018 },
-  coralRoof: { slot: 'coralRoof', label: 'Coral-Red Standing-Seam Roof', tileW: 1.4, tileH: 1.4, roughness: 0.58, metalness: 0.14, bumpScale: 0.016 },
+  concreteBlockDiamond: { slot: 'concreteBlockDiamond', label: 'Concrete Blocks w/ Diamond Cutout', tileW: 1.2, tileH: 1.2, roughness: 0.95, metalness: 0.0, bumpScale: 0.024 },
+  coralRoof: { slot: 'coralRoof', label: 'Coral-Red Standing-Seam Roof', tileW: 1.4, tileH: 1.4, roughness: 0.64, metalness: 0.11, bumpScale: 0.022 },
   curtainGreen: { slot: 'curtainGreen', label: 'Green Curtain Fabric Folds', tileW: 0.8, tileH: 1.2, roughness: 0.88, metalness: 0.0, bumpScale: 0.014 },
   curtainTeal: { slot: 'curtainTeal', label: 'Teal Curtain Fabric Folds', tileW: 0.8, tileH: 1.8, roughness: 0.86, metalness: 0.0, bumpScale: 0.014 },
   zabutonBlue: { slot: 'zabutonBlue', label: 'Light Blue Zabuton Fabric', tileW: 0.6, tileH: 0.6, roughness: 0.9, metalness: 0.0 },
@@ -147,21 +147,38 @@ function drawPlaster(ctx: CanvasRenderingContext2D, s: number, baseHex: string, 
   if (stains) {
     // Subtle anime weathering/rain streaks beneath eaves & near foundation
     const topGrad = ctx.createLinearGradient(0, 0, 0, s * 0.28);
-    topGrad.addColorStop(0, 'rgba(130, 108, 76, 0.16)');
-    topGrad.addColorStop(1, 'rgba(130, 108, 76, 0)');
+    topGrad.addColorStop(0, 'rgba(116, 98, 72, 0.18)');
+    topGrad.addColorStop(1, 'rgba(116, 98, 72, 0)');
     ctx.fillStyle = topGrad;
     ctx.fillRect(0, 0, s, s * 0.28);
 
-    for (let i = 0; i < 14; i++) {
+    // Subtle dampness along lower foundation band
+    const botGrad = ctx.createLinearGradient(0, s * 0.78, 0, s);
+    botGrad.addColorStop(0, 'rgba(84, 82, 66, 0)');
+    botGrad.addColorStop(1, 'rgba(78, 82, 62, 0.14)');
+    ctx.fillStyle = botGrad;
+    ctx.fillRect(0, s * 0.78, s, s * 0.22);
+
+    for (let i = 0; i < 18; i++) {
       const sx = hash2(i, 71) * s;
-      const sy = hash2(i, 83) * s * 0.45;
-      const sw = s * (0.015 + hash2(i, 97) * 0.03);
-      const sh = s * (0.14 + hash2(i, 103) * 0.28);
+      const sy = hash2(i, 83) * s * 0.36;
+      const sw = s * (0.01 + hash2(i, 97) * 0.028);
+      const sh = s * (0.14 + hash2(i, 103) * 0.32);
       const g = ctx.createLinearGradient(sx, sy, sx, sy + sh);
-      g.addColorStop(0, 'rgba(128, 106, 78, 0.11)');
-      g.addColorStop(1, 'rgba(128, 106, 78, 0)');
+      g.addColorStop(0, `rgba(114, 96, 70, ${0.08 + hash2(i, 113) * 0.06})`);
+      g.addColorStop(1, 'rgba(114, 96, 70, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(sx, sy, sw, sh);
+    }
+
+    // Fine mineral stucco aggregate speckle
+    const dotSize = Math.max(1, s / 512);
+    for (let i = 0; i < 1400; i++) {
+      const x = hash2(i, 131) * s;
+      const y = hash2(i, 149) * s;
+      ctx.fillStyle =
+        i % 3 === 0 ? 'rgba(255,250,238,0.11)' : 'rgba(86,74,58,0.08)';
+      ctx.fillRect(x, y, dotSize, dotSize);
     }
   }
 }
@@ -447,102 +464,610 @@ function drawCanvasForSlot(slot: NobitaTextureKey, size: number): HTMLCanvasElem
 
     case 'concreteBlockDiamond': {
       // 3 columns (0.4m each = 1.2m) x 6 rows (0.2m each = 1.2m)
-      // Warm cream/beige Japanese concrete blocks with diamond cutout on every 3rd block in bottom course
-      ctx.fillStyle = '#e7dcc8';
-      ctx.fillRect(0, 0, s, s);
+      // Aged 1990s poured Japanese concrete blocks with recessed hollow diamond breeze block (sukashi)
       const cols = 3;
       const rows = 6;
       const bw = s / cols;
       const bh = s / rows;
+      const mortarW = Math.max(2.5, s / 150);
+      const pad = mortarW * 0.56;
+      const dotPx = Math.max(1, s / 512);
+
+      // Recessed weathered warm-grey mortar bed base
+      ctx.fillStyle = '#9c9284';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 420; i++) {
+        const mx = hash2(i, 307) * s;
+        const my = hash2(i, 313) * s;
+        const mr = (2 + hash2(i, 317) * 5) * dotPx;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(72,66,58,0.18)' : 'rgba(186,178,164,0.14)';
+        ctx.fillRect(mx, my, mr, mr);
+      }
+
+      const drawHairlineCrack = (
+        sx: number,
+        sy: number,
+        dx: number,
+        dy: number,
+        segs: number,
+        seed: number,
+        alpha = 0.36
+      ) => {
+        const pts: Array<[number, number]> = [[sx, sy]];
+        let px = sx;
+        let py = sy;
+        for (let k = 1; k <= segs; k++) {
+          const jitterX = (hash2(seed + k * 13, 19) - 0.5) * (s * 0.014);
+          const jitterY = (hash2(seed + k * 23, 29) - 0.5) * (s * 0.014);
+          px += dx / segs + jitterX;
+          py += dy / segs + jitterY;
+          pts.push([px, py]);
+        }
+        // Subtle sunlit lip next to crack
+        ctx.strokeStyle = `rgba(232,226,214,${alpha * 0.55})`;
+        ctx.lineWidth = Math.max(0.9, s / 700);
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0] + dotPx * 0.8, pts[0][1] + dotPx * 0.8);
+        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0] + dotPx * 0.8, pts[k][1] + dotPx * 0.8);
+        ctx.stroke();
+
+        // Hairline fissure
+        ctx.strokeStyle = `rgba(64,58,50,${alpha})`;
+        ctx.lineWidth = Math.max(0.8, s / 720);
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+        ctx.stroke();
+      };
 
       for (let r = 0; r < rows; r++) {
         const y = r * bh;
         for (let col = 0; col < cols; col++) {
           const x = col * bw;
-          const v = (hash2(col * 11, r * 17) - 0.5) * 12;
-          ctx.fillStyle = `rgb(${Math.round(234 + v)}, ${Math.round(223 + v)}, ${Math.round(203 + v)})`;
-          ctx.fillRect(x + 1, y + 1, bw - 2, bh - 2);
+          const bx = x + pad;
+          const by = y + pad;
+          const bww = bw - pad * 2;
+          const bhh = bh - pad * 2;
 
-          // Crisp sunlit upper chamfer per block
-          ctx.fillStyle = 'rgba(255,250,238,0.22)';
-          ctx.fillRect(x + 2, y + 2, bw - 4, 2);
+          // Aged warm grey-beige cast concrete tone with subtle per-block shift
+          const v = (hash2(col * 11, r * 17) - 0.5) * 18;
+          const wShift = (hash2(col * 23, r * 29) - 0.5) * 5;
+          const cr = Math.round(209 + v + wShift * 0.5);
+          const cg = Math.round(200 + v + wShift * 0.2);
+          const cb = Math.round(186 + v - wShift * 0.6);
 
-          // Faint warm mineral concrete speckling
-          ctx.fillStyle = 'rgba(98,86,68,0.08)';
-          for (let k = 0; k < 18; k++) {
-            ctx.fillRect(x + hash2(k, r * 31 + col) * bw, y + hash2(k, col * 41 + r) * bh, 2, 2);
+          const faceGrad = ctx.createLinearGradient(0, by, 0, by + bhh);
+          faceGrad.addColorStop(0, `rgb(${Math.min(242, cr + 7)}, ${Math.min(236, cg + 6)}, ${Math.min(224, cb + 5)})`);
+          faceGrad.addColorStop(0.55, `rgb(${cr}, ${cg}, ${cb})`);
+          faceGrad.addColorStop(1, `rgb(${Math.max(120, cr - 10)}, ${Math.max(115, cg - 10)}, ${Math.max(106, cb - 9)})`);
+          ctx.fillStyle = faceGrad;
+          ctx.fillRect(bx, by, bww, bhh);
+
+          // Mottled internal moisture & dry-concrete patina patches
+          for (let p = 0; p < 3; p++) {
+            const pcx = bx + hash2(col * 17 + p, r * 37) * bww;
+            const pcy = by + hash2(col * 41 + p, r * 53) * bhh;
+            const pr = bhh * (0.28 + hash2(p, col * 19 + r * 7) * 0.48);
+            const pg = ctx.createRadialGradient(pcx, pcy, pr * 0.08, pcx, pcy, pr);
+            const isLight = p % 2 === 1;
+            pg.addColorStop(
+              0,
+              isLight ? 'rgba(232,226,214,0.08)' : 'rgba(92,86,74,0.10)'
+            );
+            pg.addColorStop(1, 'rgba(92,86,74,0)');
+            ctx.fillStyle = pg;
+            ctx.fillRect(bx, by, bww, bhh);
           }
 
-          // Bottom course (r === rows - 1): diamond-shaped decorative ventilation cutout on every 3rd block (col === 1)!
+          // Soft chamfered concrete edges (sunlit top lip, shaded bottom underside, soft side bevels)
+          const topBev = Math.max(2, bhh * 0.085);
+          const topBevG = ctx.createLinearGradient(0, by, 0, by + topBev);
+          topBevG.addColorStop(0, 'rgba(244,238,226,0.28)');
+          topBevG.addColorStop(1, 'rgba(244,238,226,0)');
+          ctx.fillStyle = topBevG;
+          ctx.fillRect(bx, by, bww, topBev);
+
+          const botBev = Math.max(2, bhh * 0.11);
+          const botBevG = ctx.createLinearGradient(0, by + bhh - botBev, 0, by + bhh);
+          botBevG.addColorStop(0, 'rgba(72,66,58,0)');
+          botBevG.addColorStop(1, 'rgba(66,60,52,0.26)');
+          ctx.fillStyle = botBevG;
+          ctx.fillRect(bx, by + bhh - botBev, bww, botBev);
+
+          // Soft mortar joint bleed around block perimeter
+          const sideBleed = Math.max(2, bww * 0.045);
+          const lbG = ctx.createLinearGradient(bx, 0, bx + sideBleed, 0);
+          lbG.addColorStop(0, 'rgba(108,100,88,0.22)');
+          lbG.addColorStop(1, 'rgba(108,100,88,0)');
+          ctx.fillStyle = lbG;
+          ctx.fillRect(bx, by, sideBleed, bhh);
+          const rbG = ctx.createLinearGradient(bx + bww - sideBleed, 0, bx + bww, 0);
+          rbG.addColorStop(0, 'rgba(108,100,88,0)');
+          rbG.addColorStop(1, 'rgba(108,100,88,0.24)');
+          ctx.fillStyle = rbG;
+          ctx.fillRect(bx + bww - sideBleed, by, sideBleed, bhh);
+
+          // Fine multi-scale mineral aggregate speckle & cast-concrete air-void pinholes
+          const grainCount = s >= 512 ? 170 : 85;
+          for (let k = 0; k < grainCount; k++) {
+            const gx = bx + hash2(k * 7 + col, r * 31 + col * 3) * bww;
+            const gy = by + hash2(k * 13 + r, col * 41 + r * 5) * bhh;
+            const gs = (hash2(k, col * 19 + r * 29) > 0.78 ? 1.8 : 1.0) * dotPx;
+            const pick = hash2(k * 3, r * 59 + col * 71);
+            if (pick < 0.45) {
+              ctx.fillStyle = `rgba(74,68,58,${0.08 + pick * 0.18})`;
+            } else if (pick < 0.75) {
+              ctx.fillStyle = 'rgba(130,119,102,0.11)';
+            } else {
+              ctx.fillStyle = 'rgba(242,236,225,0.16)';
+            }
+            ctx.fillRect(gx, gy, gs, gs);
+          }
+
+          // Subtle air-void pinholes typical of poured concrete blocks
+          for (let h = 0; h < 10; h++) {
+            const hx = bx + (0.06 + hash2(h * 17, col * 53 + r * 11) * 0.88) * bww;
+            const hy = by + (0.1 + hash2(h * 29, r * 67 + col * 19) * 0.8) * bhh;
+            const hr = (0.7 + hash2(h, col + r * 9) * 0.9) * dotPx;
+            ctx.fillStyle = 'rgba(68,62,54,0.26)';
+            ctx.beginPath();
+            ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Occasional subtle efflorescence smudge near top/bottom mortar edge
+          if (hash2(col * 47, r * 61) > 0.68) {
+            const ex = bx + hash2(col * 13, r * 73) * bww * 0.75;
+            const eg = ctx.createRadialGradient(ex, by + bhh * 0.12, 1, ex, by + bhh * 0.12, bhh * 0.34);
+            eg.addColorStop(0, 'rgba(236,232,222,0.12)');
+            eg.addColorStop(1, 'rgba(236,232,222,0)');
+            ctx.fillStyle = eg;
+            ctx.fillRect(bx, by, bww, bhh * 0.55);
+          }
+
+          // Occasional delicate hairline concrete shrinkage crack
+          if (hash2(col * 37, r * 43) > 0.74) {
+            const fromTop = hash2(col * 5, r * 7) > 0.5;
+            const csx = bx + bww * (0.18 + hash2(col * 19, r * 23) * 0.64);
+            const csy = fromTop ? by + 1 : by + bhh - 1;
+            const cdx = (hash2(col * 29, r * 31) - 0.5) * bww * 0.22;
+            const cdy = (fromTop ? 1 : -1) * bhh * (0.34 + hash2(col * 11, r * 47) * 0.3);
+            drawHairlineCrack(csx, csy, cdx, cdy, 5, r * 101 + col * 17, 0.30);
+          }
+
+          // Bottom course (r === rows - 1): realistic recessed cast-concrete hollow diamond breeze block (col === 1)
           if (r === rows - 1 && col === 1) {
-            const cx = x + bw * 0.5;
-            const cy = y + bh * 0.5;
-            const rx = bw * 0.36;
-            const ry = bh * 0.32;
-            // Recessed dark cutout background
-            ctx.fillStyle = '#5a5146';
-            ctx.fillRect(x + bw * 0.08, y + bh * 0.14, bw * 0.84, bh * 0.72);
-            // Outer warm cream concrete border diamonds framing inner dark diamond hole
-            ctx.fillStyle = '#efe5d4';
+            const ox = bx + bww * 0.085;
+            const oy = by + bhh * 0.125;
+            const ow = bww * 0.83;
+            const oh = bhh * 0.75;
+            const cx = ox + ow * 0.5;
+            const cy = oy + oh * 0.5;
+            const rx = ow * 0.5;
+            const ry = oh * 0.5;
+            const wallDepth = Math.max(4, Math.min(ow, oh) * 0.13);
+
+            // Recessed dusty dark hollow cavity background (no flat pure black!)
+            const cavBg = ctx.createLinearGradient(0, oy, 0, oy + oh);
+            cavBg.addColorStop(0, '#24221f');
+            cavBg.addColorStop(0.45, '#312e2a');
+            cavBg.addColorStop(0.85, '#3d3a35');
+            cavBg.addColorStop(1, '#34312d');
+            ctx.fillStyle = cavBg;
+            ctx.fillRect(ox, oy, ow, oh);
+
+            // Outer recessed concrete inner-wall bevels framing the hollow opening
+            // Top overhang wall (shaded facing downward)
+            ctx.fillStyle = '#5c554c';
             ctx.beginPath();
-            ctx.moveTo(cx, cy - ry * 1.15);
-            ctx.lineTo(cx + rx * 1.15, cy);
-            ctx.lineTo(cx, cy + ry * 1.15);
-            ctx.lineTo(cx - rx * 1.15, cy);
+            ctx.moveTo(ox, oy);
+            ctx.lineTo(ox + ow, oy);
+            ctx.lineTo(ox + ow - wallDepth * 0.9, oy + wallDepth);
+            ctx.lineTo(ox + wallDepth * 0.9, oy + wallDepth);
             ctx.closePath();
             ctx.fill();
-            // Inner dark diamond hole
-            ctx.fillStyle = '#3d372f';
+
+            // Bottom inner sill (lit catching sunlight!)
+            const sillG = ctx.createLinearGradient(0, oy + oh - wallDepth, 0, oy + oh);
+            sillG.addColorStop(0, '#a89f90');
+            sillG.addColorStop(0.45, '#cbc2b2');
+            sillG.addColorStop(1, '#b6ac9c');
+            ctx.fillStyle = sillG;
             ctx.beginPath();
-            ctx.moveTo(cx, cy - ry * 0.58);
-            ctx.lineTo(cx + rx * 0.62, cy);
-            ctx.lineTo(cx, cy + ry * 0.58);
-            ctx.lineTo(cx - rx * 0.62, cy);
+            ctx.moveTo(ox, oy + oh);
+            ctx.lineTo(ox + ow, oy + oh);
+            ctx.lineTo(ox + ow - wallDepth * 0.9, oy + oh - wallDepth);
+            ctx.lineTo(ox + wallDepth * 0.9, oy + oh - wallDepth);
             ctx.closePath();
             ctx.fill();
+
+            // Left inner return wall (catches grazing sky/sun bounce)
+            ctx.fillStyle = '#8b8275';
+            ctx.beginPath();
+            ctx.moveTo(ox, oy);
+            ctx.lineTo(ox + wallDepth * 0.9, oy + wallDepth);
+            ctx.lineTo(ox + wallDepth * 0.9, oy + oh - wallDepth);
+            ctx.lineTo(ox, oy + oh);
+            ctx.closePath();
+            ctx.fill();
+
+            // Right inner return wall (shaded)
+            ctx.fillStyle = '#625b51';
+            ctx.beginPath();
+            ctx.moveTo(ox + ow, oy);
+            ctx.lineTo(ox + ow - wallDepth * 0.9, oy + wallDepth);
+            ctx.lineTo(ox + ow - wallDepth * 0.9, oy + oh - wallDepth);
+            ctx.lineTo(ox + ow, oy + oh);
+            ctx.closePath();
+            ctx.fill();
+
+            // Cast-concrete corner triangular voids sit dark inside the bevels; now cast the diamond web across the cavity
+            const outerRx = rx * 0.98;
+            const outerRy = ry * 1.02;
+            const midRx = rx * 0.80;
+            const midRy = ry * 0.82;
+            const innerRx = rx * 0.54;
+            const innerRy = ry * 0.53;
+
+            // Cast bevel depth shadow beneath the outer diamond ribs (facing the 4 corner voids)
+            // Outer top-left & top-right ribs face UP (lit concrete)
+            ctx.fillStyle = '#d0c7b8';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRy);
+            ctx.lineTo(cx - outerRx, cy);
+            ctx.lineTo(cx - midRx, cy);
+            ctx.lineTo(cx, cy - midRy);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#c4baa9';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRy);
+            ctx.lineTo(cx + outerRx, cy);
+            ctx.lineTo(cx + midRx, cy);
+            ctx.lineTo(cx, cy - midRy);
+            ctx.closePath();
+            ctx.fill();
+
+            // Outer bottom-left & bottom-right ribs face DOWN (shaded concrete)
+            ctx.fillStyle = '#7b7368';
+            ctx.beginPath();
+            ctx.moveTo(cx - outerRx, cy);
+            ctx.lineTo(cx, cy + outerRy);
+            ctx.lineTo(cx, cy + midRy);
+            ctx.lineTo(cx - midRx, cy);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#655e55';
+            ctx.beginPath();
+            ctx.moveTo(cx + outerRx, cy);
+            ctx.lineTo(cx, cy + outerRy);
+            ctx.lineTo(cx, cy + midRy);
+            ctx.lineTo(cx + midRx, cy);
+            ctx.closePath();
+            ctx.fill();
+
+            // Central cast-concrete diamond inner throat bevels (opposite facing!)
+            // Top-left & top-right inner faces point DOWN toward cavity -> shaded
+            ctx.fillStyle = '#5c554c';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - midRy);
+            ctx.lineTo(cx - midRx, cy);
+            ctx.lineTo(cx - innerRx, cy);
+            ctx.lineTo(cx, cy - innerRy);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#4c4740';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - midRy);
+            ctx.lineTo(cx + midRx, cy);
+            ctx.lineTo(cx + innerRx, cy);
+            ctx.lineTo(cx, cy - innerRy);
+            ctx.closePath();
+            ctx.fill();
+
+            // Bottom-left & bottom-right inner faces point UP -> lit weathered grey-beige catching sunlight!
+            ctx.fillStyle = '#d3cab9';
+            ctx.beginPath();
+            ctx.moveTo(cx - midRx, cy);
+            ctx.lineTo(cx, cy + midRy);
+            ctx.lineTo(cx, cy + innerRy);
+            ctx.lineTo(cx - innerRx, cy);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#c2b9a8';
+            ctx.beginPath();
+            ctx.moveTo(cx + midRx, cy);
+            ctx.lineTo(cx, cy + midRy);
+            ctx.lineTo(cx, cy + innerRy);
+            ctx.lineTo(cx + innerRx, cy);
+            ctx.closePath();
+            ctx.fill();
+
+            // Raised front face of the weathered concrete diamond frame (never bright white sticker!)
+            const ribOuterRx = rx * 0.89;
+            const ribOuterRy = ry * 0.91;
+            const ribInnerRx = rx * 0.69;
+            const ribInnerRy = ry * 0.70;
+            const ribFaceG = ctx.createLinearGradient(0, cy - ribOuterRy, 0, cy + ribOuterRy);
+            ribFaceG.addColorStop(0, '#c7beb0');
+            ribFaceG.addColorStop(0.5, '#bbb2a3');
+            ribFaceG.addColorStop(1, '#a9a091');
+            ctx.fillStyle = ribFaceG;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - ribOuterRy);
+            ctx.lineTo(cx + ribOuterRx, cy);
+            ctx.lineTo(cx, cy + ribOuterRy);
+            ctx.lineTo(cx - ribOuterRx, cy);
+            ctx.closePath();
+            ctx.moveTo(cx, cy - ribInnerRy);
+            ctx.lineTo(cx - ribInnerRx, cy);
+            ctx.lineTo(cx, cy + ribInnerRy);
+            ctx.lineTo(cx + ribInnerRx, cy);
+            ctx.closePath();
+            ctx.fill('evenodd');
+
+            // Subtle dark dusty recessed inner hollow diamond cavity (#3d3a35 -> #24221f)
+            const holeG = ctx.createLinearGradient(0, cy - innerRy, 0, cy + innerRy);
+            holeG.addColorStop(0, '#24221f');
+            holeG.addColorStop(0.42, '#2d2a26');
+            holeG.addColorStop(0.82, '#3d3a35');
+            holeG.addColorStop(1, '#33302c');
+            ctx.fillStyle = holeG;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - innerRy);
+            ctx.lineTo(cx + innerRx, cy);
+            ctx.lineTo(cx, cy + innerRy);
+            ctx.lineTo(cx - innerRx, cy);
+            ctx.closePath();
+            ctx.fill();
+
+            // Soft dusty concrete grain across bevel rims & hollow throat edges
+            for (let k = 0; k < 140; k++) {
+              const gx = ox + hash2(k * 11, 503) * ow;
+              const gy = oy + hash2(k * 17, 509) * oh;
+              ctx.fillStyle =
+                k % 3 === 0 ? 'rgba(224,218,206,0.12)' : 'rgba(42,38,34,0.18)';
+              ctx.fillRect(gx, gy, dotPx, dotPx);
+            }
+
+            // Crisp soft AO outline around recessed outer block opening
+            ctx.strokeStyle = 'rgba(54,48,42,0.42)';
+            ctx.lineWidth = Math.max(1.2, s / 420);
+            ctx.strokeRect(ox, oy, ow, oh);
+
+            // Tiny rim shrinkage crack near upper-left corner of the breeze block
+            drawHairlineCrack(ox + ow * 0.08, by + 1, -bww * 0.03, bhh * 0.22, 4, 809, 0.34);
+            // Subtle rain-wash streaks beneath the opening sill
+            for (let k = 0; k < 5; k++) {
+              const sx = ox + ow * (0.14 + hash2(k, 821) * 0.72);
+              const sw = ow * (0.04 + hash2(k, 827) * 0.08);
+              const sg = ctx.createLinearGradient(0, oy + oh, 0, by + bhh);
+              sg.addColorStop(0, 'rgba(72,66,56,0.22)');
+              sg.addColorStop(1, 'rgba(72,66,56,0)');
+              ctx.fillStyle = sg;
+              ctx.fillRect(sx, oy + oh, sw, by + bhh - (oy + oh));
+            }
           }
         }
       }
 
-      // Crisp warm-taupe mortar grid lines
-      ctx.strokeStyle = '#a2927d';
-      ctx.lineWidth = Math.max(1.5, s / 220);
+      // Soft mortar joint lines with recessed groove center & slight tonal irregularity
       for (let r = 0; r <= rows; r++) {
+        const ly = r * bh;
+        ctx.strokeStyle = 'rgba(132,122,108,0.52)';
+        ctx.lineWidth = mortarW * 1.15;
         ctx.beginPath();
-        ctx.moveTo(0, r * bh);
-        ctx.lineTo(s, r * bh);
+        ctx.moveTo(0, ly);
+        ctx.lineTo(s, ly);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(74,68,58,0.42)';
+        ctx.lineWidth = Math.max(1.0, mortarW * 0.48);
+        ctx.beginPath();
+        ctx.moveTo(0, ly);
+        ctx.lineTo(s, ly);
         ctx.stroke();
       }
       for (let col = 0; col <= cols; col++) {
+        const lx = col * bw;
+        ctx.strokeStyle = 'rgba(132,122,108,0.46)';
+        ctx.lineWidth = mortarW * 1.1;
         ctx.beginPath();
-        ctx.moveTo(col * bw, 0);
-        ctx.lineTo(col * bw, s);
+        ctx.moveTo(lx, 0);
+        ctx.lineTo(lx, s);
         ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(74,68,58,0.38)';
+        ctx.lineWidth = Math.max(1.0, mortarW * 0.44);
+        ctx.beginPath();
+        ctx.moveTo(lx, 0);
+        ctx.lineTo(lx, s);
+        ctx.stroke();
+      }
+
+      // Global mottled outdoor rain/moisture patina across courses
+      for (let i = 0; i < 16; i++) {
+        const px = hash2(i, 601) * s;
+        const py = hash2(i, 607) * s;
+        const pr = s * (0.08 + hash2(i, 613) * 0.14);
+        const pg = ctx.createRadialGradient(px, py, pr * 0.08, px, py, pr);
+        const isDamp = i % 3 !== 0;
+        pg.addColorStop(
+          0,
+          isDamp ? 'rgba(84,79,68,0.08)' : 'rgba(218,210,196,0.06)'
+        );
+        pg.addColorStop(1, 'rgba(84,79,68,0)');
+        ctx.fillStyle = pg;
+        ctx.fillRect(0, 0, s, s);
+      }
+
+      // Subtle vertical rainwater streaks running down below top coping edge
+      const topWash = ctx.createLinearGradient(0, 0, 0, s * 0.18);
+      topWash.addColorStop(0, 'rgba(84,78,66,0.14)');
+      topWash.addColorStop(1, 'rgba(84,78,66,0)');
+      ctx.fillStyle = topWash;
+      ctx.fillRect(0, 0, s, s * 0.18);
+
+      for (let i = 0; i < 22; i++) {
+        const sx = hash2(i, 641) * s;
+        const sw = s * (0.008 + hash2(i, 643) * 0.022);
+        const sh = s * (0.14 + hash2(i, 647) * 0.34);
+        const sg = ctx.createLinearGradient(0, 0, 0, sh);
+        sg.addColorStop(0, `rgba(76,72,60,${0.10 + hash2(i, 653) * 0.09})`);
+        sg.addColorStop(0.55, 'rgba(86,82,68,0.05)');
+        sg.addColorStop(1, 'rgba(86,82,68,0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(sx, 0, sw, sh);
+      }
+
+      // Faint mossy/damp darkening along the bottom courses
+      const mossGrad = ctx.createLinearGradient(0, s * 0.66, 0, s);
+      mossGrad.addColorStop(0, 'rgba(66,74,52,0)');
+      mossGrad.addColorStop(0.58, 'rgba(66,72,54,0.08)');
+      mossGrad.addColorStop(1, 'rgba(58,66,46,0.19)');
+      ctx.fillStyle = mossGrad;
+      ctx.fillRect(0, s * 0.66, s, s * 0.34);
+
+      for (let i = 0; i < 14; i++) {
+        const mx = hash2(i, 701) * s;
+        const my = s * (0.76 + hash2(i, 709) * 0.24);
+        const mr = s * (0.04 + hash2(i, 719) * 0.09);
+        const mg = ctx.createRadialGradient(mx, my, mr * 0.08, mx, my, mr);
+        mg.addColorStop(0, 'rgba(62,74,48,0.14)');
+        mg.addColorStop(1, 'rgba(62,74,48,0)');
+        ctx.fillStyle = mg;
+        ctx.fillRect(0, s * 0.64, s, s * 0.36);
       }
       break;
     }
 
     case 'coralRoof': {
-      // Coral-red standing-seam metal roof (#d8604b) with crisp standing-seam ribs (REF1 & REF2)
-      ctx.fillStyle = '#d8604b';
+      // Coral-red standing-seam metal / terracotta roof with overlap AO & weathered tonal variation
+      ctx.fillStyle = '#d45e49';
       ctx.fillRect(0, 0, s, s);
       const ribs = 8;
+      const courses = 6;
       const rw = s / ribs;
+      const ch = s / courses;
+      const dotPx = Math.max(1, s / 512);
+
+      // Draw each standing-seam pan with subtle per-rib & per-course weathered tonal variation
       for (let i = 0; i < ribs; i++) {
         const x = i * rw;
-        const g = ctx.createLinearGradient(x, 0, x + rw, 0);
-        g.addColorStop(0, '#c24e3a');
-        g.addColorStop(0.12, '#e47662');
-        g.addColorStop(0.5, '#d8604b');
-        g.addColorStop(0.88, '#c9533f');
-        g.addColorStop(1, '#9e3e2f');
-        ctx.fillStyle = g;
-        ctx.fillRect(x, 0, rw, s);
-        // Raised standing seam highlight & shadow
-        ctx.fillStyle = '#f09483';
-        ctx.fillRect(x + 2, 0, Math.max(2, s / 160), s);
-        ctx.fillStyle = '#8b3527';
-        ctx.fillRect(x, 0, Math.max(1.5, s / 200), s);
+        const ribTone = (hash2(i * 19, 107) - 0.5) * 16;
+        const ribWarm = (hash2(i * 31, 113) - 0.5) * 6;
+
+        for (let row = 0; row < courses; row++) {
+          const y = row * ch;
+          const tileTone = (hash2(i * 13 + row * 7, 127) - 0.5) * 12;
+          const dt = ribTone + tileTone;
+          const cr = Math.round(214 + dt + ribWarm * 0.5);
+          const cg = Math.round(96 + dt * 0.62);
+          const cb = Math.round(75 + dt * 0.48 - ribWarm * 0.3);
+
+          const g = ctx.createLinearGradient(x, 0, x + rw, 0);
+          g.addColorStop(0, `rgb(${Math.max(115, cr - 28)}, ${Math.max(42, cg - 18)}, ${Math.max(32, cb - 14)})`);
+          g.addColorStop(0.14, `rgb(${Math.min(242, cr + 12)}, ${Math.min(138, cg + 16)}, ${Math.min(118, cb + 14)})`);
+          g.addColorStop(0.5, `rgb(${cr}, ${cg}, ${cb})`);
+          g.addColorStop(0.86, `rgb(${Math.max(125, cr - 18)}, ${Math.max(48, cg - 12)}, ${Math.max(36, cb - 10)})`);
+          g.addColorStop(1, `rgb(${Math.max(98, cr - 48)}, ${Math.max(34, cg - 28)}, ${Math.max(26, cb - 22)})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(x, y, rw + 0.5, ch + 0.5);
+        }
+
+        // Subtle vertical rainwater runoff wash inside the pan valley
+        const runoffG = ctx.createLinearGradient(0, 0, 0, s);
+        runoffG.addColorStop(0, 'rgba(66,24,18,0.10)');
+        runoffG.addColorStop(0.45, 'rgba(66,24,18,0.03)');
+        runoffG.addColorStop(1, 'rgba(66,24,18,0.09)');
+        ctx.fillStyle = runoffG;
+        ctx.fillRect(x + rw * (0.28 + hash2(i, 139) * 0.2), 0, rw * 0.24, s);
+      }
+
+      // Horizontal tile/sheet overlap AO shadow lines & sunlit lip highlights
+      for (let row = 0; row < courses; row++) {
+        const ly = row * ch;
+        const aoH = ch * 0.2;
+        const aoG = ctx.createLinearGradient(0, ly, 0, ly + aoH);
+        aoG.addColorStop(0, 'rgba(62,22,16,0.32)');
+        aoG.addColorStop(0.35, 'rgba(72,26,19,0.14)');
+        aoG.addColorStop(1, 'rgba(72,26,19,0)');
+        ctx.fillStyle = aoG;
+        ctx.fillRect(0, ly, s, aoH);
+
+        // Crisp subtle overlap crease line
+        ctx.fillStyle = 'rgba(76,26,19,0.46)';
+        ctx.fillRect(0, ly, s, Math.max(1.2, s / 420));
+
+        // Sunlit lip just above the overlap seam
+        const lipY = ly > 0 ? ly - Math.max(1.5, s / 360) : s - Math.max(1.5, s / 360);
+        ctx.fillStyle = 'rgba(255,204,184,0.22)';
+        ctx.fillRect(0, lipY, s, Math.max(1.2, s / 420));
+      }
+
+      // Raised standing-seam ribs with flanking AO shadows & weathered highlight edge
+      const seamDarkW = Math.max(1.8, s / 190);
+      const seamLitW = Math.max(2, s / 160);
+      for (let i = 0; i < ribs; i++) {
+        const x = i * rw;
+
+        // Flanking AO shadow on left & right of rib
+        const flankW = rw * 0.11;
+        const rAO = ctx.createLinearGradient(x, 0, x + flankW, 0);
+        rAO.addColorStop(0, 'rgba(64,22,16,0.24)');
+        rAO.addColorStop(1, 'rgba(64,22,16,0)');
+        ctx.fillStyle = rAO;
+        ctx.fillRect(x, 0, flankW, s);
+
+        if (i > 0) {
+          const lAO = ctx.createLinearGradient(x - flankW, 0, x, 0);
+          lAO.addColorStop(0, 'rgba(64,22,16,0)');
+          lAO.addColorStop(1, 'rgba(64,22,16,0.22)');
+          ctx.fillStyle = lAO;
+          ctx.fillRect(x - flankW, 0, flankW, s);
+        } else {
+          const lAO = ctx.createLinearGradient(s - flankW, 0, s, 0);
+          lAO.addColorStop(0, 'rgba(64,22,16,0)');
+          lAO.addColorStop(1, 'rgba(64,22,16,0.22)');
+          ctx.fillStyle = lAO;
+          ctx.fillRect(s - flankW, 0, flankW, s);
+        }
+
+        // Raised seam shadow crease & weathered highlight
+        ctx.fillStyle = '#843124';
+        ctx.fillRect(x, 0, seamDarkW, s);
+
+        for (let seg = 0; seg < 12; seg++) {
+          const sy = (seg / 12) * s;
+          const sh = s / 12 + 0.5;
+          const a = 0.62 + hash2(i * 17 + seg, 151) * 0.28;
+          ctx.fillStyle = `rgba(242,154,136,${a})`;
+          ctx.fillRect(x + seamDarkW * 0.85, sy, seamLitW, sh);
+        }
+      }
+
+      // Subtle matte oxidation blotches & fine rooftop dust speckle
+      for (let i = 0; i < 20; i++) {
+        const px = hash2(i, 163) * s;
+        const py = hash2(i, 167) * s;
+        const pr = s * (0.05 + hash2(i, 173) * 0.11);
+        const pg = ctx.createRadialGradient(px, py, pr * 0.1, px, py, pr);
+        pg.addColorStop(0, i % 2 === 0 ? 'rgba(84,32,24,0.08)' : 'rgba(245,198,180,0.06)');
+        pg.addColorStop(1, 'rgba(84,32,24,0)');
+        ctx.fillStyle = pg;
+        ctx.fillRect(0, 0, s, s);
+      }
+
+      const roofSpecks = s >= 512 ? 900 : 400;
+      for (let k = 0; k < roofSpecks; k++) {
+        const sx = hash2(k, 181) * s;
+        const sy = hash2(k, 191) * s;
+        ctx.fillStyle = k % 3 === 0 ? 'rgba(255,216,198,0.09)' : 'rgba(62,24,18,0.11)';
+        ctx.fillRect(sx, sy, dotPx, dotPx);
       }
       break;
     }
